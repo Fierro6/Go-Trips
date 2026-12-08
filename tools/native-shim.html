@@ -48,6 +48,7 @@ const downloads={save:async({filename,data})=>{const C=window.Capacitor;if(!C||!
  const w=await FS.writeFile({path:filename,data:txt,directory:'CACHE',encoding:'utf8'});
  try{await SH.share({title:filename,dialogTitle:'Guardar copia de Go-Trips',files:[w.uri]})}catch(e){if(/cancel/i.test(String(e&&e.message)))throw{code:'cancelled'};throw{code:'unavailable'}}
  return{status:'saved'}}};
+try{const C=window.Capacitor;if(C&&C.registerPlugin){const App=C.registerPlugin('App');App.addListener('backButton',()=>{if(!(window.goBack&&window.goBack()))App.exitApp()})}}catch(e){}
 window.claude={use:async n=>n==='sample'?sample:n==='assets'?assets:n==='downloads'?downloads:null};
 })();
 </script>

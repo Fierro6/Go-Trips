@@ -1277,6 +1277,10 @@ document.addEventListener('submit',e=>{
  else if(f==='fg'){const y=Math.round(parseFloat(val('gy').replace(',','.'))*100)/100;if(!(y>0))return;t.gastos=[...t.gastos,{id:Date.now(),d:t.day,y,cur:val('gcur'),c:val('gc'),n:val('gn')}];render()}
 });
 document.addEventListener('keydown',e=>{const m=document.getElementById('modal');if(e.key==='Escape')closeM();const t=T();if(t&&S.tab==='hoy'&&m.hidden&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){const D=daysOf(t),i=D.indexOf(t.day)+(e.key==='ArrowRight'?1:-1);if(D[i]){t.day=D[i];render()}}});
+window.goBack=()=>{const m=document.getElementById('modal');if(!m.hidden){closeM();return true}
+ if(S.welcome)return false;const t=T();
+ if(t){if(S.tab!=='hoy'){S.tab='hoy';render();scrollTo(0,0);return true}S.tripId=null;render();scrollTo(0,0);return true}
+ S.welcome=true;render();return true};
 render();
 }
 </script>
