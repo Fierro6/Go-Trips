@@ -20,7 +20,7 @@ async function gemini(key,text,imgs,opts){
  return{text:out,truncated:c.finishReason==='MAX_TOKENS'};
 }
 async function call(input,opts){opts=opts||{};const key=getKey();if(!key)throw{code:'no_key',message:'Sin clave'};
- if(/^AIza/.test(key)){const t0=typeof input==='string'?input:input.map(m=>m.content).join('\n\n');const im=opts.images?(opts.images.length!==undefined?[...opts.images]:[opts.images]):[];return gemini(key,t0,im,opts)}
+ if(!/^sk-ant-/.test(key)){const t0=typeof input==='string'?input:input.map(m=>m.content).join('\n\n');const im=opts.images?(opts.images.length!==undefined?[...opts.images]:[opts.images]):[];return gemini(key,t0,im,opts)}
  const text=typeof input==='string'?input:input.map(m=>m.content).join('\n\n');
  const imgs=opts.images?(opts.images.length!==undefined?[...opts.images]:[opts.images]):[];const content=[];
  for(const b of imgs){const mt=/^image\/(jpeg|png|webp|gif)$/.test(b.type||'')?b.type:'image/jpeg';content.push({type:'image',source:{type:'base64',media_type:mt,data:await b64(b)}})}

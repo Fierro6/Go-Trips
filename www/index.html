@@ -269,7 +269,7 @@ async function gemini(key,text,imgs,opts){
  return{text:out,truncated:c.finishReason==='MAX_TOKENS'};
 }
 async function call(input,opts){opts=opts||{};const key=getKey();if(!key)throw{code:'no_key',message:'Sin clave'};
- if(/^AIza/.test(key)){const t0=typeof input==='string'?input:input.map(m=>m.content).join('\n\n');const im=opts.images?(opts.images.length!==undefined?[...opts.images]:[opts.images]):[];return gemini(key,t0,im,opts)}
+ if(!/^sk-ant-/.test(key)){const t0=typeof input==='string'?input:input.map(m=>m.content).join('\n\n');const im=opts.images?(opts.images.length!==undefined?[...opts.images]:[opts.images]):[];return gemini(key,t0,im,opts)}
  const text=typeof input==='string'?input:input.map(m=>m.content).join('\n\n');
  const imgs=opts.images?(opts.images.length!==undefined?[...opts.images]:[opts.images]):[];const content=[];
  for(const b of imgs){const mt=/^image\/(jpeg|png|webp|gif)$/.test(b.type||'')?b.type:'image/jpeg';content.push({type:'image',source:{type:'base64',media_type:mt,data:await b64(b)}})}
@@ -796,7 +796,7 @@ async function loadWeather(t){const el=document.getElementById('wx');if(!el||!wi
   save(key,{at:Date.now(),w});const el2=document.getElementById('wx');if(el2){el.className='wx';draw(w)}
  }catch(e){el.textContent='No pude cargar el pronóstico de '+city+'. Revisá la conexión.'}}
 function settingsCard(){let k='';try{k=localStorage.getItem('gonihon-apikey')||''}catch(e){}
- return `<div class="card"><b>Configuración: inteligencia artificial</b><p class="muted" style="margin:4px 0 8px">Importar, rutas, ideas cerca, traductor y frases usan tu clave de Claude (Anthropic) o de Gemini (Google). Se guarda solo en este teléfono. ${k?'Clave de '+(/^AIza/.test(k)?'Gemini':'Claude')+' cargada: termina en '+esc(k.slice(-4))+'.':'Todavía no cargaste una clave.'}</p>
+ return `<div class="card"><b>Configuración: inteligencia artificial</b><p class="muted" style="margin:4px 0 8px">Importar, rutas, ideas cerca, traductor y frases usan tu clave de Claude (Anthropic) o de Gemini (Google). Se guarda solo en este teléfono. ${k?'Clave de '+(/^sk-ant-/.test(k)?'Claude':'Gemini')+' cargada: termina en '+esc(k.slice(-4))+'.':'Todavía no cargaste una clave.'}</p>
  <div class="field"><label for="api-k">Clave de API (Claude o Gemini)</label><input id="api-k" type="password" autocomplete="off" placeholder="sk-ant-... o AIza..."></div>
  <div class="btns"><button class="btn dark" data-savekey="1">Guardar clave</button>${k?'<button class="btn" data-testkey="1">Probar</button><button class="btn" data-delkey="1" data-confirm="1">Borrar clave</button>':''}</div><div class="status" id="api-s" hidden></div>
  <p class="note">Claude: console.anthropic.com → API Keys (se paga por uso, centavos por consulta). Gemini: aistudio.google.com → Get API key (tiene un nivel gratis con límites diarios).</p></div>`}
@@ -1209,7 +1209,7 @@ document.addEventListener('click',e=>{
  if(ds.settings){settingsModal();return}
  if(ds.showwelcome){closeM();S.welcome=true;render();return}
  if(ds.backup){doBackup(el);return}
- if(ds.savekey){const v=val('api-k');if(!/^(sk-ant-|AIza)/.test(v)){const s=document.getElementById('api-s');s.hidden=false;s.textContent='Eso no parece una clave de Claude (sk-ant-…) ni de Gemini (AIza…).';return}try{localStorage.setItem('gonihon-apikey',v)}catch(x){}render();settingsModal();return}
+ if(ds.savekey){const v=document.getElementById('api-k').value.replace(/[\s\u200b-\u200d\ufeff"'`]/g,'');if(v.length<20){const s=document.getElementById('api-s');s.hidden=false;s.textContent='La clave parece incompleta. Copiala de nuevo entera y pegala.';return}try{localStorage.setItem('gonihon-apikey',v)}catch(x){}render();settingsModal();return}
  if(ds.delkey){try{localStorage.removeItem('gonihon-apikey')}catch(x){}render();settingsModal();return}
  if(ds.testkey){const s=document.getElementById('api-s');s.hidden=false;s.textContent='Probando…';getSample().then(sm=>sm.json('Respondé solo con este JSON: {"ok":true}',{cache:false})).then(j=>{s.textContent=j&&j.ok?'¡Funciona! La IA responde bien.':'Respondió, pero raro. Probá de nuevo.'},e=>{s.textContent=errMsg(e)});return}
  if(ds.restore){formRestore();return}
