@@ -1,0 +1,37 @@
+<script>
+window.GO_NATIVE=true;
+(function(){
+const KEY='gonihon-apikey',MODEL='claude-sonnet-5-5';
+const getKey=()=>{try{return localStorage.getItem(KEY)||''}catch(e){return ''}};
+const b64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>ko(r.error);r.readAsDataURL(b)});
+async function call(input,opts){opts=opts||{};const key=getKey();if(!key)throw{code:'no_key',message:'Sin clave'};
+ const text=typeof input==='string'?input:input.map(m=>m.content).join('\n\n');
+ const imgs=opts.images?(opts.images.length!==undefined?[...opts.images]:[opts.images]):[];const content=[];
+ for(const b of imgs){const mt=/^image\/(jpeg|png|webp|gif)$/.test(b.type||'')?b.type:'image/jpeg';content.push({type:'image',source:{type:'base64',media_type:mt,data:await b64(b)}})}
+ content.push({type:'text',text});
+ let res;try{res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:opts.signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:MODEL,max_tokens:16000,messages:[{role:'user',content}]})})}
+ catch(e){if(e&&e.name==='AbortError')throw{code:'cancelled'};throw{code:'offline'}}
+ if(res.status===401||res.status===403)throw{code:'bad_key'};if(res.status===429||res.status===529)throw{code:'rate_limited'};if(!res.ok)throw{code:'upstream_error'};
+ const j=await res.json();const out=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');if(!out.trim())throw{code:'empty_completion'};
+ try{opts.onText&&opts.onText({text:out,delta:out})}catch(e){}
+ return{text:out,truncated:j.stop_reason==='max_tokens'};
+}
+function parse(s){try{return JSON.parse(s)}catch(e){}const m=/```(?:json)?\s*([\s\S]*?)```/.exec(s);if(m){try{return JSON.parse(m[1])}catch(e){}}const a=s.search(/[\[{]/),b=Math.max(s.lastIndexOf('}'),s.lastIndexOf(']'));if(a>=0&&b>a){try{return JSON.parse(s.slice(a,b+1))}catch(e){}}throw{code:'invalid_json',text:s}}
+const sample=(i,o)=>call(i,o);
+sample.json=async(i,o)=>{const r=await call(i,o);if(r.truncated)throw{code:'invalid_json',text:r.text};return parse(r.text)};
+sample.limits=async()=>({maxPromptBytes:262144,images:{maxCount:5,maxInputBytes:20000000,mediaTypes:['image/jpeg','image/png','image/webp']}});
+const idb=()=>new Promise((ok,ko)=>{const r=indexedDB.open('gotrips',1);r.onupgradeneeded=()=>r.result.createObjectStore('blobs');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
+const put=async(id,b)=>{const d=await idb();await new Promise((ok,ko)=>{const tx=d.transaction('blobs','readwrite');tx.objectStore('blobs').put(b,id);tx.oncomplete=()=>ok();tx.onerror=()=>ko(tx.error)})};
+const get=async id=>{const d=await idb();return new Promise(ok=>{const q=d.transaction('blobs').objectStore('blobs').get(id);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})};
+const assets={upload:async b=>{const id='a'+Date.now()+Math.random().toString(36).slice(2,8);await put(id,b);return{id,url:'/_blob/'+id,sizeBytes:b.size,contentType:b.type}},delete:async()=>{},list:async()=>({assets:[],usage:{}})};
+const urls={};
+async function hydrate(img){const src=img.getAttribute('src')||'';if(!src.startsWith('/_blob/'))return;const id=decodeURIComponent(src.slice(7));if(!urls[id]){const b=await get(id);if(!b)return;urls[id]=URL.createObjectURL(b)}img.setAttribute('src',urls[id])}
+new MutationObserver(()=>document.querySelectorAll('img[src^="/_blob/"]').forEach(hydrate)).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
+const downloads={save:async({filename,data})=>{const C=window.Capacitor;if(!C||!C.registerPlugin)throw{code:'unavailable'};
+ const FS=C.registerPlugin('Filesystem'),SH=C.registerPlugin('Share');const txt=typeof data==='string'?data:await new Response(data).text();
+ const w=await FS.writeFile({path:filename,data:txt,directory:'CACHE',encoding:'utf8'});
+ try{await SH.share({title:filename,dialogTitle:'Guardar copia de Go-Trips',files:[w.uri]})}catch(e){if(/cancel/i.test(String(e&&e.message)))throw{code:'cancelled'};throw{code:'unavailable'}}
+ return{status:'saved'}}};
+window.claude={use:async n=>n==='sample'?sample:n==='assets'?assets:n==='downloads'?downloads:null};
+})();
+</script>

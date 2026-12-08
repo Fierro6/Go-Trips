@@ -1,0 +1,6 @@
+{
+  "appId": "com.fierro6.gotrips",
+  "appName": "Go-Trips",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
