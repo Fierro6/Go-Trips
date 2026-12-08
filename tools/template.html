@@ -515,7 +515,7 @@ function formHotel(t,h){
 
 const num=v=>{const n=Number(v);return isFinite(n)&&n>0?n:0};
 const getSample=async()=>{try{return window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){return null}};
-const ERR={no_key:'Para usar Claude en la app, cargá tu clave de Anthropic en Mis viajes → Configuración.',bad_key:'La clave de Anthropic no es válida. Revisala en Mis viajes → Configuración.',offline:'No hay conexión a internet. Probá de nuevo cuando tengas señal.',not_granted:'No se dio permiso para usar Claude en esta página.',sampling_disabled:'Claude no está disponible para esta cuenta.',rate_limited:'Demasiados pedidos seguidos. Probá de nuevo en un rato.',session_expired:'Tenés que volver a iniciar sesión en Claude.',invalid_json:'La respuesta llegó incompleta. Probá de nuevo o con menos contenido.',prompt_too_large:'El archivo es demasiado largo. Probá con una parte.',refused:'Claude no pudo procesar este contenido.',image_rejected:'La imagen no se pudo leer. Probá con otra.',empty_completion:'No llegó respuesta. Probá de nuevo.'};
+const ERR={no_key:'Para usar la IA en la app, cargá tu clave de Claude o Gemini en Mis viajes → Configuración.',bad_key:'La clave no es válida. Revisala en Mis viajes → Configuración.',offline:'No hay conexión a internet. Probá de nuevo cuando tengas señal.',not_granted:'No se dio permiso para usar Claude en esta página.',sampling_disabled:'Claude no está disponible para esta cuenta.',rate_limited:'Demasiados pedidos seguidos. Probá de nuevo en un rato.',session_expired:'Tenés que volver a iniciar sesión en Claude.',invalid_json:'La respuesta llegó incompleta. Probá de nuevo o con menos contenido.',prompt_too_large:'El archivo es demasiado largo. Probá con una parte.',refused:'Claude no pudo procesar este contenido.',image_rejected:'La imagen no se pudo leer. Probá con otra.',empty_completion:'No llegó respuesta. Probá de nuevo.'};
 const errMsg=e=>ERR[e&&e.code]||'Algo falló. Probá de nuevo.';
 const loadJS=src=>new Promise((ok,ko)=>{if(document.querySelector('script[src="'+src+'"]'))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko({code:'lib'});document.head.appendChild(s)});
 const CDN='https://cdnjs.cloudflare.com/ajax/libs/';
@@ -634,10 +634,10 @@ function formRoute(t,id){
 function setMaps(){const a=document.getElementById('fr-maps'),t=T();if(a&&t){const R=routeTarget(t,val('fr-id')),k=R?R.country:'JP';a.href=dirURL(k,val('fr-o'),val('fr-d'));a.textContent=C(k).maps==='amap'?'Abrir en Apple Maps (transporte público)':'Abrir en Google Maps (transporte público)'}}
 let rCtl=null;
 function settingsCard(){let k='';try{k=localStorage.getItem('gonihon-apikey')||''}catch(e){}
- return `<div class="card"><b>Configuración: Claude</b><p class="muted" style="margin:4px 0 8px">Importar, rutas, ideas cerca, traductor y frases usan Claude con tu clave de Anthropic. Se guarda solo en este teléfono. ${k?'Clave cargada: termina en '+esc(k.slice(-4))+'.':'Todavía no cargaste una clave.'}</p>
- <div class="field"><label for="api-k">Clave de API de Anthropic</label><input id="api-k" type="password" autocomplete="off" placeholder="sk-ant-..."></div>
+ return `<div class="card"><b>Configuración: inteligencia artificial</b><p class="muted" style="margin:4px 0 8px">Importar, rutas, ideas cerca, traductor y frases usan tu clave de Claude (Anthropic) o de Gemini (Google). Se guarda solo en este teléfono. ${k?'Clave de '+(/^AIza/.test(k)?'Gemini':'Claude')+' cargada: termina en '+esc(k.slice(-4))+'.':'Todavía no cargaste una clave.'}</p>
+ <div class="field"><label for="api-k">Clave de API (Claude o Gemini)</label><input id="api-k" type="password" autocomplete="off" placeholder="sk-ant-... o AIza..."></div>
  <div class="btns"><button class="btn dark" data-savekey="1">Guardar clave</button>${k?'<button class="btn" data-testkey="1">Probar</button><button class="btn" data-delkey="1" data-confirm="1">Borrar clave</button>':''}</div><div class="status" id="api-s" hidden></div>
- <p class="note">La sacás en console.anthropic.com → API Keys. Se paga por uso: cada consulta cuesta centavos.</p></div>`}
+ <p class="note">Claude: console.anthropic.com → API Keys (se paga por uso, centavos por consulta). Gemini: aistudio.google.com → Get API key (tiene un nivel gratis con límites diarios).</p></div>`}
 function backupCard(){const lb=load('lastBackup',''),days=lb?diffD(lb,today):null,warn=TRIPS.length&&(days===null||days>=7);
  return `<div class="card ${warn?'warn':''}"><b>Copia de seguridad</b><p class="muted" style="margin:4px 0 0">${lb?`Última copia: ${fmtY(lb)}${days?` (hace ${days} ${days===1?'día':'días'})`:' (hoy)'}.`:'Todavía no hiciste ninguna copia.'} Tus viajes se guardan en este navegador: descargá una copia de vez en cuando para no perderlos.</p>
  <div class="btns"><button class="btn ${warn?'main':'dark'}" data-backup="1">Descargar copia</button><button class="btn" data-restore="1">Restaurar copia</button></div></div>`}
@@ -1043,9 +1043,9 @@ document.addEventListener('click',e=>{
  if(ds.close){closeM();return}
  if(ds.open&&lpFired){lpFired=false;return}
  if(ds.backup){doBackup(el);return}
- if(ds.savekey){const v=val('api-k');if(!/^sk-ant-/.test(v)){const s=document.getElementById('api-s');s.hidden=false;s.textContent='Eso no parece una clave de Anthropic (empieza con sk-ant-).';return}try{localStorage.setItem('gonihon-apikey',v)}catch(x){}render();return}
+ if(ds.savekey){const v=val('api-k');if(!/^(sk-ant-|AIza)/.test(v)){const s=document.getElementById('api-s');s.hidden=false;s.textContent='Eso no parece una clave de Claude (sk-ant-…) ni de Gemini (AIza…).';return}try{localStorage.setItem('gonihon-apikey',v)}catch(x){}render();return}
  if(ds.delkey){try{localStorage.removeItem('gonihon-apikey')}catch(x){}render();return}
- if(ds.testkey){const s=document.getElementById('api-s');s.hidden=false;s.textContent='Probando…';getSample().then(sm=>sm.json('Respondé solo con este JSON: {"ok":true}',{cache:false})).then(j=>{s.textContent=j&&j.ok?'¡Funciona! Claude responde bien.':'Respondió, pero raro. Probá de nuevo.'},e=>{s.textContent=errMsg(e)});return}
+ if(ds.testkey){const s=document.getElementById('api-s');s.hidden=false;s.textContent='Probando…';getSample().then(sm=>sm.json('Respondé solo con este JSON: {"ok":true}',{cache:false})).then(j=>{s.textContent=j&&j.ok?'¡Funciona! La IA responde bien.':'Respondió, pero raro. Probá de nuevo.'},e=>{s.textContent=errMsg(e)});return}
  if(ds.restore){formRestore();return}
  if(ds.copyjson){const ta=document.getElementById('bk-json');try{navigator.clipboard.writeText(ta.value).then(()=>{el.textContent='Copiado';save('lastBackup',today)},()=>{ta.select();el.textContent='Seleccioná y copiá'})}catch(x){ta.select()}return}
  if(ds.deltripid){TRIPS=TRIPS.filter(x=>x.id!==ds.deltripid);if(S.tripId===ds.deltripid)S.tripId=null;closeM();render();return}

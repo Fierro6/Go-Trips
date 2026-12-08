@@ -4,7 +4,23 @@ window.GO_NATIVE=true;
 const KEY='gonihon-apikey',MODEL='claude-sonnet-5-5';
 const getKey=()=>{try{return localStorage.getItem(KEY)||''}catch(e){return ''}};
 const b64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>ko(r.error);r.readAsDataURL(b)});
+const GMODELS=['gemini-flash-latest','gemini-2.5-flash'];
+async function gemini(key,text,imgs,opts){
+ const parts=[];for(const b of imgs){const mt=/^image\/(jpeg|png|webp)$/.test(b.type||'')?b.type:'image/jpeg';parts.push({inline_data:{mime_type:mt,data:await b64(b)}})}
+ parts.push({text});const body=JSON.stringify({contents:[{role:'user',parts}],generationConfig:{maxOutputTokens:16000}});
+ let res;
+ for(const m of GMODELS){try{res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:opts.signal,headers:{'content-type':'application/json','x-goog-api-key':key},body})}catch(e){if(e&&e.name==='AbortError')throw{code:'cancelled'};throw{code:'offline'}}
+  if(res.status!==404)break}
+ if(res.status===429)throw{code:'rate_limited'};
+ if(res.status===400||res.status===401||res.status===403){let m='';try{m=JSON.stringify(await res.json())}catch(e){}if(/API_KEY|PERMISSION|key/i.test(m)||res.status!==400)throw{code:'bad_key'};throw{code:'upstream_error'}}
+ if(!res.ok)throw{code:'upstream_error'};
+ const j=await res.json(),c=(j.candidates||[])[0];if(!c)throw{code:'refused'};
+ const out=((c.content&&c.content.parts)||[]).map(p=>p.text||'').join('');if(!out.trim())throw{code:'empty_completion'};
+ try{opts.onText&&opts.onText({text:out,delta:out})}catch(e){}
+ return{text:out,truncated:c.finishReason==='MAX_TOKENS'};
+}
 async function call(input,opts){opts=opts||{};const key=getKey();if(!key)throw{code:'no_key',message:'Sin clave'};
+ if(/^AIza/.test(key)){const t0=typeof input==='string'?input:input.map(m=>m.content).join('\n\n');const im=opts.images?(opts.images.length!==undefined?[...opts.images]:[opts.images]):[];return gemini(key,t0,im,opts)}
  const text=typeof input==='string'?input:input.map(m=>m.content).join('\n\n');
  const imgs=opts.images?(opts.images.length!==undefined?[...opts.images]:[opts.images]):[];const content=[];
  for(const b of imgs){const mt=/^image\/(jpeg|png|webp|gif)$/.test(b.type||'')?b.type:'image/jpeg';content.push({type:'image',source:{type:'base64',media_type:mt,data:await b64(b)}})}
