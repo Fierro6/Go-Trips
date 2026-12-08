@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2f5bb8"><style>body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}:root{padding:env(safe-area-inset-top) 0 0}</style></head><body><title>Go-Trips</title>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#c6e2ed"><style>body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}:root{padding:env(safe-area-inset-top) 0 0}</style></head><body><title>Go-Trips</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -9,8 +9,8 @@
    COLOUR white ground, ai indigo band, shu vermillion for stamps and what matters
    TYPE Zen Kaku Gothic New 900 for display and text, Yuji Syuku for stamp kanji
    LAYOUT one phone column (max 560px) centred; band, day strip, hanging-time list, fixed tab bar */
-:root{color-scheme:light dark;--bg:light-dark(#eef4fb,#0b1220);--paper:light-dark(#ffffff,#151f37);--soft:light-dark(#eaf1fa,#1c2742);--ink:light-dark(#17213a,#e8ecf5);--mute:light-dark(#5a6680,#9ba7c0);--line:light-dark(#dbe4f0,#27334f);--ai:light-dark(#2d64b8,#24407a);--ai2:light-dark(#2e6fc4,#7aa7ff);--shu:light-dark(#ef5f2b,#ff8a5c);--shusoft:light-dark(#fff0e8,#3a2418);--ok:light-dark(#2b8a57,#6fcf97);--amber:#ffb547;--grad:linear-gradient(135deg,#2f86cf 0%,#2f5bb8 55%,#3d2f95 100%)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#f9f5ea;--paper:#ffffff;--soft:#f3eee2;--ink:#1b2a4a;--mute:#5d6676;--line:#e6dfcf;--ai:#2f5f8f;--ai2:#3a76a6;--shu:#ef6a35;--shusoft:#fdece1;--ok:#3d8b5a;--amber:#ff9a5c;--grad:linear-gradient(180deg,#c6e2ed 0%,#d8eaea 100%)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -20,9 +20,9 @@ button{cursor:pointer}
 a{color:inherit}
 .app{max-width:560px;margin:0 auto;min-height:100%;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .pad{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.band{background:var(--grad);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:22px;position:relative;overflow:hidden}
+.band{background:var(--grad);color:var(--ink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:22px;position:relative;overflow:hidden}
 .brand{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:18px}
-.brand small{font-weight:500;font-size:13px;opacity:.85;background:rgba(255,255,255,.12);padding:4px 10px;border-radius:99px}
+.brand small{font-weight:500;font-size:13px;opacity:.85;background:rgba(27,42,74,.08);padding:4px 10px;border-radius:99px}
 .dayhead{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-top:18px}
 .dayhead h1{margin:0;font-size:clamp(32px,9vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:900}
 .dayhead p{margin:6px 0 0;opacity:.88;font-size:15px}
@@ -30,7 +30,7 @@ a{color:inherit}
 .hanko.k3{font-size:26px}.hanko.k1{font-size:46px}
 .hanko.off{opacity:.35;filter:grayscale(1)}
 .arrows{display:flex;gap:8px;margin-top:16px}
-.arrows button{flex:1;background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:12px;padding:10px;font-weight:700;min-height:44px}
+.arrows button{flex:1;background:rgba(255,255,255,.7);border:0;color:var(--ink);border-radius:12px;padding:10px;font-weight:700;min-height:44px}
 .strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-block:14px;scrollbar-width:none}
 .strip::-webkit-scrollbar{display:none}
 .chip{scroll-snap-align:center;flex:0 0 auto;width:58px;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:8px 0 6px;text-align:center;position:relative}
@@ -110,7 +110,7 @@ nav.tabs button.on{color:var(--shu)}
 .quick .btn{padding:6px 12px;min-height:38px}
 .modal form{display:grid;gap:12px;align-content:start;max-width:520px;width:100%;margin:0 auto}
 .note{font-size:13px;color:var(--mute);margin-top:18px}
-@media(min-width:700px){body{background:light-dark(#e9edf4,#070c16)}.app{background:var(--bg);box-shadow:0 0 0 1px var(--line)}}
+@media(min-width:700px){body{background:#efe8d8}.app{background:var(--bg);box-shadow:0 0 0 1px var(--line)}}
 @media(prefers-reduced-motion:no-preference){.hanko.stamped{animation:press .35s ease-out}@keyframes press{0%{transform:rotate(-8deg) scale(1.6);opacity:0}100%{transform:rotate(-8deg) scale(1);opacity:1}}}
 .trips{display:grid;gap:12px;margin-top:16px}
 .trip{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;text-align:left;width:100%;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px}
@@ -119,7 +119,7 @@ nav.tabs button.on{color:var(--shu)}
 .tag{display:inline-block;font-size:12px;font-weight:700;background:var(--line);border-radius:6px;padding:1px 8px;margin-left:6px;vertical-align:middle}
 .hanko.lat{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900;font-size:15px;text-align:center;padding:6px;overflow:hidden}
 .trip .hanko.lat{font-size:11px}
-.switch{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:99px;padding:5px 12px;font-size:13px;font-weight:700;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.switch{background:rgba(255,255,255,.7);border:0;color:var(--ink);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:700;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .opt{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:var(--bg)}
 .opt .row b{font-size:18px}
 .steps{list-style:none;margin:8px 0 0;padding:0}
@@ -235,7 +235,7 @@ nav.tabs button.on{color:var(--shu)}
 .wbody p{font-size:17px;margin:0 0 24px;color:#3a4a66}
 .wgo{display:flex;width:100%;justify-content:center;align-items:center;gap:8px;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:900;color:#fff;background:linear-gradient(135deg,#ff9a5c,#ef5f2b);box-shadow:0 8px 20px rgba(239,95,43,.3)}
 .wsec{display:flex;width:100%;justify-content:center;margin-top:12px;border:1.5px solid #d8d3c6;background:transparent;border-radius:14px;padding:14px;font-size:16px;font-weight:700;color:#1b2a4a}
-.gear{border:0;background:rgba(255,255,255,.16);color:#fff;width:42px;height:42px;border-radius:12px;display:grid;place-items:center}
+.gear{border:0;background:rgba(255,255,255,.7);color:var(--ink);width:42px;height:42px;border-radius:12px;display:grid;place-items:center}
 .gear svg{width:22px;height:22px}
 </style>
 

@@ -31,7 +31,7 @@ jobs:
 
       - name: Ícono y pantalla de inicio
         continue-on-error: true
-        run: npx --yes @capacitor/assets@3.0.5 generate --android --iconBackgroundColor '#2f5bb8' --iconBackgroundColorDark '#2f5bb8' --splashBackgroundColor '#2f5bb8' --splashBackgroundColorDark '#0b1220'
+        run: npx --yes @capacitor/assets@3.0.5 generate --android --iconBackgroundColor '#2f5bb8' --iconBackgroundColorDark '#2f5bb8' --splashBackgroundColor '#2f5bb8' --splashBackgroundColorDark '#2f5bb8'
 
       - name: Permiso de cámara (traductor por foto y fotos del diario)
         run: sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
