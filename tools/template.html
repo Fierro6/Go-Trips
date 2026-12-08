@@ -223,8 +223,23 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;padding:10px 12
 .wx div{flex:1;font-size:13px}.wx b{display:block;font-size:16px}
 nav.tabs button.on{color:var(--shu)}
 .item .btns{gap:6px}.item .btn{padding:6px 11px;min-height:36px;font-size:13px}
+.welcome{position:fixed;inset:0;z-index:20;overflow:auto;background:#f9f5ea;color:#1b2a4a;display:flex;flex-direction:column}
+.wtop{background:linear-gradient(#c6e2ed,#d6e8e8);padding:calc(env(safe-area-inset-top,0px) + 34px) 0 0;text-align:center}
+.wlogo{display:inline-flex;align-items:center;gap:12px;text-align:left}
+.wlogo img{width:54px;height:54px;border-radius:14px;box-shadow:0 4px 12px rgba(30,60,120,.25)}
+.wlogo b{display:block;font-size:32px;font-weight:900;letter-spacing:-.02em;line-height:1;color:#1b2a4a}
+.wlogo small{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;color:#33476b;margin-top:4px}
+.wimg{display:block;width:100%;max-width:620px;margin:14px auto 0;aspect-ratio:860/672;object-fit:cover}
+.wbody{padding:28px max(24px,5vw) calc(env(safe-area-inset-bottom,0px) + 28px);text-align:center;max-width:520px;margin:0 auto;width:100%}
+.wbody h1{font-size:clamp(30px,8.5vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0 0 10px;font-weight:900}
+.wbody p{font-size:17px;margin:0 0 24px;color:#3a4a66}
+.wgo{display:flex;width:100%;justify-content:center;align-items:center;gap:8px;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:900;color:#fff;background:linear-gradient(135deg,#ff9a5c,#ef5f2b);box-shadow:0 8px 20px rgba(239,95,43,.3)}
+.wsec{display:flex;width:100%;justify-content:center;margin-top:12px;border:1.5px solid #d8d3c6;background:transparent;border-radius:14px;padding:14px;font-size:16px;font-weight:700;color:#1b2a4a}
+.gear{border:0;background:rgba(255,255,255,.16);color:#fff;width:42px;height:42px;border-radius:12px;display:grid;place-items:center}
+.gear svg{width:22px;height:22px}
 </style>
 
+<div class="welcome" id="welcome"></div>
 <div class="app">
   <header class="band pad" id="band"></header>
   <main id="view"></main>
@@ -346,7 +361,7 @@ function exampleTrip(old){
 let TRIPS=load('trips',null);
 if(!TRIPS){const o=load('items',null);TRIPS=[exampleTrip(o?{items:o,hotels:load('hotels',null),gastos:load('gastos',null),done:load('done',null),todo:load('todo',[])}:null)]}
 TRIPS.forEach(t=>{t.flights=t.flights||[];t.country=t.country||'JP';t.hotels.forEach(h=>{h.country=h.country||t.country});t.wallet=t.wallet||[];t.gastos.forEach(g=>{g.cur=g.cur||'JPY'})});
-const S={tripId:load('trip',null),tab:load('tab','hoy'),cat:'Básicas',rate:load('rate',159)};
+const S={welcome:true,tripId:load('trip',null),tab:load('tab','hoy'),cat:'Básicas',rate:load('rate',159)};
 const T=()=>TRIPS.find(t=>t.id===S.tripId);
 const saveAll=()=>{save('trips',TRIPS);save('trip',S.tripId);save('tab',S.tab)};
 const daysOf=t=>{const a=[];for(let d=t.start;d<=t.end&&a.length<400;d=addD(d,1))a.push(d);return a};
@@ -385,10 +400,21 @@ const pill=t=>{const n=diffD(today,t.start);return n>0?`Faltan ${n} días`:(toda
 
 const TABS=[['hoy','Hoy','<path d="M4 6h16v14H4z"/><path d="M4 10h16M9 3v5M15 3v5"/>'],['viaje','Mi viaje','<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/>'],['hoteles','Reservas','<path d="M3 20V8l9-5 9 5v12"/><path d="M9 20v-6h6v6"/>'],['gastos','Gastos','<circle cx="12" cy="12" r="8"/><path d="M9 9l3 4 3-4M9 13h6M9 16h6M12 13v5"/>'],['frases','Traducir','<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>']];
 
+const WIMG='data:image/jpeg;base64,__WELCOME__',WICON='data:image/jpeg;base64,__ICON__';
+function renderWelcome(){const w=document.getElementById('welcome');if(!S.welcome){w.hidden=true;w.innerHTML='';return}
+ w.hidden=false;const n=TRIPS.length;
+ w.innerHTML=`<div class="wtop"><div class="wlogo"><img src="${WICON}" alt=""><span><b>Go-Trips</b><small>PLANIFICADOR DE VIAJES</small></span></div><img class="wimg" src="${WIMG}" alt="Ilustración de un camino entre una ciudad, el mar y la montaña"></div>
+ <div class="wbody"><h1>Tu viaje perfecto, paso a paso</h1><p>Armá tu itinerario día por día, guardá tus reservas y descubrí rutas y lugares a tu medida.</p>
+ <button class="wgo" data-wgo="1">${n?'Ir a mis viajes':'Empezar a planificar'} <span aria-hidden="true">→</span></button>
+ <button class="wsec" data-wimport="1">${n?'Crear un viaje nuevo':'Importar un itinerario'}</button></div>`}
+function settingsModal(){modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin:0">Configuración</h2>${backupCard()}${window.GO_NATIVE?settingsCard():''}
+ <div class="card"><b>Viaje de ejemplo</b><p class="muted" style="margin:4px 0 8px">Un viaje a Japón cargado de muestra para ver cómo funciona la app.</p><div class="btns">${TRIPS.some(t=>t.example)?'<span class="muted">Ya está en tus viajes.</span>':'<button class="btn" data-loadex="1">Cargar viaje de ejemplo</button>'}</div></div>
+ <div class="card"><b>Pantalla de inicio</b><div class="btns"><button class="btn" data-showwelcome="1">Ver pantalla de inicio</button></div></div></div>`)}
 function render(){
+ renderWelcome();
  const t=T();saveAll();
  const nav=document.getElementById('nav'),b=document.getElementById('band'),v=document.getElementById('view');
- if(!t){document.title='Go-Trips';nav.hidden=true;b.innerHTML=`<div class="brand"><span>Go-Trips</span></div><div class="dayhead"><div><h1>Mis viajes</h1><p>Elegí un viaje o creá uno nuevo</p></div></div>`;v.innerHTML=vTrips();return}
+ if(!t){document.title='Go-Trips';nav.hidden=true;b.innerHTML=`<div class="brand"><span>Go-Trips</span><button class="gear" data-settings="1" aria-label="Configuración"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><div class="dayhead"><div><h1>Mis viajes</h1><p>Elegí un viaje o creá uno nuevo</p></div></div>`;v.innerHTML=vTrips();return}
  nav.hidden=false;
  const D=daysOf(t);if(!D.includes(t.day))t.day=(today>=t.start&&today<=t.end)?today:D[0];
  document.getElementById('tabs').innerHTML=TABS.map(([k,l,ic])=>`<button class="${S.tab===k?'on':''}" data-tab="${k}" aria-current="${S.tab===k}"><svg viewBox="0 0 24 24">${ic}</svg>${l}</button>`).join('');
@@ -408,8 +434,8 @@ function render(){
 function vTrips(){
  const list=[...TRIPS].sort((a,b)=>a.start<b.start?-1:1).map(t=>{const h=hotelsSorted(t)[0];const c=h&&h.city?(kanjiOf(h.city)||h.city):C(t.country).name;
   return `<button class="trip" data-open="${esc(t.id)}"><span class="stampbox">${stampSVG(h&&h.country||t.country,c,stampDate(t.start))}</span><span><h3>${esc(t.name)}${t.example?'<span class="tag">Ejemplo</span>':''}</h3><span class="muted">${esc(tripCountries(t).map(k=>C(k).name).join(' · '))}</span><br><span class="muted">${fmtY(t.start)} – ${fmtY(t.end)} · ${daysOf(t).length} días</span><br><span class="muted">${pill(t)} · ${t.items.length} ${t.items.length===1?'parada':'paradas'} · ${t.hotels.length} ${t.hotels.length===1?'hotel':'hoteles'}</span></span></button>`}).join('');
- return `<div class="pad"><div class="btns" style="margin-top:16px"><button class="btn main" data-newtrip="1" style="min-height:48px">+ Crear viaje nuevo</button><button class="btn dark" data-import="1" style="min-height:48px">Importar itinerario</button>${TRIPS.some(t=>t.example)?'':'<button class="btn" data-loadex="1">Cargar viaje de ejemplo</button>'}</div>
- ${TRIPS.length?'<p class="muted" style="margin:12px 0 0">Mantené apretado un viaje para borrarlo.</p>':''}${backupCard()}${window.GO_NATIVE?settingsCard():''}<div class="trips">${list||'<div class="empty"><b>Todavía no tenés viajes</b><span class="muted">Creá el primero con las fechas que quieras.</span></div>'}</div></div>`;
+ return `<div class="pad"><div class="btns" style="margin-top:16px"><button class="btn main" data-newtrip="1" style="min-height:48px">+ Crear viaje nuevo</button><button class="btn dark" data-import="1" style="min-height:48px">Importar itinerario</button></div>
+ ${TRIPS.length?'<p class="muted" style="margin:12px 0 0">Mantené apretado un viaje para borrarlo.</p>':''}<div class="trips">${list||'<div class="empty"><b>Todavía no tenés viajes</b><span class="muted">Creá el primero con las fechas que quieras.</span></div>'}</div></div>`;
 }
 function vHoy(t,D){
  const strip=D.map(d=>{const x=pd(d);return `<button class="chip ${d===t.day?'on':''} ${t.done.includes(d)?'done':''}" data-day="${d}"><span>${MES[x.getMonth()]}</span><b>${x.getDate()}</b><i>${esc(chipCity(cityOf(t,d)[1]))}</i></button>`}).join('');
@@ -722,7 +748,7 @@ function settingsCard(){let k='';try{k=localStorage.getItem('gonihon-apikey')||'
  <div class="btns"><button class="btn dark" data-savekey="1">Guardar clave</button>${k?'<button class="btn" data-testkey="1">Probar</button><button class="btn" data-delkey="1" data-confirm="1">Borrar clave</button>':''}</div><div class="status" id="api-s" hidden></div>
  <p class="note">Claude: console.anthropic.com → API Keys (se paga por uso, centavos por consulta). Gemini: aistudio.google.com → Get API key (tiene un nivel gratis con límites diarios).</p></div>`}
 function backupCard(){const lb=load('lastBackup',''),days=lb?diffD(lb,today):null,warn=TRIPS.length&&(days===null||days>=7);
- return `<div class="card ${warn?'warn':''}"><b>Copia de seguridad</b><p class="muted" style="margin:4px 0 0">${lb?`Última copia: ${fmtY(lb)}${days?` (hace ${days} ${days===1?'día':'días'})`:' (hoy)'}.`:'Todavía no hiciste ninguna copia.'} Tus viajes se guardan en este navegador: descargá una copia de vez en cuando para no perderlos.</p>
+ return `<div class="card ${warn?'warn':''}"><b>Copia de seguridad</b><p class="muted" style="margin:4px 0 0">${lb?`Última copia: ${fmtY(lb)}${days?` (hace ${days} ${days===1?'día':'días'})`:' (hoy)'}.`:'Todavía no hiciste ninguna copia.'} Tus viajes se guardan ${window.GO_NATIVE?'en este teléfono':'en este navegador'}: descargá una copia de vez en cuando para no perderlos.</p>
  <div class="btns"><button class="btn ${warn?'main':'dark'}" data-backup="1">Descargar copia</button><button class="btn" data-restore="1">Restaurar copia</button></div></div>`}
 function backupData(){return JSON.stringify({app:'Go',v:1,at:new Date().toISOString(),trips:TRIPS,packs:GPACKS,rates:RATES,tr:TR},null,1)}
 async function doBackup(btn){
@@ -1125,9 +1151,13 @@ document.addEventListener('click',e=>{
  if(ds.confirm&&!ds.armed){e.preventDefault();ds.armed=1;el.textContent='Tocá otra vez para confirmar';el.classList.add('main');return}
  if(ds.close){closeM();return}
  if(ds.open&&lpFired){lpFired=false;return}
+ if(ds.wgo){S.welcome=false;S.tripId=null;render();scrollTo(0,0);if(!TRIPS.length)formTrip(null);return}
+ if(ds.wimport){S.welcome=false;S.tripId=null;render();if(TRIPS.length)formTrip(null);else formImport();return}
+ if(ds.settings){settingsModal();return}
+ if(ds.showwelcome){closeM();S.welcome=true;render();return}
  if(ds.backup){doBackup(el);return}
- if(ds.savekey){const v=val('api-k');if(!/^(sk-ant-|AIza)/.test(v)){const s=document.getElementById('api-s');s.hidden=false;s.textContent='Eso no parece una clave de Claude (sk-ant-…) ni de Gemini (AIza…).';return}try{localStorage.setItem('gonihon-apikey',v)}catch(x){}render();return}
- if(ds.delkey){try{localStorage.removeItem('gonihon-apikey')}catch(x){}render();return}
+ if(ds.savekey){const v=val('api-k');if(!/^(sk-ant-|AIza)/.test(v)){const s=document.getElementById('api-s');s.hidden=false;s.textContent='Eso no parece una clave de Claude (sk-ant-…) ni de Gemini (AIza…).';return}try{localStorage.setItem('gonihon-apikey',v)}catch(x){}render();settingsModal();return}
+ if(ds.delkey){try{localStorage.removeItem('gonihon-apikey')}catch(x){}render();settingsModal();return}
  if(ds.testkey){const s=document.getElementById('api-s');s.hidden=false;s.textContent='Probando…';getSample().then(sm=>sm.json('Respondé solo con este JSON: {"ok":true}',{cache:false})).then(j=>{s.textContent=j&&j.ok?'¡Funciona! La IA responde bien.':'Respondió, pero raro. Probá de nuevo.'},e=>{s.textContent=errMsg(e)});return}
  if(ds.restore){formRestore();return}
  if(ds.copyjson){const ta=document.getElementById('bk-json');try{navigator.clipboard.writeText(ta.value).then(()=>{el.textContent='Copiado';save('lastBackup',today)},()=>{ta.select();el.textContent='Seleccioná y copiá'})}catch(x){ta.select()}return}
@@ -1136,7 +1166,7 @@ document.addEventListener('click',e=>{
  else if(ds.open){S.tripId=ds.open;S.tab='hoy';render();scrollTo(0,0)}
  else if(ds.newtrip){formTrip(null)}
  else if(ds.import){formImport()}
- else if(ds.loadex){TRIPS.push(exampleTrip(null));render()}
+ else if(ds.loadex){TRIPS.push(exampleTrip(null));closeM();render()}
  else if(ds.edittrip){formTrip(t)}
  else if(ds.deltrip){TRIPS=TRIPS.filter(x=>x!==t);S.tripId=null;closeM();render()}
  if(!t)return;
