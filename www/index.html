@@ -237,6 +237,13 @@ nav.tabs button.on{color:var(--shu)}
 .wsec{display:flex;width:100%;justify-content:center;margin-top:12px;border:1.5px solid #d8d3c6;background:transparent;border-radius:14px;padding:14px;font-size:16px;font-weight:700;color:#1b2a4a}
 .gear{border:0;background:rgba(255,255,255,.7);color:var(--ink);width:42px;height:42px;border-radius:12px;display:grid;place-items:center}
 .gear svg{width:22px;height:22px}
+.near.sel{border:2px solid var(--shu);background:var(--shusoft)}
+.nearbar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px;margin-top:6px}
+.routecard ol{list-style:none;margin:8px 0 0;padding:0;counter-reset:st}
+.routecard li{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
+.routecard li .n{width:26px;height:26px;border-radius:50%;background:var(--ai2);color:#fff;display:grid;place-items:center;font-weight:900;font-size:13px}
+.routecard li .n.h{background:var(--shu)}
+.routecard li a{font-size:13px;font-weight:700;color:var(--ai2);white-space:nowrap}
 </style>
 
 <div class="welcome" id="welcome"></div>
@@ -253,13 +260,13 @@ window.GO_NATIVE=true;
 const KEY='gonihon-apikey',MODEL='claude-sonnet-5-5';
 const getKey=()=>{try{return localStorage.getItem(KEY)||''}catch(e){return ''}};
 const b64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>ko(r.error);r.readAsDataURL(b)});
-const GMODELS=['gemini-flash-latest','gemini-2.5-flash'];
+const GMODELS=['gemini-2.5-flash','gemini-flash-latest'];
 async function gemini(key,text,imgs,opts){
  const parts=[];for(const b of imgs){const mt=/^image\/(jpeg|png|webp)$/.test(b.type||'')?b.type:'image/jpeg';parts.push({inline_data:{mime_type:mt,data:await b64(b)}})}
- parts.push({text});const body=JSON.stringify({contents:[{role:'user',parts}],generationConfig:{maxOutputTokens:16000}});
+ parts.push({text});const mk=m=>{const g={maxOutputTokens:16000};if(opts.json)g.responseMimeType='application/json';if(m==='gemini-2.5-flash')g.thinkingConfig={thinkingBudget:opts.modelTier==='quick'?0:1024};return JSON.stringify({contents:[{role:'user',parts}],generationConfig:g})};
  let res;
- for(const m of GMODELS){try{res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:opts.signal,headers:{'content-type':'application/json','x-goog-api-key':key},body})}catch(e){if(e&&e.name==='AbortError')throw{code:'cancelled'};throw{code:'offline'}}
-  if(res.status!==404)break}
+ for(const m of GMODELS){try{res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:opts.signal,headers:{'content-type':'application/json','x-goog-api-key':key},body:mk(m)})}catch(e){if(e&&e.name==='AbortError')throw{code:'cancelled'};throw{code:'offline'}}
+  if(res.status!==404&&res.status!==400)break}
  if(res.status===429)throw{code:'rate_limited'};
  if(res.status===400||res.status===401||res.status===403){let m='';try{m=JSON.stringify(await res.json())}catch(e){}if(/API_KEY|PERMISSION|key/i.test(m)||res.status!==400)throw{code:'bad_key'};throw{code:'upstream_error'}}
  if(!res.ok)throw{code:'upstream_error'};
@@ -274,7 +281,7 @@ async function call(input,opts){opts=opts||{};const key=getKey();if(!key)throw{c
  const imgs=opts.images?(opts.images.length!==undefined?[...opts.images]:[opts.images]):[];const content=[];
  for(const b of imgs){const mt=/^image\/(jpeg|png|webp|gif)$/.test(b.type||'')?b.type:'image/jpeg';content.push({type:'image',source:{type:'base64',media_type:mt,data:await b64(b)}})}
  content.push({type:'text',text});
- let res;try{res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:opts.signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:MODEL,max_tokens:16000,messages:[{role:'user',content}]})})}
+ let res;try{res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:opts.signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:opts.modelTier==='quick'?'claude-haiku-5-5':MODEL,max_tokens:16000,messages:[{role:'user',content}]})})}
  catch(e){if(e&&e.name==='AbortError')throw{code:'cancelled'};throw{code:'offline'}}
  if(res.status===401||res.status===403)throw{code:'bad_key'};if(res.status===429||res.status===529)throw{code:'rate_limited'};if(!res.ok)throw{code:'upstream_error'};
  const j=await res.json();const out=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');if(!out.trim())throw{code:'empty_completion'};
@@ -283,7 +290,7 @@ async function call(input,opts){opts=opts||{};const key=getKey();if(!key)throw{c
 }
 function parse(s){try{return JSON.parse(s)}catch(e){}const m=/```(?:json)?\s*([\s\S]*?)```/.exec(s);if(m){try{return JSON.parse(m[1])}catch(e){}}const a=s.search(/[\[{]/),b=Math.max(s.lastIndexOf('}'),s.lastIndexOf(']'));if(a>=0&&b>a){try{return JSON.parse(s.slice(a,b+1))}catch(e){}}throw{code:'invalid_json',text:s}}
 const sample=(i,o)=>call(i,o);
-sample.json=async(i,o)=>{const r=await call(i,o);if(r.truncated)throw{code:'invalid_json',text:r.text};return parse(r.text)};
+sample.json=async(i,o)=>{o=Object.assign({},o||{},{json:true});const r=await call(i,o);if(r.truncated)throw{code:'invalid_json',text:r.text};return parse(r.text)};
 sample.limits=async()=>({maxPromptBytes:262144,images:{maxCount:5,maxInputBytes:20000000,mediaTypes:['image/jpeg','image/png','image/webp']}});
 const idb=()=>new Promise((ok,ko)=>{const r=indexedDB.open('gotrips',1);r.onupgradeneeded=()=>r.result.createObjectStore('blobs');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 const put=async(id,b)=>{const d=await idb();await new Promise((ok,ko)=>{const tx=d.transaction('blobs','readwrite');tx.objectStore('blobs').put(b,id);tx.oncomplete=()=>ok();tx.onerror=()=>ko(tx.error)})};
@@ -297,7 +304,6 @@ const downloads={save:async({filename,data})=>{const C=window.Capacitor;if(!C||!
  const w=await FS.writeFile({path:filename,data:txt,directory:'CACHE',encoding:'utf8'});
  try{await SH.share({title:filename,dialogTitle:'Guardar copia de Go-Trips',files:[w.uri]})}catch(e){if(/cancel/i.test(String(e&&e.message)))throw{code:'cancelled'};throw{code:'unavailable'}}
  return{status:'saved'}}};
-try{const C=window.Capacitor;if(C&&C.registerPlugin){const App=C.registerPlugin('App');App.addListener('backButton',()=>{if(!(window.goBack&&window.goBack()))App.exitApp()})}}catch(e){}
 window.claude={use:async n=>n==='sample'?sample:n==='assets'?assets:n==='downloads'?downloads:null};
 })();
 </script>
@@ -465,7 +471,7 @@ function settingsModal(){modal(`<div class="show" style="align-content:start;gap
  <div class="card"><b>Viaje de ejemplo</b><p class="muted" style="margin:4px 0 8px">Un viaje a Japón cargado de muestra para ver cómo funciona la app.</p><div class="btns">${TRIPS.some(t=>t.example)?'<span class="muted">Ya está en tus viajes.</span>':'<button class="btn" data-loadex="1">Cargar viaje de ejemplo</button>'}</div></div>
  <div class="card"><b>Pantalla de inicio</b><div class="btns"><button class="btn" data-showwelcome="1">Ver pantalla de inicio</button></div></div></div>`)}
 function render(){
- renderWelcome();
+ renderWelcome();setTimeout(armBack,0);
  const t=T();saveAll();
  const nav=document.getElementById('nav'),b=document.getElementById('band'),v=document.getElementById('view');
  if(!t){document.title='Go-Trips';nav.hidden=true;b.innerHTML=`<div class="brand"><span>Go-Trips</span><button class="gear" data-settings="1" aria-label="Configuración"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><div class="dayhead"><div><h1>Mis viajes</h1><p>Elegí un viaje o creá uno nuevo</p></div></div>`;v.innerHTML=vTrips();return}
@@ -509,6 +515,7 @@ function vHoy(t,D){
  <button class="fab" data-fab="1">+ Agregar</button>
  ${its.length||hev.length||WD.loose.length?`<ul class="list">${list}${WD.loose.map(wevHTML).join('')}</ul>`:empty}
  ${h?`<div class="card hotel-tonight"><div><div class="muted">Esta noche dormís en</div><button class="hcard" data-hotel="${esc(h.id)}"><b>${esc(h.n)}</b>${h.room?`<div class="muted">${esc(h.room)}</div>`:''}</button><div class="ja">${esc(h.ja||h.city||'')}</div></div><button class="btn main" data-taxi="${esc(h.id)}">Taxi</button></div>`:(t.day<t.end&&t.hotels.length?`<div class="card warn"><b>Esta noche no hay hotel cargado.</b></div>`:'')}
+ ${routeCardHTML(t,t.day)}
  <div class="btns" style="margin-top:16px"><button class="btn ${done?'':'dark'}" data-stamp="1">${done?'Quitar sello del día':'Sellar el día como vivido'}</button>${D.length>1&&(t.day===t.start||t.day===t.end)?`<button class="btn" data-dropday="1" data-confirm="1">Quitar este día del viaje</button>`:''}</div></div>`;
 }
 function vViaje(t,D){
@@ -597,7 +604,7 @@ const val=id=>document.getElementById(id).value.trim();
 const closeM=()=>{document.getElementById('modal').hidden=true};
 const btnsF=(del,delAttr)=>`<p class="muted" id="ferr" hidden style="color:var(--shu);margin:0"></p><button class="btn main" style="justify-content:center;min-height:48px">Guardar</button>${del?`<button type="button" class="btn" ${delAttr} data-confirm="1" style="justify-content:center">${del}</button>`:''}<button type="button" class="btn" data-close="1" style="justify-content:center">Cancelar</button>`;
 const ferr=m=>{const e=document.getElementById('ferr');e.textContent=m;e.hidden=false};
-function modal(html,form){const m=document.getElementById('modal');m.innerHTML=form?html:html+`<button class="btn dark" data-close="1" style="justify-content:center;min-height:52px">Cerrar</button>`;m.hidden=false;m.scrollTop=0}
+function modal(html,form){setTimeout(armBack,0);const m=document.getElementById('modal');m.innerHTML=form?html:html+`<button class="btn dark" data-close="1" style="justify-content:center;min-height:52px">Cerrar</button>`;m.hidden=false;m.scrollTop=0}
 function formTrip(t){
  const x=t||{name:'',start:'',end:'',budget:60};
  modal(`<form id="fv"><h2 class="sec" style="margin-top:0">${t?'Editar viaje':'Nuevo viaje'}</h2>
@@ -751,6 +758,49 @@ function formRoute(t,id){
 }
 function setMaps(){const a=document.getElementById('fr-maps'),t=T();if(a&&t){const R=routeTarget(t,val('fr-id')),k=R?R.country:'JP';a.href=dirURL(k,val('fr-o'),val('fr-d'));a.textContent=C(k).maps==='amap'?'Abrir en Apple Maps (transporte público)':'Abrir en Google Maps (transporte público)'}}
 let rCtl=null;
+const hhmm=s=>/^\d{1,2}:\d{2}$/.test(String(s||'').trim())?String(s).trim().padStart(5,'0'):'';
+function dayStops(t,d){const its=byDay(t,d),hs=hotelFor(t,addD(d,-1))||hotelFor(t,d),he=hotelFor(t,d)||hs;const nm=i=>i.q||(i.a.split(/[:(]/)[0].trim()+', '+cityOf(t,d)[0]);
+ return{start:hs?{label:hs.n,q:hs.n+', '+(hs.addr||hs.city||''),lat:hs.lat,lng:hs.lng,h:1}:null,end:he?{label:he.n,q:he.n+', '+(he.addr||he.city||''),lat:he.lat,lng:he.lng,h:1}:null,stops:its.map(i=>({label:i.a,q:nm(i),time:(i.t||'').split(' - ')[0],lat:i.lat,lng:i.lng,id:i.id}))}}
+async function organizeDay(t,d,opt){opt=opt||{};const its=byDay(t,d);if(!its.length)return;
+ const sample=await getSample();const st=dayStops(t,d),c=C(dayCountry(t,d));
+ const flex=its.filter(i=>opt.all||(opt.newIds||[]).includes(i.id)||!hhmm((i.t||'').split(' - ')[0]));
+ if(!flex.length){modal(`<div class="show" style="align-content:start"><h2 class="sec" style="margin:0">Organizar el día</h2><p>Todas las paradas ya tienen horario. Si querés, usá «Reorganizar todo el día».</p></div>`);return}
+ modal(`<div class="show" style="align-content:start;gap:10px"><h2 class="sec" style="margin:0">Organizando tu día…</h2><p class="muted" style="margin:0">Ordeno las paradas por cercanía desde ${esc(st.start?st.start.label:'tu punto de partida')} y les pongo un horario que tenga sentido (comidas a la hora de comer, lugares abiertos, traslados).</p><div class="status" id="org-s">Pensando el recorrido…</div></div>`);
+ const sayO=m=>{const e=document.getElementById('org-s');if(e)e.textContent=m};
+ if(!sample)return sayO('Esto usa la IA y no está disponible en esta vista.');
+ const lines=its.map(i=>{const fx=!flex.includes(i);return `- id=${i.id} | ${i.a} | tipo: ${guessKind(i)} | lugar: ${i.q||cityOf(t,d)[0]}${i.hours?' | horario del lugar: '+i.hours:''}${fx?' | FIJO a las '+i.t:''}`}).join('\n');
+ const prompt=`Sos un planificador de viajes experto en ${c.name}. Organizá el día ${d} en ${cityOf(t,d)[0]}.
+Punto de partida: ${st.start?st.start.q:'el centro de la ciudad'}. Al final del día se vuelve a: ${st.end?st.end.q:'el mismo punto'}.
+Paradas (las marcadas FIJO no se mueven; a las demás asignales horario):
+${lines}
+Reglas: ordená las paradas no fijas para minimizar traslados, empezando por lo más cercano al punto de partida y siguiendo una ruta lógica sin ir y volver; respetá los horarios de apertura que conozcas; restaurantes a la hora del almuerzo (12-14) o la cena (19-21); cafés a media mañana o media tarde; lugares para fotos en su mejor luz; dejá tiempo de traslado entre paradas; no superpongas con las FIJAS. Día entre las 08:00 y las 22:00.
+Respondé SOLO con JSON: {"plan":[{"id":"id de la parada","start":"HH:MM","end":"HH:MM","why":"motivo muy corto"}],"tip":"un consejo corto para el recorrido"}
+Incluí solo las paradas no fijas.`;
+ try{const j=await sample.json(prompt,{cache:false});const P=(j&&Array.isArray(j.plan)?j.plan:[]);let n=0;const out=[];
+  P.forEach(x=>{const it=t.items.find(i=>i.id===x.id&&flex.includes(i));const a=hhmm(x.start),b=hhmm(x.end);if(!it||!a)return;it.t=b?a+' - '+b:a;const h=+a.slice(0,2);it.fr=h<6?'Madrugada':h<12?'Mañana':h<19?'Tarde':'Noche';n++;out.push([a,it.a,x.why])});
+  if(!n)throw{code:'invalid_json'};out.sort();save('trips',TRIPS);render();
+  modal(`<div class="show" style="align-content:start;gap:10px"><h2 class="sec" style="margin:0">Día organizado</h2>${out.map(([a,nm,w])=>`<div class="row" style="justify-content:flex-start;gap:12px"><b class="nowrap">${esc(a)}</b><span><b>${esc(nm)}</b>${w?`<br><span class="muted">${esc(w)}</span>`:''}</span></div>`).join('')}${j.tip?`<div class="tip">${esc(j.tip)}</div>`:''}<p class="muted" style="margin:0">Abajo del día tenés el recorrido completo para abrir en el mapa.</p></div>`);
+ }catch(e){sayO(errMsg(e))}}
+function wgs2gcj(lng,lat){if(lng<72.004||lng>137.8347||lat<0.8293||lat>55.8271)return[lng,lat];const a=6378245,ee=0.00669342162296594323,PI=Math.PI,x=lng-105,y=lat-35;
+ let dLat=-100+2*x+3*y+0.2*y*y+0.1*x*y+0.2*Math.sqrt(Math.abs(x))+(20*Math.sin(6*x*PI)+20*Math.sin(2*x*PI))*2/3+(20*Math.sin(y*PI)+40*Math.sin(y/3*PI))*2/3+(160*Math.sin(y/12*PI)+320*Math.sin(y*PI/30))*2/3;
+ let dLng=300+x+2*y+0.1*x*x+0.1*x*y+0.1*Math.sqrt(Math.abs(x))+(20*Math.sin(6*x*PI)+20*Math.sin(2*x*PI))*2/3+(20*Math.sin(x*PI)+40*Math.sin(x/3*PI))*2/3+(150*Math.sin(x/12*PI)+300*Math.sin(x/30*PI))*2/3;
+ const rl=lat/180*PI;let m=Math.sin(rl);m=1-ee*m*m;const sm=Math.sqrt(m);dLat=dLat*180/((a*(1-ee))/(m*sm)*PI);dLng=dLng*180/(a/sm*Math.cos(rl)*PI);return[lng+dLng,lat+dLat]}
+const amapPt=p=>{const [x,y]=wgs2gcj(p.lng,p.lat);return x.toFixed(6)+','+y.toFixed(6)+','+enc(p.label.slice(0,30))};
+function legURL(k,a,b){if(C(k).maps==='amap'){if(a.lat&&b.lat)return 'https://uri.amap.com/navigation?from='+amapPt(a)+'&to='+amapPt(b)+'&mode=bus&src=gotrips&callnative=1';if(b.lat)return 'https://uri.amap.com/navigation?to='+amapPt(b)+'&mode=bus&src=gotrips&callnative=1';return 'https://uri.amap.com/search?keyword='+enc(b.q)+'&callnative=1'}return dirURL(k,a.q,b.q)}
+function routeCardHTML(t,d){const st=dayStops(t,d);if(!st.stops.length)return '';const k=dayCountry(t,d),am=C(k).maps==='amap';
+ const pts=[...(st.start?[st.start]:[]),...st.stops,...(st.end?[st.end]:[])];
+ const full=am?'':'https://www.google.com/maps/dir/'+pts.slice(0,10).map(p=>enc(p.q.replace(/\//g,' '))).join('/');
+ const need=am&&pts.some(p=>!p.lat);
+ return `<div class="card routecard"><div class="row"><h2 style="margin:0">Recorrido del día</h2><span class="muted nowrap">${st.stops.length} ${st.stops.length===1?'parada':'paradas'}</span></div>
+ <ol>${pts.map((p,n)=>`<li><span class="n ${p.h?'h':''}">${p.h?'H':n-(st.start?0:-1)}</span><span><b>${esc(p.label)}</b>${p.time?` <span class="muted">${esc(p.time)}</span>`:''}</span>${n?`<a href="${legURL(k,pts[n-1],p)}" target="_blank" rel="noopener">Cómo ir</a>`:'<span class="muted" style="font-size:13px">Salida</span>'}</li>`).join('')}</ol>
+ <div class="btns">${full?`<a class="btn main" href="${full}" target="_blank" rel="noopener">Ver todo el recorrido en Google Maps</a>`:''}${am?(window.GO_NATIVE&&need?'<button class="btn main" data-geo="1">Preparar recorrido en Amap</button>':`<span class="muted">${need?'Cada «Cómo ir» abre la búsqueda en Amap.':'Cada «Cómo ir» abre el tramo en Amap.'}</span>`):''}
+ <button class="btn" data-org="1">Organizar horarios</button><button class="btn" data-orgall="1" data-confirm="1">Reorganizar todo el día</button></div><div class="status" id="geo-s" hidden></div></div>`}
+async function geocodeDay(t,d){const s=document.getElementById('geo-s'),say=m=>{if(s){s.hidden=false;s.textContent=m}};const its=byDay(t,d),hs=[hotelFor(t,addD(d,-1)),hotelFor(t,d)].filter(Boolean);
+ const todo=[...hs,...its].filter(x=>!x.lat);let n=0;
+ for(const x of todo){say('Ubicando '+(++n)+' de '+todo.length+'…');const q=x.n?(x.n+' '+(x.addr||x.city||'')):(x.q||x.a+' '+cityOf(t,d)[0]);
+  try{const r=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+enc(q))).json();if(r&&r[0]){x.lat=+r[0].lat;x.lng=+r[0].lon}}catch(e){}
+  await new Promise(ok=>setTimeout(ok,1100))}
+ save('trips',TRIPS);render();const miss=todo.filter(x=>!x.lat).length;if(miss){const s2=document.getElementById('geo-s');if(s2){s2.hidden=false;s2.textContent=miss+' '+(miss===1?'lugar no se encontró':'lugares no se encontraron')+' en el mapa: esos tramos abren la búsqueda en Amap.'}}}
 const IC={Atracción:'<path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6z"/>',Restaurante:'<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10"/>',Café:'<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a3 3 0 0 1 0 6h-2M8 3v3M12 3v3"/>',Compras:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>',Transporte:'<rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 11h14M8 16l-2 5M16 16l2 5"/>',Otro:'<path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',Hotel:'<path d="M3 18V7M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/>',Vuelo:'<path d="M2 16l20-8-6 12-3-5-5 3z"/>',walk:'<circle cx="13" cy="4" r="2"/><path d="M9 21l3-7 3 3v5M7 12l3-4 4 1 3 4"/>',bus:'<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M7 21v-3M17 21v-3"/>',taxi:'<path d="M3 16v-4l2-5h14l2 5v4zM7 16v3M17 16v3"/>',ship:'<path d="M3 17l2 4h14l2-4zM6 17V9h12v8M12 3v6"/>',ticket:'<path d="M3 8a2 2 0 0 0 0 4v5h18v-5a2 2 0 0 0 0-4V5H3zM13 5v14"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',list:'<path d="M9 6h12M9 12h12M9 18h12M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',money:'<circle cx="12" cy="12" r="9"/><path d="M15 9a3 3 0 0 0-3-1c-2 0-3 1-3 2s1 2 3 2 3 1 3 2-1 2-3 2a3 3 0 0 1-3-1M12 6v2M12 16v2"/>',spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
 const svgI=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.Otro}</svg>`;
 function guessKind(i){if(i.k)return i.k;const s=norm(i.a);return /ramen|sushi|cena|almuerzo|restaur|izakaya|comida|yatai|mercado|market/.test(s)?'Restaurante':/cafe|coffee/.test(s)?'Café':/compra|shopping|donki|akihabara|mandarake|pokemoncenter/.test(s)?'Compras':/vuelo|tren|shinkansen|traslado|regreso|llegada|viaje/.test(s)?'Transporte':'Atracción'}
@@ -1129,12 +1179,13 @@ function nearAnchor(t,it){
  return h?(h.n+', '+(h.city||h.addr||'')):f?(f.q||(f.a+', '+cityOf(t,t.day)[0])):cityOf(t,t.day)[0];
 }
 function nearHTML(t){
- return NEAR.list.map((p,i)=>`<div class="near ${p.added?'added':''}"><span class="kind" style="--k:${TCOL[(NCATS.find(c=>c[0]===NEAR.cat)||[])[1]]||'#6b7489'}">${esc(NEAR.cat)}</span>
+ const nsel=NEAR.list.filter(p=>p.sel).length;
+ return NEAR.list.map((p,i)=>`<div class="near ${p.added?'added':''} ${p.sel?'sel':''}"><span class="kind" style="--k:${TCOL[(NCATS.find(c=>c[0]===NEAR.cat)||[])[1]]||'#6b7489'}">${esc(NEAR.cat)}</span>
  <h3>${esc(p.name)}</h3>${p.ja?`<div class="jn">${esc(p.ja)}</div>`:''}<div style="margin-top:4px">${esc(p.why||'')}</div>
  <div class="meta">${p.walk_min?`<span><b>${esc(p.walk_min)} min</b> a pie</span>`:''}${p.price?`<span>Precio <b>${esc(p.price)}</b></span>`:''}${p.hours?`<span>Horario habitual <b>${esc(p.hours)}</b></span>`:''}${p.best_time?`<span>Mejor momento <b>${esc(p.best_time)}</b></span>`:''}</div>
  ${p.tip?`<div class="tip">${esc(p.tip)}</div>`:''}
- <div class="btns">${p.added?'<span class="btn" style="color:var(--ok)">Agregado al día</span>':`<button class="btn main" data-nearadd="${i}">Agregar al ${fmtD(NEAR.day)}</button>`}<a class="btn" target="_blank" rel="noopener" href="${mapLinks(NEAR.country||'JP',p.name+' '+(p.city||''))[0][1]}">Puntaje y horario en Maps</a></div></div>`).join('')
- +(NEAR.list.length?`<p class="note">Sugerencias de Claude${NEAR.at?' del '+esc(NEAR.at):''}. Los horarios y precios son los habituales y pueden cambiar: el puntaje actual y si está abierto lo ves en el mapa.</p>`:'');
+ <div class="btns">${p.added?'<span class="btn" style="color:var(--ok)">Ya está en el día</span>':`<button type="button" class="btn ${p.sel?'main':''}" data-nearadd="${i}">${p.sel?'Elegido ✓':'Elegir'}</button>`}<a class="btn" target="_blank" rel="noopener" href="${mapLinks(NEAR.country||'JP',p.name+' '+(p.city||''))[0][1]}">Puntaje y horario en Maps</a></div></div>`).join('')
+ +(nsel?`<div class="nearbar"><button type="button" class="btn main" data-nearsave="1" style="width:100%;justify-content:center;min-height:50px">Agregar ${nsel} al ${fmtD(NEAR.day)} y organizar el día</button></div>`:'')+(NEAR.list.length?`<p class="note">Sugerencias de la IA${NEAR.at?' del '+esc(NEAR.at):''}. Los horarios y precios son los habituales y pueden cambiar: el puntaje actual y si está abierto lo ves en el mapa.</p>`:'');
 }
 function formNear(t,it){
  NEAR={cat:NEAR.cat,list:[],key:'',day:it?it.d:t.day,itId:it?it.id:'',at:''};NEAR.country=dayCountry(t,NEAR.day);
@@ -1150,7 +1201,7 @@ function formNear(t,it){
 function showCachedNear(t){
  const key=norm(val('fn-a'))+'|'+NEAR.cat,c=t.nearby&&t.nearby[key];
  NEAR.key=key;NEAR.list=c?c.list:[];NEAR.at=c?c.at:'';
- const added=new Set(byDay(t,NEAR.day).map(i=>norm(i.a)));NEAR.list.forEach(p=>p.added=added.has(norm(p.name)));
+ const added=new Set(byDay(t,NEAR.day).map(i=>norm(i.a)));NEAR.list.forEach(p=>{p.added=added.has(norm(p.name));if(p.added)p.sel=false});
  document.getElementById('fn-r').innerHTML=nearHTML(t);
  const g=document.getElementById('fn-go');if(g)g.textContent=c?'Buscar otras ideas':'Buscar ideas';
 }
@@ -1160,25 +1211,28 @@ async function runNear(t){
  const sample=await getSample();if(!sample)return say('Las ideas con Claude no están disponibles en esta vista. Abrí la app desde Claude.');
  const anchor=val('fn-a'),city=cityOf(t,NEAR.day)[0],nc=C(dayCountry(t,NEAR.day)),x=pd(NEAR.day),have=t.items.map(i=>i.a).slice(0,120).join('; ');
  const prev=t.nearby&&t.nearby[NEAR.key]?t.nearby[NEAR.key].list.map(p=>p.name).join('; '):'';
- const prompt=`Sos un guía experto de ${nc.name}. Recomendá 6 lugares de la categoría "${NEAR.cat}" cerca de: ${anchor} (zona/ciudad: ${city}).
+ const prompt=`Sos un guía experto de ${nc.name}. Recomendá 5 lugares de la categoría "${NEAR.cat}" cerca de: ${anchor} (zona/ciudad: ${city}).
 Fecha de la visita: ${x.getDate()} de ${MES[x.getMonth()]} de ${x.getFullYear()} (tené en cuenta la temporada).
 ${NEAR.cat==='Para fotos'?'Buscá miradores, calles, templos o rincones fotogénicos, y decí el mejor momento de luz.':''}
 No repitas lugares que ya están en el plan: ${have||'(ninguno)'}.${prev?' Tampoco repitas estos: '+prev+'.':''}
 Solo lugares reales y bien establecidos que conozcas con seguridad, a no más de unos 20 minutos a pie o en transporte. No inventes puntajes.
 Respondé SOLO con JSON: {"places":[{"name":"nombre como figura en ${nc.maps==='amap'?'los mapas':'Google Maps'}","ja":"nombre en ${nc.langName} (escritura local) o \"\"","why":"por qué vale la pena, una frase","walk_min":10,"price":"rango en ${nc.cur} o Gratis","hours":"horario habitual, o \\"\\" si no estás seguro","best_time":"mejor momento para ir","tip":"consejo corto o \\"\\"","city":"barrio y ciudad"}]}
 Textos en español y cortos.`;
- go.disabled=true;nCtl=new AbortController();say('Buscando ideas…');
- try{const j=await sample.json(prompt,{signal:nCtl.signal,cache:false});
+ go.disabled=true;nCtl=new AbortController();say('Buscando ideas… suele tardar unos segundos.');
+ try{const j=await sample.json(prompt,{signal:nCtl.signal,cache:false,modelTier:'quick'});
   const S_=v=>v==null?'':String(v).slice(0,200);
   const list=(j&&Array.isArray(j.places)?j.places:[]).filter(p=>p&&p.name).slice(0,8).map(p=>({name:S_(p.name),ja:S_(p.ja),why:S_(p.why),walk_min:num(p.walk_min)||'',price:S_(p.price),hours:S_(p.hours),best_time:S_(p.best_time),tip:S_(p.tip),city:S_(p.city)}));
   if(!list.length)throw{code:'invalid_json'};
   t.nearby=t.nearby||{};t.nearby[NEAR.key]={list,at:fmtD(today)};save('trips',TRIPS);s.hidden=true;showCachedNear(t);
  }catch(e){say(e&&e.code==='cancelled'?'Búsqueda detenida.':errMsg(e))}finally{go.disabled=false}
 }
-function addNear(t,i){
- const p=NEAR.list[i];if(!p)return;const k=(NCATS.find(c=>c[0]===NEAR.cat)||[])[1]||'Otro';
- t.items=[...t.items,{id:'n'+Date.now(),d:NEAR.day,t:'',fr:'',a:p.name,k,city:cityOf(t,NEAR.day)[0],q:p.name+' '+(p.city||''),c:p.price,tip:[p.why,p.hours?'Horario habitual: '+p.hours:'',p.best_time?'Mejor momento: '+p.best_time:'',p.tip].filter(Boolean).join(' · ')}];
- p.added=true;save('trips',TRIPS);render();document.getElementById('fn-r').innerHTML=nearHTML(t);
+function addNear(t,i){const p=NEAR.list[i];if(!p||p.added)return;p.sel=!p.sel;document.getElementById('fn-r').innerHTML=nearHTML(t)}
+function saveNear(t){const sel=NEAR.list.filter(p=>p.sel&&!p.added);if(!sel.length)return;const ids=[];
+ sel.forEach((p,k)=>{const id='n'+Date.now()+k;ids.push(id);addNearItem(t,p,id)});save('trips',TRIPS);t.day=NEAR.day;S.tab='hoy';render();organizeDay(t,NEAR.day,{newIds:ids})}
+function addNearItem(t,p,nid){
+ const k=(NCATS.find(c=>c[0]===NEAR.cat)||[])[1]||'Otro';
+ t.items=[...t.items,{id:nid,d:NEAR.day,t:'',fr:'',a:p.name,k,city:cityOf(t,NEAR.day)[0],q:p.name+' '+(p.city||''),c:p.price,hours:p.hours,tip:[p.why,p.hours?'Horario habitual: '+p.hours:'',p.best_time?'Mejor momento: '+p.best_time:'',p.tip].filter(Boolean).join(' · ')}];
+ p.added=true;p.sel=false;
 }
 async function runRoute(t){
  const R=routeTarget(t,val('fr-id'));if(!R)return;const it=R.obj;
@@ -1235,6 +1289,10 @@ document.addEventListener('click',e=>{
  else if(ds.nearday){formNear(t,null)}
  else if(ds.ncat){NEAR.cat=ds.ncat;document.querySelectorAll('#fn-c button').forEach(b=>b.classList.toggle('on',b.dataset.ncat===NEAR.cat));document.getElementById('fn-s').hidden=true;showCachedNear(t)}
  else if(ds.nearadd!==undefined){addNear(t,+ds.nearadd)}
+ else if(ds.nearsave){saveNear(t)}
+ else if(ds.org){organizeDay(t,t.day,{})}
+ else if(ds.orgall){organizeDay(t,t.day,{all:true})}
+ else if(ds.geo){el.disabled=true;geocodeDay(t,t.day)}
  else if(ds.memo){const it=t.items.find(x=>x.id===ds.memo);if(it)formMemo(t,it)}
  else if(ds.star){MEMO.stars=MEMO.stars===+ds.star?0:+ds.star;drawMemo()}
  else if(ds.delph!==undefined){MEMO.photos.splice(+ds.delph,1);drawMemo()}
@@ -1331,6 +1389,8 @@ document.addEventListener('submit',e=>{
  else if(f==='fg'){const y=Math.round(parseFloat(val('gy').replace(',','.'))*100)/100;if(!(y>0))return;t.gastos=[...t.gastos,{id:Date.now(),d:t.day,y,cur:val('gcur'),c:val('gc'),n:val('gn')}];render()}
 });
 document.addEventListener('keydown',e=>{const m=document.getElementById('modal');if(e.key==='Escape')closeM();const t=T();if(t&&S.tab==='hoy'&&m.hidden&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){const D=daysOf(t),i=D.indexOf(t.day)+(e.key==='ArrowRight'?1:-1);if(D[i]){t.day=D[i];render()}}});
+function armBack(){if(!window.GO_NATIVE)return;const open=!S.welcome||!document.getElementById('modal').hidden;if(open&&!(history.state&&history.state.guard)){try{history.pushState({guard:1},'')}catch(e){}}}
+window.addEventListener('popstate',()=>{if(!window.GO_NATIVE)return;if(window.goBack())armBack()});
 window.goBack=()=>{const m=document.getElementById('modal');if(!m.hidden){closeM();return true}
  if(S.welcome)return false;const t=T();
  if(t){if(S.tab!=='hoy'){S.tab='hoy';render();scrollTo(0,0);return true}S.tripId=null;render();scrollTo(0,0);return true}
