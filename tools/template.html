@@ -111,6 +111,7 @@ nav.tabs button.on{color:var(--shu)}
 .modal form{display:grid;gap:12px;align-content:start;max-width:520px;width:100%;margin:0 auto}
 .note{font-size:13px;color:var(--mute);margin-top:18px}
 @media(min-width:700px){body{background:#efe8d8}.app{background:var(--bg);box-shadow:0 0 0 1px var(--line)}}
+@media(min-width:960px){.app{max-width:900px}nav.tabs div{max-width:900px}.fab{right:max(16px,calc(50vw - 434px))}.dash{grid-template-columns:repeat(4,minmax(0,1fr))}.dash .wide{grid-column:span 2}.trips{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet{grid-template-columns:repeat(3,minmax(0,1fr))}.modal form,.modal .show{max-width:720px;margin-inline:auto;width:100%}}
 @media(prefers-reduced-motion:no-preference){.hanko.stamped{animation:press .35s ease-out}@keyframes press{0%{transform:rotate(-8deg) scale(1.6);opacity:0}100%{transform:rotate(-8deg) scale(1);opacity:1}}}
 .trips{display:grid;gap:12px;margin-top:16px}
 .trip{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;text-align:left;width:100%;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px}
@@ -237,6 +238,7 @@ nav.tabs button.on{color:var(--shu)}
 .wsec{display:flex;width:100%;justify-content:center;margin-top:12px;border:1.5px solid #d8d3c6;background:transparent;border-radius:14px;padding:14px;font-size:16px;font-weight:700;color:#1b2a4a}
 .gear{border:0;background:rgba(255,255,255,.7);color:var(--ink);width:42px;height:42px;border-radius:12px;display:grid;place-items:center}
 .gear svg{width:22px;height:22px}
+@media(min-width:960px){.wimg{max-width:760px;max-height:50vh}.dash{grid-template-columns:repeat(4,minmax(0,1fr))}.dash .wide{grid-column:span 2}}
 .near.sel{border:2px solid var(--shu);background:var(--shusoft)}
 .nearbar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px;margin-top:6px}
 .routecard ol{list-style:none;margin:8px 0 0;padding:0;counter-reset:st}
@@ -794,12 +796,12 @@ async function loadWeather(t){const el=document.getElementById('wx');if(!el||!wi
   save(key,{at:Date.now(),w});const el2=document.getElementById('wx');if(el2){el.className='wx';draw(w)}
  }catch(e){el.textContent='No pude cargar el pronóstico de '+city+'. Revisá la conexión.'}}
 function settingsCard(){let k='';try{k=localStorage.getItem('gonihon-apikey')||''}catch(e){}
- return `<div class="card"><b>Configuración: inteligencia artificial</b><p class="muted" style="margin:4px 0 8px">Importar, rutas, ideas cerca, traductor y frases usan tu clave de Claude (Anthropic) o de Gemini (Google). Se guarda solo en este teléfono. ${k?'Clave de '+(/^sk-ant-/.test(k)?'Claude':'Gemini')+' cargada: termina en '+esc(k.slice(-4))+'.':'Todavía no cargaste una clave.'}</p>
+ return `<div class="card"><b>Configuración: inteligencia artificial</b><p class="muted" style="margin:4px 0 8px">Importar, rutas, ideas cerca, traductor y frases usan tu clave de Claude (Anthropic) o de Gemini (Google). Se guarda solo en este dispositivo. ${k?'Clave de '+(/^sk-ant-/.test(k)?'Claude':'Gemini')+' cargada: termina en '+esc(k.slice(-4))+'.':'Todavía no cargaste una clave.'}</p>
  <div class="field"><label for="api-k">Clave de API (Claude o Gemini)</label><input id="api-k" type="password" autocomplete="off" placeholder="sk-ant-... o AIza..."></div>
  <div class="btns"><button class="btn dark" data-savekey="1">Guardar clave</button>${k?'<button class="btn" data-testkey="1">Probar</button><button class="btn" data-delkey="1" data-confirm="1">Borrar clave</button>':''}</div><div class="status" id="api-s" hidden></div>
  <p class="note">Claude: console.anthropic.com → API Keys (se paga por uso, centavos por consulta). Gemini: aistudio.google.com → Get API key (tiene un nivel gratis con límites diarios).</p></div>`}
 function backupCard(){const lb=load('lastBackup',''),days=lb?diffD(lb,today):null,warn=TRIPS.length&&(days===null||days>=7);
- return `<div class="card ${warn?'warn':''}"><b>Copia de seguridad</b><p class="muted" style="margin:4px 0 0">${lb?`Última copia: ${fmtY(lb)}${days?` (hace ${days} ${days===1?'día':'días'})`:' (hoy)'}.`:'Todavía no hiciste ninguna copia.'} Tus viajes se guardan ${window.GO_NATIVE?'en este teléfono':'en este navegador'}: descargá una copia de vez en cuando para no perderlos.</p>
+ return `<div class="card ${warn?'warn':''}"><b>Copia de seguridad</b><p class="muted" style="margin:4px 0 0">${lb?`Última copia: ${fmtY(lb)}${days?` (hace ${days} ${days===1?'día':'días'})`:' (hoy)'}.`:'Todavía no hiciste ninguna copia.'} Tus viajes se guardan ${window.GO_NATIVE?'en este dispositivo':'en este navegador'}: descargá una copia de vez en cuando para no perderlos.</p>
  <div class="btns"><button class="btn ${warn?'main':'dark'}" data-backup="1">Descargar copia</button><button class="btn" data-restore="1">Restaurar copia</button></div></div>`}
 function backupData(){return JSON.stringify({app:'Go',v:1,at:new Date().toISOString(),trips:TRIPS,packs:GPACKS,rates:RATES,tr:TR},null,1)}
 async function doBackup(btn){

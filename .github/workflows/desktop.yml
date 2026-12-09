@@ -1,0 +1,47 @@
+name: Construir Go-Trips para Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Copiar la app
+        run: cp -r www desktop/www
+
+      - name: Instalar dependencias
+        working-directory: desktop
+        run: npm install
+
+      - name: Armar el instalador
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --win nsis --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Go-Trips-Windows
+          path: desktop/dist/Go-Trips-Setup.exe
+
+      - name: Publicar en Releases (escritorio)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete desktop-latest --cleanup-tag -y || true
+          gh release create desktop-latest desktop/dist/Go-Trips-Setup.exe --title "Go-Trips para Windows (build ${{ github.run_number }})" --notes "Instalador de Go-Trips para Windows. Descargá Go-Trips-Setup.exe y abrilo."
