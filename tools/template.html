@@ -821,15 +821,20 @@ async function doRestore(){
  const f=document.getElementById('rs-f').files[0];let txt=val('rs-t');
  try{if(f)txt=await f.text()}catch(e){return ferr('No pude leer el archivo.')}
  if(!txt)return ferr('Elegí un archivo o pegá el texto de la copia.');
- let j;try{j=JSON.parse(txt)}catch(e){return ferr('Ese texto no es una copia válida de Go.')}
- if(!j||j.app!=='Go'||!Array.isArray(j.trips))return ferr('Ese archivo no es una copia de Go.');
+ txt=txt.replace(/^﻿/,'').trim();
+ const find=(x,dep)=>{if(dep>5||x==null)return null;if(typeof x==='string'){const s=x.trim();if(!/^[\[{"]/.test(s))return null;try{return find(JSON.parse(s),dep+1)}catch(e){return null}}
+  if(typeof x!=='object')return null;if(Array.isArray(x.trips))return x;if(Array.isArray(x)&&x.length&&x[0]&&Array.isArray(x[0].items)&&Array.isArray(x[0].hotels))return{trips:x};
+  for(const k of Object.keys(x)){const r=find(x[k],dep+1);if(r)return r}return null};
+ let j=find(txt,0);
+ if(!j){const a=txt.indexOf('{"app"'),b=txt.lastIndexOf('}');if(a>=0&&b>a)j=find(txt.slice(a,b+1),0)}
+ if(!j)return ferr('No encontré viajes en ese archivo. Empieza con: «'+txt.slice(0,60)+'…». Mandale una captura de esto a Claude.');
  const ok=j.trips.filter(x=>x&&x.id&&x.start&&x.end&&Array.isArray(x.items)&&Array.isArray(x.hotels));
  ok.forEach(x=>{x.flights=x.flights||[];x.wallet=x.wallet||[];x.gastos=x.gastos||[];x.done=x.done||[];x.todo=x.todo||[];x.country=x.country||'JP'});
  if(val('rs-m')==='replace')TRIPS=ok;else{const ids=new Set(ok.map(x=>x.id));TRIPS=[...TRIPS.filter(x=>!ids.has(x.id)),...ok]}
  if(j.packs&&typeof j.packs==='object'){GPACKS={...GPACKS,...j.packs};save('packs',GPACKS)}
  if(j.rates&&typeof j.rates==='object'){Object.keys(j.rates).forEach(k=>{if(j.rates[k]>0)RATES[k]=j.rates[k]});save('rates',RATES)}
  S.tripId=null;closeM();render();
- modal(`<div class="show" style="align-content:start"><h2 class="sec" style="margin:0">Copia restaurada</h2><p>Se cargaron ${ok.length} ${ok.length===1?'viaje':'viajes'}.</p></div>`);
+ modal(`<div class="show" style="align-content:start"><h2 class="sec" style="margin:0">Copia restaurada</h2><p>${ok.length===1?'Se cargó 1 viaje.':'Se cargaron '+ok.length+' viajes.'}</p></div>`);
 }
 const fDate=s=>String(s||'').slice(0,10),fTime=s=>String(s||'').slice(11,16);
 function flightEvents(t,d){const ev=[];(t.flights||[]).forEach(f=>{if(fDate(f.dep)===d)ev.push({fev:'dep',f,t:fTime(f.dep),s:mins(fTime(f.dep))});if(fDate(f.arr)===d)ev.push({fev:'arr',f,t:fTime(f.arr),s:mins(fTime(f.arr))})});return ev}
