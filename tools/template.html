@@ -258,6 +258,14 @@ button.thumb .addph{position:absolute;right:3px;bottom:3px;width:20px;height:20p
 .dml li{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
 .toggle{display:flex;align-items:center;gap:10px;font-weight:700}
 .toggle input{width:22px;height:22px;accent-color:var(--shu)}
+.nownext{display:grid;gap:8px;border-left:4px solid var(--shu)}
+.nownext .row{align-items:center}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;padding:4px 0}
+.bub{max-width:88%;padding:10px 12px;border-radius:16px;font-size:15px;white-space:pre-wrap}
+.bub.me{align-self:flex-end;background:linear-gradient(135deg,var(--amber),var(--shu));color:#fff;border-bottom-right-radius:4px}
+.bub.ai{align-self:flex-start;background:var(--paper);border:1px solid var(--line);border-bottom-left-radius:4px}
+.acts{background:var(--soft);border-radius:12px;padding:10px;font-size:14px;display:grid;gap:4px}
+.prep h3{font-size:15px;margin:14px 0 4px;color:var(--mute)}
 </style>
 
 <div class="welcome" id="welcome"></div>
@@ -472,6 +480,7 @@ function vHoy(t,D){
  const empty=`<div class="empty"><b>Este día está vacío</b><span class="muted">Tocá «+ Agregar» para sumar atracciones, restaurantes, cafés o ideas cerca.${t.hotels.length?'':' Conviene empezar cargando los hoteles: así cada día sabe en qué ciudad estás.'}</span>${t.hotels.length?'':'<div class="btns" style="justify-content:center"><button class="btn dark" data-addhotel="1">+ Agregar hotel</button></div>'}</div>`;
  const h=hotelFor(t,t.day),done=t.done.includes(t.day);
  return `<div class="pad"><div class="strip">${strip}</div>
+ <div id="nownext">${nowNextHTML(t)}</div>
  ${t.example&&diffD(today,t.start)>0?`<p class="muted" style="margin:0">Viaje de ejemplo con los datos del Excel, sin confirmar.</p>`:''}
  <button class="fab" data-fab="1">+ Agregar</button>
  ${its.length||hev.length||WD.loose.length?`<ul class="list">${list}${WD.loose.map(wevHTML).join('')}</ul>`:empty}
@@ -722,6 +731,78 @@ function formRoute(t,id){
 }
 function setMaps(){const a=document.getElementById('fr-maps'),t=T();if(a&&t){const R=routeTarget(t,val('fr-id')),k=R?R.country:'JP';a.href=dirURL(k,val('fr-o'),val('fr-d'));a.textContent=C(k).maps==='amap'?'Abrir en Apple Maps (transporte público)':'Abrir en Google Maps (transporte público)'}}
 let rCtl=null;
+function nowNextHTML(t){if(t.day!==today)return '';const n=new Date(),cur=n.getHours()*60+n.getMinutes();
+ const its=byDay(t,today).filter(i=>mins(i.t)<9999).map(i=>{const [a,b]=(i.t||'').split(' - ');const s=mins(a),e=b?mins(b):s+60;return{i,s,e,a}});
+ const now=its.find(x=>x.s<=cur&&cur<x.e),next=its.find(x=>x.s>cur);if(!now&&!next)return '';
+ const inM=next?next.s-cur:0,dur=m=>m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min';
+ return `<div class="card nownext">${now?`<div class="row"><span><span class="muted">Ahora</span><br><b>${esc(now.i.a)}</b></span><span class="muted nowrap">hasta ${esc((now.i.t.split(' - ')[1]||'').trim()||'—')}</span></div>`:''}
+ ${next?`<div class="row"><span><span class="muted">Lo siguiente · en ${dur(inM)}</span><br><b>${esc(next.i.a)}</b> <span class="muted">${esc(next.a)}</span></span><button class="btn main" data-route="${esc(next.i.id)}">Cómo llegar</button></div>`:''}</div>`}
+setInterval(()=>{const t=T(),e=document.getElementById('nownext');if(t&&e&&S.tab==='hoy'&&document.getElementById('modal').hidden)e.innerHTML=nowNextHTML(t)},60000);
+// ---- antes de viajar
+const PCATS=['Documentos','Salud','Dinero','Tecnología','Equipaje','Reservas','Otros'];
+function prepModal(t){const L=t.prep||[],pass=load('passport','');
+ const groups=PCATS.map(c=>{const it=L.filter(x=>(x.cat||'Otros')===c);return it.length?`<h3>${c}</h3>${it.map(x=>`<label class="check ${x.ok?'on':''}"><input type="checkbox" data-prepok="${esc(x.id)}" ${x.ok?'checked':''}><span><span class="nm"><b>${esc(x.n)}</b></span>${x.why?`<br><span class="muted">${esc(x.why)}</span>`:''}</span><span class="nowrap muted" style="font-size:13px">${x.when?esc(x.when)+' sem.':''} <button class="x" data-prepdel="${esc(x.id)}" aria-label="Borrar">×</button></span></label>`).join('')}`:''}).join('');
+ modal(`<div class="show prep" style="align-content:start;gap:10px"><h2 class="sec" style="margin:0">Antes de viajar</h2><div class="muted">${esc(t.name)} · faltan ${Math.max(0,diffD(today,t.start))} días${L.length?' · '+L.filter(x=>x.ok).length+' de '+L.length+' listas':''}</div>
+ ${L.length?groups:'<p class="muted" style="margin:0">La IA te arma la lista según los países, las fechas y tu pasaporte: visas o permisos, seguro, vacunas, moneda, enchufes, eSIM y reservas que conviene hacer con tiempo.</p>'}
+ <form id="fpr" style="display:grid;gap:10px;margin-top:6px"><div class="conv">${fld('pr-pass','Tu pasaporte',pass,'placeholder="Ej.: Argentina" required')}<div class="field" style="align-self:end"><button class="btn main" style="width:100%;justify-content:center;min-height:44px">${L.length?'Rehacer con IA':'Armar con IA'}</button></div></div><div class="status" id="pr-s" hidden></div></form>
+ <form id="fpa" class="conv" style="grid-template-columns:1fr auto;align-items:end">${fld('pa-n','Agregar a mano','','placeholder="Ej.: Imprimir reservas"')}<button class="btn dark" style="min-height:44px">Agregar</button></form>
+ <p class="note">Los requisitos de entrada cambian: confirmá visas y permisos en el sitio oficial del país antes de viajar.</p></div>`)}
+async function genPrep(t){const s=document.getElementById('pr-s'),say=m=>{s.hidden=false;s.textContent=m};const pass=val('pr-pass');if(!pass)return;save('passport',pass);
+ const sample=await getSample();if(!sample)return say('Esto usa la IA. Cargá tu clave en el engranaje.');
+ const cs=tripCountries(t).map(k=>C(k).name).join(', '),cities=[...new Set(daysOf(t).map(d=>cityOf(t,d)[0]))].slice(0,15).join(', ');
+ say('Armando tu lista…');
+ try{const j=await sample.json(`Armá la lista de cosas para resolver ANTES de un viaje. Viajero con pasaporte de ${pass}, que sale desde ${tzCity(homeTz())||'su ciudad'}. Países: ${cs}. Ciudades: ${cities}. Fechas: ${t.start} a ${t.end}.
+Respondé SOLO JSON: {"items":[{"cat":"${PCATS.slice(0,6).join('|')}","n":"tarea corta","why":"detalle útil y corto","when":"semanas antes, solo el número"}]}
+Entre 15 y 25 ítems concretos y específicos para estos países y fechas: requisitos de entrada y visa o permiso electrónico para ese pasaporte (decí que se verifique en el sitio oficial), vigencia del pasaporte, seguro de viaje, vacunas si corresponden, tipo de enchufe y adaptador, moneda y medios de pago, eSIM o roaming, apps útiles, reservas que se agotan, clima de esas fechas y qué ropa llevar. Español rioplatense.`,{cache:false});
+  const S_=v=>v==null?'':String(v).slice(0,240);const items=(j&&Array.isArray(j.items)?j.items:[]).filter(x=>x&&x.n).slice(0,30).map((x,k)=>({id:'p'+Date.now()+k,cat:PCATS.includes(x.cat)?x.cat:'Otros',n:S_(x.n),why:S_(x.why),when:String(x.when||'').replace(/[^0-9]/g,'').slice(0,3),ok:false}));
+  if(!items.length)throw{code:'invalid_json'};const done=new Set((t.prep||[]).filter(x=>x.ok).map(x=>norm(x.n)));items.forEach(x=>{if(done.has(norm(x.n)))x.ok=true});
+  t.prep=items;save('trips',TRIPS);render();prepModal(t)}catch(e){say(errMsg(e))}}
+// ---- compartir
+function itinText(t){const L=[];L.push('Go-Trips · '+t.name);L.push(fmtY(t.start)+' – '+fmtY(t.end));
+ (t.flights||[]).sort((a,b)=>a.dep<b.dep?-1:1).forEach(f=>L.push('Vuelo '+[fName(f),(f.from.code||'')+' → '+(f.to.code||'')].filter(Boolean).join(' ')+' · sale '+fmtD(fDate(f.dep))+' '+fTime(f.dep)+' · llega '+fmtD(fDate(f.arr))+' '+fTime(f.arr)));
+ daysOf(t).forEach(d=>{const x=pd(d),its=byDay(t,d),h=hotelFor(t,d);L.push('');L.push(DIA[x.getDay()]+' '+x.getDate()+' '+MES[x.getMonth()]+' · '+cityOf(t,d)[0]);
+  its.forEach(i=>L.push('  '+((i.t||'').split(' - ')[0]||'—')+'  '+i.a));if(h)L.push('  Hotel: '+h.n+(h.addr?' ('+h.addr+')':''))});
+ return L.join('\n')}
+function itinHTMLDoc(t){const rows=daysOf(t).map(d=>{const x=pd(d),its=byDay(t,d),h=hotelFor(t,d);return `<h2>${DIA[x.getDay()]} ${x.getDate()} ${MES[x.getMonth()]} · ${esc(cityOf(t,d)[0])}</h2><ul>${its.map(i=>`<li><b>${esc((i.t||'').split(' - ')[0]||'—')}</b> ${esc(i.a)}</li>`).join('')}</ul>${h?`<p class="h">Hotel: ${esc(h.n)}${h.addr?' · '+esc(h.addr):''}</p>`:''}`}).join('');
+ return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t.name)} · Go-Trips</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#1b2a4a}h1{margin:0}h2{font-size:17px;margin:22px 0 4px;border-bottom:1px solid #e6dfcf;padding-bottom:4px}ul{margin:4px 0;padding-left:18px}.h{color:#5d6676;margin:4px 0}.f{color:#5d6676}</style></head><body><h1>${esc(t.name)}</h1><p class="f">${fmtY(t.start)} – ${fmtY(t.end)}</p>${(t.flights||[]).map(f=>`<p class="f">Vuelo ${esc(fName(f))} ${esc(f.from.code||'')} → ${esc(f.to.code||'')} · sale ${fmtD(fDate(f.dep))} ${esc(fTime(f.dep))} · llega ${fmtD(fDate(f.arr))} ${esc(fTime(f.arr))}</p>`).join('')}${rows}<p class="f" style="margin-top:28px">Hecho con Go-Trips. Para guardar como PDF: Imprimir → Guardar como PDF.</p></body></html>`}
+function shareModal(t){modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin:0">Compartir itinerario</h2><p class="muted" style="margin:0">Para tu familia o tus compañeros de viaje: los días, las paradas, los hoteles con dirección y los vuelos. No incluye códigos de reserva ni gastos.</p>
+ <div class="sheet"><button data-sharetxt="1">${svgI('list')}Enviar como texto</button><button data-sharehtml="1">${svgI('ticket')}Descargar página (para imprimir o PDF)</button></div><div class="status" id="sh-s" hidden></div>
+ <textarea id="sh-t" readonly style="min-height:180px;font-size:13px">${esc(itinText(t))}</textarea></div>`)}
+// ---- planificador con IA
+function chatHTML(t){const C0=t.chat||[];return C0.map(m=>`<div class="bub ${m.r==='u'?'me':'ai'}">${esc(m.x)}</div>`).join('')||'<div class="bub ai">¡Hola! Soy tu planificador. Pedime cambios al viaje y te propongo cómo quedaría; vos decidís si se aplican.</div>'}
+function actLine(t,a){const it=a.id&&t.items.find(i=>i.id===a.id);if(a.type==='add')return '+ '+fmtD(a.d)+' '+(a.t||'')+' · '+a.a;if(a.type==='update'&&it)return '✎ '+it.a+(a.t?' → '+a.t:'')+(a.a&&a.a!==it.a?' → «'+a.a+'»':'')+(a.d&&a.d!==it.d?' → '+fmtD(a.d):'');if(a.type==='delete'&&it)return '✕ Quitar: '+it.a+' ('+fmtD(it.d)+')';if(a.type==='dates')return '📅 Fechas del viaje: '+fmtD(a.start)+' – '+fmtD(a.end);return ''}
+let CHP=null;
+function chatModal(t){modal(`<div class="show" style="align-content:start;gap:10px"><h2 class="sec" style="margin:0">Planificador con IA</h2><div class="chat" id="ch-l">${chatHTML(t)}</div><div id="ch-a"></div><div class="status" id="ch-s" hidden></div>
+ <div class="cats" style="padding:0">${['Sumá un día tranquilo con onsen','Qué hago si llueve mañana','Reordená el día para caminar menos','Agregá dónde comer ramen cada día'].map(s=>`<button type="button" data-chatsug="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+ <form id="fch" class="conv" style="grid-template-columns:1fr auto;align-items:end"><div class="field"><label for="ch-i">Tu pedido</label><textarea id="ch-i" style="min-height:60px" placeholder="Ej.: agregá 2 días en Nara con buena comida"></textarea></div><button class="btn main" style="min-height:48px">Enviar</button></form>
+ <div class="btns">${(t.chat||[]).length?'<button type="button" class="btn" data-chatclear="1">Borrar conversación</button>':''}<button type="button" class="btn dark" data-close="1">Cerrar</button></div></div>`,1);const l=document.getElementById('ch-l');l.scrollTop=l.scrollHeight}
+async function sendChat(t,msg){if(!msg)return;const s=document.getElementById('ch-s'),say=m=>{s.hidden=!m;s.textContent=m||''};
+ const sample=await getSample();if(!sample)return say('Esto usa la IA. Cargá tu clave en el engranaje.');
+ t.chat=[...(t.chat||[]),{r:'u',x:msg}].slice(-20);document.getElementById('ch-l').innerHTML=chatHTML(t);document.getElementById('ch-i').value='';say('Pensando…');
+ const hs=hotelsSorted(t).map(h=>`${h.ci} a ${h.co}: ${h.n} (${h.city||''})`).join('\n'),its=[...t.items].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:mins(a.t)-mins(b.t)).slice(0,220).map(i=>`${i.id} | ${i.d} | ${i.t||'-'} | ${i.a}`).join('\n');
+ const hist=t.chat.slice(-9,-1).map(m=>(m.r==='u'?'Usuario: ':'Go-Trips: ')+m.x).join('\n');
+ try{const j=await sample.json(`Sos el planificador de viajes de Go-Trips. Ayudás a armar y modificar este viaje.
+Viaje: ${t.name}, del ${t.start} al ${t.end}. Países: ${tripCountries(t).map(k=>C(k).name).join(', ')}.
+Hoteles:
+${hs||'(sin hoteles)'}
+Plan actual (id | fecha | hora | lugar):
+${its||'(vacío)'}
+${hist?'Conversación previa:\n'+hist:''}
+Usuario: ${msg}
+Respondé SOLO JSON: {"reply":"respuesta breve en español rioplatense","actions":[{"type":"add","d":"YYYY-MM-DD","t":"HH:MM - HH:MM","a":"lugar o actividad","k":"Atracción|Restaurante|Café|Compras|Transporte|Otro","city":"ciudad","tr":"cómo llegar","c":"costo aproximado","tip":"nota corta"},{"type":"update","id":"id existente","d":"","t":"","a":"","tip":""},{"type":"delete","id":"id existente"},{"type":"dates","start":"YYYY-MM-DD","end":"YYYY-MM-DD"}]}
+Usá actions solo si el usuario pide cambiar el plan (si solo pregunta, actions vacío). En update incluí solo los campos que cambian. Respetá las fechas del viaje salvo que pida cambiarlas. Lugares reales, horarios lógicos y cercanos entre sí.`,{cache:false});
+  const S_=v=>v==null?'':String(v).slice(0,300),ok=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''));
+  const acts=(j&&Array.isArray(j.actions)?j.actions:[]).filter(a=>a&&((a.type==='add'&&ok(a.d)&&a.a)||(a.type==='update'&&t.items.some(i=>i.id===a.id))||(a.type==='delete'&&t.items.some(i=>i.id===a.id))||(a.type==='dates'&&ok(a.start)&&ok(a.end)&&a.end>=a.start))).slice(0,40).map(a=>{const o={};Object.keys(a).forEach(k=>o[k]=S_(a[k]));return o});
+  t.chat=[...t.chat,{r:'a',x:S_(j&&j.reply)||'Listo.'}].slice(-20);save('trips',TRIPS);CHP=acts.length?acts:null;say('');
+  document.getElementById('ch-l').innerHTML=chatHTML(t);const l=document.getElementById('ch-l');l.scrollTop=l.scrollHeight;
+  document.getElementById('ch-a').innerHTML=CHP?`<div class="acts"><b>Cambios propuestos</b>${CHP.map(a=>`<div>${esc(actLine(t,a))}</div>`).join('')}<div class="btns"><button type="button" class="btn main" data-chatapply="1">Aplicar cambios</button><button type="button" class="btn" data-chatdrop="1">Descartar</button></div></div>`:'';
+ }catch(e){say(errMsg(e))}}
+function applyChat(t){if(!CHP)return;let n=0;const f=['d','t','a','k','tr','c','tip','f'];
+ CHP.forEach((a,k)=>{if(a.type==='add'){const h=mins(a.t);t.items.push({id:'c'+Date.now()+k,d:a.d,t:hhmm((a.t||'').split(' - ')[0])?a.t:'',a:a.a,k:TYPES.some(x=>x[0]===a.k)?a.k:'',city:a.city,tr:a.tr,c:a.c,tip:a.tip,fr:h===9999?'':h<360?'Madrugada':h<720?'Mañana':h<1140?'Tarde':'Noche'});n++}
+  else if(a.type==='update'){const it=t.items.find(i=>i.id===a.id);if(it){f.forEach(x=>{if(a[x])it[x]=a[x]});n++}}
+  else if(a.type==='delete'){t.items=t.items.filter(i=>i.id!==a.id);n++}
+  else if(a.type==='dates'){t.start=a.start;t.end=a.end;n++}});
+ CHP=null;t.chat=[...(t.chat||[]),{r:'a',x:'✓ Apliqué '+n+(n===1?' cambio.':' cambios.')}].slice(-20);save('trips',TRIPS);render();chatModal(t)}
 const hhmm=s=>/^\d{1,2}:\d{2}$/.test(String(s||'').trim())?String(s).trim().padStart(5,'0'):'';
 function dayStops(t,d){const its=byDay(t,d),hs=hotelFor(t,addD(d,-1))||hotelFor(t,d),he=hotelFor(t,d)||hs;const nm=i=>i.q||(i.a.split(/[:(]/)[0].trim()+', '+cityOf(t,d)[0]);
  return{start:hs?{label:hs.n,q:hs.n+', '+(hs.addr||hs.city||''),lat:hs.lat,lng:hs.lng,h:1}:null,end:he?{label:he.n,q:he.n+', '+(he.addr||he.city||''),lat:he.lat,lng:he.lng,h:1}:null,stops:its.map(i=>({label:i.a,q:nm(i),time:(i.t||'').split(' - ')[0],lat:i.lat,lng:i.lng,aprox:i.geoAprox,id:i.id}))}}
@@ -828,6 +909,14 @@ function fabSheet(t){const k=dayCountry(t,t.day),its=byDay(t,t.day);
  <button data-addhotel="1" style="color:var(--ai2)">${svgI('Hotel')}<span style="color:var(--ink)">Hotel</span></button>
  <button data-addflight="1" style="color:var(--shu)">${svgI('Vuelo')}<span style="color:var(--ink)">Vuelo</span></button>
  ${its.length&&C(k).maps!=='amap'?`<a href="${dayMapsURL(t,t.day)}" target="_blank" rel="noopener" style="color:var(--ai2)">${svgI('map')}<span style="color:var(--ink)">Día en Maps</span></a>`:''}</div></div>`)}
+const TZ={JP:'Asia/Tokyo',CN:'Asia/Shanghai',MN:'Asia/Ulaanbaatar',KR:'Asia/Seoul',TW:'Asia/Taipei',HK:'Asia/Hong_Kong',TH:'Asia/Bangkok',VN:'Asia/Ho_Chi_Minh',SG:'Asia/Singapore',IN:'Asia/Kolkata',RU:'Europe/Moscow',TR:'Europe/Istanbul',IT:'Europe/Rome',ES:'Europe/Madrid',FR:'Europe/Paris',DE:'Europe/Berlin',PT:'Europe/Lisbon',IE:'Europe/Dublin',HU:'Europe/Budapest',GB:'Europe/London',EG:'Africa/Cairo',MA:'Africa/Casablanca',US:'America/New_York',MX:'America/Mexico_City',AR:'America/Argentina/Buenos_Aires',BR:'America/Sao_Paulo',PE:'America/Lima',CL:'America/Santiago',AU:'Australia/Sydney'};
+const devTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){return ''}};
+const homeTz=()=>{let h=load('homeTz','');if(!h){h=devTz();if(h)save('homeTz',h)}return h};
+const tzTime=tz=>{try{return new Intl.DateTimeFormat('es-AR',{timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date())}catch(e){return ''}};
+const tzOff=(a,b)=>{try{const n=new Date(),f=z=>Date.parse(n.toLocaleString('en-US',{timeZone:z}));return Math.round((f(a)-f(b))/36e5*2)/2}catch(e){return 0}};
+const tzCity=tz=>String(tz||'').split('/').pop().replace(/_/g,' ');
+function tzHTML(t){const k=dayCountry(t,t.day),z=TZ[k],h=homeTz();if(!z||!h)return '';const off=tzOff(z,h);if(!off&&z===h)return '';
+ return `<div class="card wide"><div class="row"><span><div class="ic">${svgI('sun')}</div><h2>Hora</h2><div class="muted">${esc(C(k).name)}: <b style="color:var(--ink)">${tzTime(z)}</b> · ${esc(tzCity(h))}: <b style="color:var(--ink)">${tzTime(h)}</b></div></span><b class="nowrap" style="font-size:20px">${off>0?'+':''}${off} h</b></div></div>`}
 function dashHTML(t,D){
  const fs=[...(t.flights||[])].sort((a,b)=>a.dep<b.dep?-1:1),nf=fs.find(f=>fDate(f.dep)>=today)||fs[0];
  const hs=hotelsSorted(t),nh=hs.find(h=>h.co>today)||hs[0],nights=hs.reduce((s,h)=>s+diffD(h.ci,h.co),0);
@@ -841,6 +930,10 @@ function dashHTML(t,D){
  <div class="card wide"><div class="row"><span><div class="ic">${svgI('ticket')}</div><h2>Entradas y reservas</h2><div class="muted">${wl} en la billetera · ${done}/${t.todo.length} pendientes resueltas</div></span><button class="btn soft" data-scrollw="1">Abrir</button></div></div>
  <div class="card wide"><div class="gauge"><span><div class="ic">${svgI('money')}</div><h2>Presupuesto</h2><div class="muted">Gastado $${money(spent)} de ~$${money(plan)} (gasto diario)</div></span>
  <svg viewBox="0 0 100 60" role="img" aria-label="${Math.round(pct*100)}% del presupuesto diario usado"><path d="M10 52 A40 40 0 0 1 90 52" fill="none" stroke="var(--line)" stroke-width="9" stroke-linecap="round"/><path d="M10 52 A40 40 0 0 1 90 52" fill="none" stroke="${pct>.9?'var(--shu)':'var(--ok)'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(arc*pct).toFixed(1)} ${arc}"/><text x="50" y="50" text-anchor="middle" font-size="15" font-weight="900" fill="var(--ink)">${Math.round(pct*100)}%</text></svg></div></div>
+ <div class="card wide"><div class="row"><span><div class="ic">${svgI('spark')}</div><h2>Planificador con IA</h2><div class="muted">Pedile cambios al plan: «sumá un día en Nara», «hacé el 12 más tranquilo».</div></span><button class="btn soft" data-chat="1">Abrir</button></div></div>
+ <div class="card"><div class="ic">${svgI('list')}</div><h2>Antes de viajar</h2><div class="muted">${(t.prep||[]).length?(t.prep.filter(x=>x.ok).length+' de '+t.prep.length+' listas'):'Visa, seguro, eSIM, enchufes…'}</div><button class="btn soft" data-prep="1">${(t.prep||[]).length?'Ver lista':'Armar lista'}</button></div>
+ <div class="card"><div class="ic">${svgI('ticket')}</div><h2>Compartir</h2><div class="muted">El itinerario para tu familia.</div><button class="btn soft" data-share="1">Compartir</button></div>
+ ${tzHTML(t)}
  <div class="card wide" id="wxc"><div class="row"><span><div class="ic">${svgI('sun')}</div><h2>Clima</h2></span></div><div id="wx" class="muted">${window.GO_NATIVE?'Cargando pronóstico…':'El pronóstico aparece en la app instalada, desde 2 semanas antes del viaje.'}</div></div>
  </div>`}
 const WXC={0:'Despejado',1:'Poco nuboso',2:'Parcial',3:'Nublado',45:'Niebla',48:'Niebla',51:'Llovizna',53:'Llovizna',55:'Llovizna',61:'Lluvia',63:'Lluvia',65:'Lluvia fuerte',71:'Nieve',73:'Nieve',75:'Nieve',80:'Chaparrones',81:'Chaparrones',82:'Chaparrones',95:'Tormenta',96:'Tormenta',99:'Tormenta'};
@@ -1353,6 +1446,16 @@ document.addEventListener('click',e=>{
  else if(ds.trimok){const x=extraDays(t);if(x)t.trimOk=x.key;closeM();render()}
  else if(ds.dropday){if(t.day===t.start)t.start=addD(t.start,1);else if(t.day===t.end)t.end=addD(t.end,-1);t.day=t.day<t.start?t.start:t.day>t.end?t.end:t.day;render()}
  else if(ds.hotel){hotelDetail(t,ds.hotel)}
+ else if(ds.chat){chatModal(t)}
+ else if(ds.chatsug){const i=document.getElementById('ch-i');if(i){i.value=ds.chatsug;i.focus()}}
+ else if(ds.chatapply){applyChat(t)}
+ else if(ds.chatdrop){CHP=null;document.getElementById('ch-a').innerHTML=''}
+ else if(ds.chatclear){t.chat=[];CHP=null;save('trips',TRIPS);chatModal(t)}
+ else if(ds.prep){prepModal(t)}
+ else if(ds.prepdel){e.preventDefault();t.prep=(t.prep||[]).filter(x=>x.id!==ds.prepdel);save('trips',TRIPS);prepModal(t)}
+ else if(ds.share){shareModal(t)}
+ else if(ds.sharetxt){const tx=itinText(t),s=document.getElementById('sh-s');if(window.goShareText){window.goShareText(t.name,tx).catch(()=>{})}else{try{navigator.clipboard.writeText(tx).then(()=>{s.hidden=false;s.textContent='Copiado: pegalo en WhatsApp o en un mail.'},()=>{s.hidden=false;s.textContent='Seleccioná el texto de abajo y copialo.'})}catch(x){}}}
+ else if(ds.sharehtml){(async()=>{let d=null;try{d=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(x){}const s=document.getElementById('sh-s');if(!d){s.hidden=false;s.textContent='Desde acá no se puede descargar: usá «Enviar como texto».';return}try{await d.save({filename:t.name.replace(/[^\w\sáéíóúñÁÉÍÓÚÑ-]/g,'')+' itinerario.html',data:itinHTMLDoc(t)})}catch(x){}})()}
  else if(ds.thumb){viewPhoto(t,ds.thumb)}
  else if(ds.phchange){closeM();quickPhoto(ds.phchange)}
  else if(ds.phdel){const i=t.items.find(x=>x.id===ds.phdel);if(i)i.photo=null;closeM();render()}
@@ -1396,6 +1499,7 @@ document.addEventListener('input',e=>{
  if(id==='rate'){const r=num(e.target.value);if(r>0){RATES[cr]=r;save('rates',RATES);document.getElementById('loc').value=Math.round(num(document.getElementById('usd').value)*r*100)/100}}
 });
 document.addEventListener('change',e=>{
+ if(e.target.dataset&&e.target.dataset.prepok){const t=T(),x=t&&(t.prep||[]).find(y=>y.id===e.target.dataset.prepok);if(x){x.ok=e.target.checked;save('trips',TRIPS);e.target.closest('label').classList.toggle('on',x.ok)}return}
  if(e.target.id==='nt-lead'){NOTIF.lead=+e.target.value;save('notif',NOTIF);scheduleNotifs();return}
  if(e.target.id==='nt-on'){const s=document.getElementById('nt-s'),cb=e.target;if(cb.checked){window.goNotify.perm().then(ok=>{NOTIF.on=!!ok;save('notif',NOTIF);cb.checked=!!ok;s.hidden=false;s.textContent=ok?'Listo: vas a recibir los avisos de las próximas 48 horas de tu viaje (se actualizan cada vez que abrís la app).':'Android no dio permiso. Activalo en Ajustes → Apps → Go-Trips → Notificaciones.';scheduleNotifs()})}else{NOTIF.on=false;save('notif',NOTIF);scheduleNotifs()}return}
  if(e.target.id==='fi-ph'&&e.target.files[0]){const s=document.getElementById('fi-ps');s.hidden=false;s.textContent='Subiendo foto…';upPhoto(e.target.files[0]).then(ph=>{IPH=ph;s.hidden=true;drawIPH()},()=>{s.textContent='No se pudo subir la foto.'});e.target.value='';return}
@@ -1414,6 +1518,9 @@ document.addEventListener('submit',e=>{
  if(f==='ff'){if(!t)return;const id=val('ff-id'),old=(t.flights||[]).find(x=>x.id===id)||{};
   const g={...old,id:id||'f'+Date.now(),airline:val('ff-air'),num:val('ff-num'),from:{...(old.from||{}),code:val('ff-fc').toUpperCase(),city:val('ff-fn')},to:{...(old.to||{}),code:val('ff-tc').toUpperCase(),city:val('ff-tn'),country:val('ff-k')},dep:val('ff-dd')+'T'+val('ff-dt'),arr:val('ff-ad')+'T'+val('ff-at'),tTo:val('ff-term'),seat:val('ff-seat'),conf:val('ff-conf')};
   saveFlight(t,g,!id);closeM();render();return}
+ if(f==='fch'){if(t)sendChat(t,val('ch-i'));return}
+ if(f==='fpr'){if(t)genPrep(t);return}
+ if(f==='fpa'){const n=val('pa-n');if(t&&n){t.prep=[...(t.prep||[]),{id:'p'+Date.now(),cat:'Otros',n,why:'',when:'',ok:false}];save('trips',TRIPS);prepModal(t)}return}
  if(f==='fbk'){if(t)runBooking(t);return}
  if(f==='fm'){const it=t&&t.items.find(x=>x.id===MEMO.id);if(it){it.memo={stars:MEMO.stars,note:val('fm-n'),photos:MEMO.photos};closeM();render()}return}
  if(f==='fn'){if(t)runNear(t);return}
