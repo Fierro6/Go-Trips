@@ -785,7 +785,7 @@ function setMaps(){const a=document.getElementById('fr-maps'),t=T();if(a&&t){con
 let rCtl=null;
 const hhmm=s=>/^\d{1,2}:\d{2}$/.test(String(s||'').trim())?String(s).trim().padStart(5,'0'):'';
 function dayStops(t,d){const its=byDay(t,d),hs=hotelFor(t,addD(d,-1))||hotelFor(t,d),he=hotelFor(t,d)||hs;const nm=i=>i.q||(i.a.split(/[:(]/)[0].trim()+', '+cityOf(t,d)[0]);
- return{start:hs?{label:hs.n,q:hs.n+', '+(hs.addr||hs.city||''),lat:hs.lat,lng:hs.lng,h:1}:null,end:he?{label:he.n,q:he.n+', '+(he.addr||he.city||''),lat:he.lat,lng:he.lng,h:1}:null,stops:its.map(i=>({label:i.a,q:nm(i),time:(i.t||'').split(' - ')[0],lat:i.lat,lng:i.lng,id:i.id}))}}
+ return{start:hs?{label:hs.n,q:hs.n+', '+(hs.addr||hs.city||''),lat:hs.lat,lng:hs.lng,h:1}:null,end:he?{label:he.n,q:he.n+', '+(he.addr||he.city||''),lat:he.lat,lng:he.lng,h:1}:null,stops:its.map(i=>({label:i.a,q:nm(i),time:(i.t||'').split(' - ')[0],lat:i.lat,lng:i.lng,aprox:i.geoAprox,id:i.id}))}}
 async function organizeDay(t,d,opt){opt=opt||{};const its=byDay(t,d);if(!its.length)return;
  const sample=await getSample();const st=dayStops(t,d),c=C(dayCountry(t,d));
  const flex=its.filter(i=>opt.all||(opt.newIds||[]).includes(i.id)||!hhmm((i.t||'').split(' - ')[0]));
@@ -824,9 +824,22 @@ const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
 function geoQs(x,t,d){const city=cityOf(t,d)[0],cn=C(x.country||dayCountry(t,d)).name;
  if(x.n)return[x.n+', '+(x.addr||x.city||city),x.n+', '+(x.city||city)+', '+cn];
  const base=String(x.a||'').split(/[:(]| y | - |,| \/ /)[0].trim();return[...(x.q?[x.q]:[]),base+', '+city+', '+cn,base+', '+cn]}
-async function geocodeAll(t,d,say){const its=byDay(t,d),hs=[hotelFor(t,addD(d,-1)),hotelFor(t,d)].filter(Boolean);
- const todo=[...new Set([...hs,...its])].filter(x=>!x.lat&&x.geoFail!==today);let n=0;
- for(const x of todo){say&&say(++n,todo.length);for(const q of geoQs(x,t,d)){try{const r=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=es&q='+enc(q))).json();await sleep(1100);if(r&&r[0]){x.lat=+r[0].lat;x.lng=+r[0].lon;delete x.geoFail;break}}catch(e){await sleep(600)}}if(!x.lat)x.geoFail=today}
+async function nomi(q){try{const r=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=es&q='+enc(q))).json();await sleep(1100);return r&&r[0]?[+r[0].lat,+r[0].lon]:null}catch(e){await sleep(600);return null}}
+async function geocodeAll(t,d,say){const its=byDay(t,d),hs=[hotelFor(t,addD(d,-1)),hotelFor(t,d)].filter(Boolean),tag=today+'v2';
+ const todo=[...new Set([...hs,...its])].filter(x=>!x.lat&&x.geoFail!==tag);if(!todo.length)return 0;
+ const city=cityOf(t,d)[0],cn=C(dayCountry(t,d)),sample=await getSample();let ai={};
+ if(sample){say&&say(0,todo.length,'La IA está buscando los lugares…');
+  try{const j=await sample.json(`Ubicá estos lugares de un viaje en ${city}, ${cn.name}. Para cada uno devolvé su nombre exacto en ${cn.langName} (escritura local) como figura en los mapas, y sus coordenadas. Si es un recorrido o una zona, usá el punto principal.
+${todo.map(x=>`- id=${x.id} | ${x.n?'Hotel: '+x.n+(x.addr?' ('+x.addr+')':''):x.a}${x.q?' | '+x.q:''}`).join('\n')}
+Respondé SOLO con JSON: {"places":[{"id":"id","local":"nombre local","lat":0,"lng":0}]}. Si no conocés un lugar con seguridad, poné lat y lng en 0.`,{cache:false,modelTier:'quick'});
+   (j&&Array.isArray(j.places)?j.places:[]).forEach(p=>{if(p&&p.id)ai[p.id]=p})}catch(e){}}
+ let n=0;
+ for(const x of todo){say&&say(++n,todo.length);const a=ai[x.id],qs=[];
+  if(x.n&&x.addr)qs.push(x.addr);if(a&&a.local)qs.push(a.local+(x.n?'':' '+city));qs.push(...geoQs(x,t,d).slice(0,a?1:3));
+  let hit=null;for(const q of qs){hit=await nomi(q);if(hit)break}
+  const al=a&&+a.lat,ag=a&&+a.lng;if(hit&&al&&ag&&Math.hypot(hit[0]-al,hit[1]-ag)>0.25)hit=null;
+  if(hit){x.lat=hit[0];x.lng=hit[1];x.geoAprox=false}else if(al&&ag&&Math.abs(al)<=90&&Math.abs(ag)<=180){x.lat=al;x.lng=ag;x.geoAprox=true}
+  if(x.lat)delete x.geoFail;else x.geoFail=tag}
  save('trips',TRIPS);return todo.filter(x=>!x.lat).length}
 async function geocodeDay(t,d){const s=document.getElementById('geo-s'),say=m=>{if(s){s.hidden=false;s.textContent=m}};
  const miss=await geocodeAll(t,d,(n,m)=>say('Ubicando '+n+' de '+m+'…'));render();if(miss){const s2=document.getElementById('geo-s');if(s2){s2.hidden=false;s2.textContent=miss+' '+(miss===1?'lugar no se encontró':'lugares no se encontraron')+' en el mapa: esos tramos abren la búsqueda.'}}}
@@ -834,11 +847,12 @@ async function dayMap(t,d){
  modal(`<div class="show" style="align-content:start;gap:10px"><h2 class="sec" style="margin:0">Mapa del ${fmtD(d)} · ${esc(cityOf(t,d)[0])}</h2><div id="dmap"></div><div class="status" id="dm-s">Cargando el mapa…</div><ol class="dml" id="dm-l" style="list-style:none;margin:0;padding:0"></ol></div>`);
  const say=m=>{const e=document.getElementById('dm-s');if(e){e.hidden=!m;e.textContent=m||''}};
  try{await loadCSS(CDN+'leaflet/1.9.4/leaflet.min.css');await loadJS(CDN+'leaflet/1.9.4/leaflet.min.js')}catch(e){return say('No se pudo cargar el mapa. Revisá la conexión a internet.')}
- const miss=await geocodeAll(t,d,(n,m)=>say('Ubicando los lugares en el mapa: '+n+' de '+m+'…'));
+ const miss=await geocodeAll(t,d,(n,m,msg)=>say(msg||'Ubicando los lugares en el mapa: '+n+' de '+m+'…'));
  const el=document.getElementById('dmap');if(!el)return;
  const st=dayStops(t,d),k=dayCountry(t,d),pts=[...(st.start?[st.start]:[]),...st.stops,...(st.end&&st.end!==st.start&&(!st.start||st.end.label!==st.start.label)?[st.end]:[])];
  const map=L.map(el,{zoomControl:true,attributionControl:true});
- L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap · © CARTO'}).addTo(map);
+ let tl=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map),te=0;
+ tl.on('tileerror',()=>{if(++te===4){map.removeLayer(tl);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri · © OpenStreetMap'}).addTo(map)}});
  const ll=[];let num=0;
  pts.forEach(p=>{if(!p.h)num++;if(!p.lat)return;const lab=p.h?'H':String(num);ll.push([p.lat,p.lng]);
   L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:`<div class="mk ${p.h?'h':''}">${lab}</div>`,iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map).bindPopup(`<b>${esc(p.label)}</b>${p.time?'<br>'+esc(p.time):''}`)});
@@ -846,7 +860,7 @@ async function dayMap(t,d){
  if(ll.length>1)L.polyline(ll,{color:'#3a76a6',weight:4,opacity:.8,dashArray:'8 8'}).addTo(map);
  if(ll.length)map.fitBounds(ll,{padding:[36,36],maxZoom:16});else map.setView([35.68,139.76],11);
  setTimeout(()=>map.invalidateSize(),250);
- num=0;document.getElementById('dm-l').innerHTML=pts.map((p,n)=>{if(!p.h)num++;return `<li><span class="mk ${p.h?'h':''}" style="width:26px;height:26px;line-height:20px;font-size:12px">${p.h?'H':num}</span><span><b>${esc(p.label)}</b>${p.time?` <span class="muted">${esc(p.time)}</span>`:''}${p.lat?'':' <span class="rev">Sin ubicar</span>'}</span>${n?`<a class="btn" href="${legURL(k,pts[n-1],p)}" target="_blank" rel="noopener" style="min-height:34px;padding:5px 10px;font-size:13px">Cómo ir</a>`:'<span class="muted" style="font-size:13px">Salida</span>'}</li>`}).join('');
+ num=0;document.getElementById('dm-l').innerHTML=pts.map((p,n)=>{if(!p.h)num++;return `<li><span class="mk ${p.h?'h':''}" style="width:26px;height:26px;line-height:20px;font-size:12px">${p.h?'H':num}</span><span><b>${esc(p.label)}</b>${p.time?` <span class="muted">${esc(p.time)}</span>`:''}${p.lat?(p.aprox?' <span class="muted" style="font-size:12px">(ubicación aproximada)</span>':''):' <span class="rev">Sin ubicar</span>'}</span>${n?`<a class="btn" href="${legURL(k,pts[n-1],p)}" target="_blank" rel="noopener" style="min-height:34px;padding:5px 10px;font-size:13px">Cómo ir</a>`:'<span class="muted" style="font-size:13px">Salida</span>'}</li>`}).join('');
  say(miss?miss+(miss===1?' lugar no se pudo ubicar en el mapa.':' lugares no se pudieron ubicar en el mapa.'):'');
 }
 const IC={Atracción:'<path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6z"/>',Restaurante:'<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10"/>',Café:'<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a3 3 0 0 1 0 6h-2M8 3v3M12 3v3"/>',Compras:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>',Transporte:'<rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 11h14M8 16l-2 5M16 16l2 5"/>',Otro:'<path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',Hotel:'<path d="M3 18V7M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/>',Vuelo:'<path d="M2 16l20-8-6 12-3-5-5 3z"/>',walk:'<circle cx="13" cy="4" r="2"/><path d="M9 21l3-7 3 3v5M7 12l3-4 4 1 3 4"/>',bus:'<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M7 21v-3M17 21v-3"/>',taxi:'<path d="M3 16v-4l2-5h14l2 5v4zM7 16v3M17 16v3"/>',ship:'<path d="M3 17l2 4h14l2-4zM6 17V9h12v8M12 3v6"/>',ticket:'<path d="M3 8a2 2 0 0 0 0 4v5h18v-5a2 2 0 0 0 0-4V5H3zM13 5v14"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',list:'<path d="M9 6h12M9 12h12M9 18h12M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',money:'<circle cx="12" cy="12" r="9"/><path d="M15 9a3 3 0 0 0-3-1c-2 0-3 1-3 2s1 2 3 2 3 1 3 2-1 2-3 2a3 3 0 0 1-3-1M12 6v2M12 16v2"/>',spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
