@@ -43,12 +43,19 @@ const assets={upload:async b=>{const id='a'+Date.now()+Math.random().toString(36
 const urls={};
 async function hydrate(img){const src=img.getAttribute('src')||'';if(!src.startsWith('/_blob/'))return;const id=decodeURIComponent(src.slice(7));if(!urls[id]){let b=await get(id);if(!b&&window.goCloudBlob){b=await window.goCloudBlob(id);if(b)await put(id,b)}if(!b)return;urls[id]=URL.createObjectURL(b)}img.setAttribute('src',urls[id])}
 new MutationObserver(()=>document.querySelectorAll('img[src^="/_blob/"]').forEach(hydrate)).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
-const downloads={save:async({filename,data})=>{const C=window.Capacitor;if(!C||!C.registerPlugin||!(C.isNativePlatform&&C.isNativePlatform())){const b=data instanceof Blob?data:new Blob([data],{type:/\.html?$/i.test(filename)?'text/html':'application/json'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'}}
- const FS=C.registerPlugin('Filesystem'),SH=C.registerPlugin('Share');const txt=typeof data==='string'?data:await new Response(data).text();let saved=false,err='';
- try{await FS.writeFile({path:'GoTrips/'+filename,data:txt,directory:'DOCUMENTS',encoding:'utf8',recursive:true});saved=true}catch(e){err=String(e&&e.message||e)}
- try{const w=await FS.writeFile({path:filename,data:txt,directory:'CACHE',encoding:'utf8'});await SH.share({title:filename,dialogTitle:'Guardar o enviar',files:[w.uri]})}
+const isBin=d=>d instanceof Blob&&!/json|html|text/.test(d.type||'');
+const isNat=()=>{const C=window.Capacitor;return !!(C&&C.registerPlugin&&C.isNativePlatform&&C.isNativePlatform())};
+const downloads={save:async({filename,data,share})=>{const C=window.Capacitor;if(!isNat()){const b=data instanceof Blob?data:new Blob([data],{type:/\.html?$/i.test(filename)?'text/html':'application/json'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'}}
+ const FS=C.registerPlugin('Filesystem'),SH=C.registerPlugin('Share'),bin=isBin(data);
+ const payload=bin?await b64(data):(typeof data==='string'?data:await new Response(data).text()),enc=bin?{}:{encoding:'utf8'};let saved=false,err='';
+ try{await FS.writeFile({path:'GoTrips/'+filename,data:payload,directory:'DOCUMENTS',recursive:true,...enc});saved=true}catch(e){err=String(e&&e.message||e)}
+ if(saved&&share===false)return{status:'saved',where:'Documentos/GoTrips'};
+ try{const w=await FS.writeFile({path:filename,data:payload,directory:'CACHE',...enc});await SH.share({title:filename,dialogTitle:'Guardar o enviar',files:[w.uri]});if(!saved)return{status:'shared'}}
  catch(e){const m=String(e&&e.message||e);if(/cancel/i.test(m)){if(saved)return{status:'saved',where:'Documentos/GoTrips'};throw{code:'cancelled'}}if(!saved)throw{code:'unavailable',message:m+(err?' / '+err:'')}}
  return{status:'saved',where:saved?'Documentos/GoTrips':''}}};
+if(isNat())window.goShareFile=async(filename,blob,title)=>{const C=window.Capacitor,FS=C.registerPlugin('Filesystem');
+ const w=await FS.writeFile({path:filename,data:await b64(blob),directory:'CACHE'});
+ try{await C.registerPlugin('Share').share({title:filename,dialogTitle:title||'Compartir',files:[w.uri]})}catch(e){const m=String(e&&e.message||e);if(/cancel/i.test(m))throw{code:'cancelled'};throw{code:'share',message:m}}};
 window.goBlob=async id=>{let b=await get(id);if(!b&&window.goCloudBlob){b=await window.goCloudBlob(id);if(b)await put(id,b)}return b};
 if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){window.goShareText=async(title,text)=>{try{await window.Capacitor.registerPlugin('Share').share({title,text,dialogTitle:'Compartir itinerario'})}catch(e){const m=String(e&&e.message||e);if(/cancel/i.test(m))return;throw{code:'share',message:m}}}}
 if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){const LN=()=>window.Capacitor.registerPlugin('LocalNotifications');

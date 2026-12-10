@@ -331,12 +331,19 @@ const assets={upload:async b=>{const id='a'+Date.now()+Math.random().toString(36
 const urls={};
 async function hydrate(img){const src=img.getAttribute('src')||'';if(!src.startsWith('/_blob/'))return;const id=decodeURIComponent(src.slice(7));if(!urls[id]){let b=await get(id);if(!b&&window.goCloudBlob){b=await window.goCloudBlob(id);if(b)await put(id,b)}if(!b)return;urls[id]=URL.createObjectURL(b)}img.setAttribute('src',urls[id])}
 new MutationObserver(()=>document.querySelectorAll('img[src^="/_blob/"]').forEach(hydrate)).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
-const downloads={save:async({filename,data})=>{const C=window.Capacitor;if(!C||!C.registerPlugin||!(C.isNativePlatform&&C.isNativePlatform())){const b=data instanceof Blob?data:new Blob([data],{type:/\.html?$/i.test(filename)?'text/html':'application/json'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'}}
- const FS=C.registerPlugin('Filesystem'),SH=C.registerPlugin('Share');const txt=typeof data==='string'?data:await new Response(data).text();let saved=false,err='';
- try{await FS.writeFile({path:'GoTrips/'+filename,data:txt,directory:'DOCUMENTS',encoding:'utf8',recursive:true});saved=true}catch(e){err=String(e&&e.message||e)}
- try{const w=await FS.writeFile({path:filename,data:txt,directory:'CACHE',encoding:'utf8'});await SH.share({title:filename,dialogTitle:'Guardar o enviar',files:[w.uri]})}
+const isBin=d=>d instanceof Blob&&!/json|html|text/.test(d.type||'');
+const isNat=()=>{const C=window.Capacitor;return !!(C&&C.registerPlugin&&C.isNativePlatform&&C.isNativePlatform())};
+const downloads={save:async({filename,data,share})=>{const C=window.Capacitor;if(!isNat()){const b=data instanceof Blob?data:new Blob([data],{type:/\.html?$/i.test(filename)?'text/html':'application/json'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'}}
+ const FS=C.registerPlugin('Filesystem'),SH=C.registerPlugin('Share'),bin=isBin(data);
+ const payload=bin?await b64(data):(typeof data==='string'?data:await new Response(data).text()),enc=bin?{}:{encoding:'utf8'};let saved=false,err='';
+ try{await FS.writeFile({path:'GoTrips/'+filename,data:payload,directory:'DOCUMENTS',recursive:true,...enc});saved=true}catch(e){err=String(e&&e.message||e)}
+ if(saved&&share===false)return{status:'saved',where:'Documentos/GoTrips'};
+ try{const w=await FS.writeFile({path:filename,data:payload,directory:'CACHE',...enc});await SH.share({title:filename,dialogTitle:'Guardar o enviar',files:[w.uri]});if(!saved)return{status:'shared'}}
  catch(e){const m=String(e&&e.message||e);if(/cancel/i.test(m)){if(saved)return{status:'saved',where:'Documentos/GoTrips'};throw{code:'cancelled'}}if(!saved)throw{code:'unavailable',message:m+(err?' / '+err:'')}}
  return{status:'saved',where:saved?'Documentos/GoTrips':''}}};
+if(isNat())window.goShareFile=async(filename,blob,title)=>{const C=window.Capacitor,FS=C.registerPlugin('Filesystem');
+ const w=await FS.writeFile({path:filename,data:await b64(blob),directory:'CACHE'});
+ try{await C.registerPlugin('Share').share({title:filename,dialogTitle:title||'Compartir',files:[w.uri]})}catch(e){const m=String(e&&e.message||e);if(/cancel/i.test(m))throw{code:'cancelled'};throw{code:'share',message:m}}};
 window.goBlob=async id=>{let b=await get(id);if(!b&&window.goCloudBlob){b=await window.goCloudBlob(id);if(b)await put(id,b)}return b};
 if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){window.goShareText=async(title,text)=>{try{await window.Capacitor.registerPlugin('Share').share({title,text,dialogTitle:'Compartir itinerario'})}catch(e){const m=String(e&&e.message||e);if(/cancel/i.test(m))return;throw{code:'share',message:m}}}}
 if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){const LN=()=>window.Capacitor.registerPlugin('LocalNotifications');
@@ -513,7 +520,7 @@ function renderWelcome(){const w=document.getElementById('welcome');if(!S.welcom
  <form id="fsbw" class="wform"><label for="sbw-e">Mail</label><input id="sbw-e" type="email" required autocomplete="email" placeholder="vos@mail.com" value="${esc(WMAIL)}">
  <label for="sbw-p">Contraseña</label><input id="sbw-p" type="password" required minlength="6" autocomplete="${nw?'new-password':'current-password'}" placeholder="${nw?'Al menos 6 caracteres':''}">
  <div class="wmsg" id="sbw-s" hidden></div><button class="wgo">${nw?'Crear cuenta':'Entrar'} <span aria-hidden="true">→</span></button></form>
- <button class="wskip" data-nocloud="1">Seguir sin cuenta (solo en este equipo)</button></div>`;return}
+ ${nw?'':'<button type="button" class="wskip" style="margin-top:10px" data-sbforgot="w">Me olvidé la contraseña</button><br>'}<button class="wskip" data-nocloud="1">Seguir sin cuenta (solo en este equipo)</button></div>`;return}
  w.innerHTML=`<div class="wtop"><div class="wlogo"><img src="${WICON}" alt=""><span><b>Go-Trips</b><small>PLANIFICADOR DE VIAJES</small></span></div><img class="wimg" src="${WIMG}" alt="Ilustración de un camino entre una ciudad, el mar y la montaña"></div>
  <div class="wbody"><h1>Tu viaje perfecto, paso a paso</h1><p>Armá tu itinerario día por día, guardá tus reservas y descubrí rutas y lugares a tu medida.</p>
  <button class="wgo" data-wgo="1">${n?'Ir a mis viajes':'Empezar a planificar'} <span aria-hidden="true">→</span></button>
@@ -545,6 +552,9 @@ async function sbPass(email,pw,create){let r;
  if(j.access_token){setSession(j);return 'ok'}
  if(create&&Array.isArray(j.identities)&&!j.identities.length)throw{code:'auth',message:'Ese mail ya tiene cuenta: tocá "Entrar".'};
  return 'confirm'}
+const SITE='https://fierro6.github.io/Go-Trips/';
+async function sbForgot(email){let r;try{r=await fetch(SUPA_URL+'/auth/v1/recover?redirect_to='+encodeURIComponent(SITE),{method:'POST',headers:sbH(),body:JSON.stringify({email})})}catch(e){throw{message:'No hay conexión. Revisá internet y probá de nuevo.'}}
+ if(!r.ok){let m='';try{const j=await r.json();m=j.msg||j.message||''}catch(e){}throw{message:/rate|seconds/i.test(m)?'Ya pediste un mail hace poco. Esperá unos minutos y probá de nuevo.':(m||'No se pudo mandar el mail (error '+r.status+').')}}}
 async function sbLogout(){save('nocloud',null);try{await sbFetch('/auth/v1/logout',{method:'POST'})}catch(e){}SB=null;['sb','synchash','rtime','upph','deltrips','syncAt'].forEach(k=>save(k,null))}
 const tripHash=t=>{const {day,...r}=t;const s=JSON.stringify(r);let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h+':'+s.length};
 function markDel(id){if(!cloudOn())return;const d=load('deltrips',[])||[];if(!d.includes(id))d.push(id);save('deltrips',d)}
@@ -574,7 +584,7 @@ function cloudCard(){if(!window.GO_NATIVE)return '';
  if(cloudOn())return `<div class="card"><b>Cuenta y sincronización</b><p class="muted" style="margin:4px 0 8px">Conectado como <b style="color:var(--ink)">${esc(SB.user.email)}</b>. Tus viajes y fotos se sincronizan solos entre tus dispositivos.</p><div class="muted" id="sy-s">${syncStatus()}</div>
   <div class="btns"><button class="btn main" data-syncnow="1">Sincronizar ahora</button><button class="btn" data-logout="1" data-confirm="1">Cerrar sesión</button></div></div>`;
  return `<div class="card"><b>Cuenta y sincronización</b><p class="muted" style="margin:4px 0 8px">Entrá con tu mail y tus viajes quedan iguales en el teléfono y en la compu, con fotos incluidas.</p>
- <form id="fsb1" style="display:grid;gap:10px">${fld('sb-e','Tu mail','','type="email" required autocomplete="email" placeholder="vos@mail.com"')}${fld('sb-p','Contraseña','','type="password" required minlength="6" autocomplete="current-password"')}<div class="btns"><button class="btn main" value="in">Entrar</button><button class="btn" value="new">Crear cuenta</button></div><p class="muted" style="margin:0;font-size:12px">Usá el mismo mail y contraseña en el teléfono y en la compu.</p></form><div class="status" id="sb-s" hidden></div></div>`}
+ <form id="fsb1" style="display:grid;gap:10px">${fld('sb-e','Tu mail','','type="email" required autocomplete="email" placeholder="vos@mail.com"')}${fld('sb-p','Contraseña','','type="password" required minlength="6" autocomplete="current-password"')}<div class="btns"><button class="btn main" value="in">Entrar</button><button class="btn" value="new">Crear cuenta</button></div><p class="muted" style="margin:0;font-size:12px">Usá el mismo mail y contraseña en el teléfono y en la compu. <button type="button" class="linkbtn" data-sbforgot="s" style="border:0;background:none;padding:0;color:var(--ai);text-decoration:underline;font:inherit">Me olvidé la contraseña</button></p></form><div class="status" id="sb-s" hidden></div></div>`}
 function settingsModal(){modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin:0">Configuración</h2>${cloudCard()}${backupCard()}${notifCard()}${window.GO_NATIVE?settingsCard():''}
  <div class="card"><b>Viaje de ejemplo</b><p class="muted" style="margin:4px 0 8px">Un viaje a Japón cargado de muestra para ver cómo funciona la app.</p><div class="btns">${TRIPS.some(t=>t.example)?'<span class="muted">Ya está en tus viajes.</span>':'<button class="btn" data-loadex="1">Cargar viaje de ejemplo</button>'}</div></div>
  <div class="card"><b>Pantalla de inicio</b><div class="btns"><button class="btn" data-showwelcome="1">Ver pantalla de inicio</button></div></div></div>`)}
@@ -906,17 +916,73 @@ function itinHTMLDoc(t){const rows=daysOf(t).map(d=>{const x=pd(d),its=byDay(t,d
  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t.name)} · Go-Trips</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#1b2a4a}h1{margin:0}h2{font-size:17px;margin:22px 0 4px;border-bottom:1px solid #e6dfcf;padding-bottom:4px}ul{margin:4px 0;padding-left:18px}.h{color:#5d6676;margin:4px 0}.f{color:#5d6676}</style></head><body><h1>${esc(t.name)}</h1><p class="f">${fmtY(t.start)} – ${fmtY(t.end)}</p>${(t.flights||[]).map(f=>`<p class="f">Vuelo ${esc(fName(f))} ${esc(f.from.code||'')} → ${esc(f.to.code||'')} · sale ${fmtD(fDate(f.dep))} ${esc(fTime(f.dep))} · llega ${fmtD(fDate(f.arr))} ${esc(fTime(f.arr))}</p>`).join('')}${rows}<p class="f" style="margin-top:28px">Hecho con Go-Trips. Para guardar como PDF: Imprimir → Guardar como PDF.</p></body></html>`}
 const shSay=m=>{const s=document.getElementById('sh-s');if(s){s.hidden=false;s.textContent=m}};
 const copyTxt=async tx=>{try{await navigator.clipboard.writeText(tx);return true}catch(e){const ta=document.getElementById('sh-t');if(ta){ta.focus();ta.select();try{return document.execCommand('copy')}catch(x){}}return false}};
-async function shareText(t){const tx=itinText(t);shSay('Abriendo…');
- if(window.goShareText){try{await window.goShareText(t.name,tx);shSay('Elegí la app para enviarlo (WhatsApp, mail…).');return}catch(e){const ok=await copyTxt(tx);shSay((ok?'No se abrió el menú de compartir, pero copié el itinerario: pegalo en WhatsApp o en un mail.':'No se pudo compartir ni copiar. Mantené apretado el texto de abajo y copialo.')+' (Detalle: '+(e&&e.message||'')+')');return}}
- const ok=await copyTxt(tx);shSay(ok?'Copiado: pegalo en WhatsApp o en un mail.':'Mantené apretado el texto de abajo y copialo.')}
-async function shareHtml(t){let d=null;try{d=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(x){}
- if(!d)return shSay('Desde acá no se puede descargar: usá «Enviar como texto».');shSay('Preparando el archivo…');
- const name=(t.name.replace(/[^\w\sáéíóúñÁÉÍÓÚÑ-]/g,'').trim()||'Viaje')+' itinerario.html';
- try{const r=await d.save({filename:name,data:itinHTMLDoc(t)});shSay(r&&r.where?'Guardado en '+r.where+' de tu teléfono ('+name+'). Abrilo con Chrome y usá Compartir → Imprimir → Guardar como PDF.':'Listo: se descargó «'+name+'». Abrilo y usá Imprimir → Guardar como PDF.')}
- catch(e){if(e&&e.code==='cancelled')return shSay('Cancelado.');shSay('No se pudo guardar el archivo. '+(e&&e.message?'(Detalle: '+e.message+')':''))}}
-function shareModal(t){modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin:0">Compartir itinerario</h2><p class="muted" style="margin:0">Para tu familia o tus compañeros de viaje: los días, las paradas, los hoteles con dirección y los vuelos. No incluye códigos de reserva ni gastos.</p>
- <div class="sheet"><button data-sharetxt="1">${svgI('list')}Enviar como texto</button><button data-sharehtml="1">${svgI('ticket')}Guardar página (para imprimir o PDF)</button></div><div class="status" id="sh-s" hidden></div>
- <textarea id="sh-t" readonly style="min-height:180px;font-size:13px">${esc(itinText(t))}</textarea></div>`)}
+// ---- PDF del itinerario (se dibuja en canvas: sirve para cualquier idioma, sin librerías)
+function pdfFromJpegs(imgs,title){const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+ const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+ const obj=(id,body)=>{offs[id]=len;push(id+' 0 obj\n'+body+'\nendobj\n')};
+ const u16=s=>{let h='FEFF';for(const ch of String(s))for(const c of (ch.length>1?[ch.charCodeAt(0),ch.charCodeAt(1)]:[ch.charCodeAt(0)]))h+=c.toString(16).padStart(4,'0').toUpperCase();return '<'+h+'>'};
+ push('%PDF-1.4\n');push(new Uint8Array([37,226,227,207,211,10]));const n=imgs.length,total=4+3*n;
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Kids [${imgs.map((_,i)=>(4+3*i)+' 0 R').join(' ')}] /Count ${n} >>`);
+ obj(3,`<< /Title ${u16(title)} /Creator (Go-Trips) /Producer (Go-Trips) >>`);
+ imgs.forEach((im,i)=>{const p=4+3*i,cs='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+  obj(p,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${p+2} 0 R >> >> /Contents ${p+1} 0 R >>`);
+  obj(p+1,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+  offs[p+2]=len;push(`${p+2} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`);push(im.bytes);push('\nendstream\nendobj\n')});
+ const xref=len;let x=`xref\n0 ${total}\n0000000000 65535 f \n`;for(let k=1;k<total;k++)x+=String(offs[k]).padStart(10,'0')+' 00000 n \n';
+ push(x+`trailer\n<< /Size ${total} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${xref}\n%%EOF\n`);return new Blob(parts,{type:'application/pdf'})}
+async function itinPdf(t){const FF='"Zen Kaku Gothic New",system-ui,sans-serif',W=595,H=842,M=42,SC=2,INK='#1b2a4a',MUTE='#5d6676',SHU='#ef6a35',LINE='#e6dfcf';
+ try{await Promise.all(['400','700','900'].map(w=>document.fonts.load(w+' 16px "Zen Kaku Gothic New"','Aあ')))}catch(e){}
+ let icon=null;try{icon=new Image();icon.src=WICON;await icon.decode()}catch(e){icon=null}
+ const F=(w,s)=>w+' '+s+'px '+FF,mc=document.createElement('canvas').getContext('2d');
+ const wrap=(txt,w,f,max)=>{mc.font=f;const out=[];let line='';
+  for(const tok of String(txt||'').match(/[　-鿿가-힯＀-￯]|[^\s　-鿿가-힯＀-￯]+|\s+/g)||[]){
+   const tryL=line+tok;if(mc.measureText(tryL).width<=w||!line.trim()){if(mc.measureText(tryL).width>w&&!line.trim()){let s='';for(const ch of tok){if(mc.measureText(s+ch).width>w){out.push(s);s=''}s+=ch}line=s}else line=tryL}
+   else{out.push(line.trimEnd());line=/^\s+$/.test(tok)?'':tok}}
+  if(line.trim())out.push(line.trimEnd());
+  if(max&&out.length>max){const k=out.slice(0,max);let l=k[max-1];while(l&&mc.measureText(l+'…').width>w)l=l.slice(0,-1);k[max-1]=l+'…';return k}return out};
+ const pages=[];let ops,y;const newPage=()=>{ops=[];pages.push(ops);y=M};newPage();
+ const draw=fn=>{const yy=y;ops.push(c=>fn(c,yy))};const need=h=>{if(y+h>H-M-18)newPage()};
+ // portada
+ let bandH=128;draw((c,yy)=>{const g=c.createLinearGradient(0,0,0,bandH);g.addColorStop(0,'#c6e2ed');g.addColorStop(1,'#d8eaea');c.fillStyle=g;c.fillRect(0,0,W,bandH);
+  if(icon){c.save();c.beginPath();c.roundRect(M,28,40,40,10);c.clip();c.drawImage(icon,M,28,40,40);c.restore()}
+  c.fillStyle=INK;c.font=F(900,17);c.fillText('Go-Trips',M+50,46);c.fillStyle='#33476b';c.font=F(700,8);c.fillText('PLANIFICADOR DE VIAJES',M+50,60)});
+ y=96;const tl=wrap(t.name,W-2*M,F(900,26),2);y=tl.length>1?84:96;
+ tl.forEach(l=>{draw((c,yy)=>{c.fillStyle=INK;c.font=F(900,26);c.fillText(l,M,yy)});y+=30});
+ const nd=daysOf(t).length;draw((c,yy)=>{c.fillStyle=MUTE;c.font=F(500,12.5);c.fillText(fmtY(t.start)+' – '+fmtY(t.end)+' · '+nd+(nd===1?' día':' días'),M,yy+2)});bandH=y+18;y+=34;
+ const fl=(t.flights||[]).slice().sort((a,b)=>a.dep<b.dep?-1:1);
+ if(fl.length){draw((c,yy)=>{c.fillStyle=SHU;c.font=F(900,11);c.fillText('VUELOS',M,yy)});y+=16;
+  fl.forEach(f=>{const a=[fName(f),(f.from.code||f.from.city||'')+' → '+(f.to.code||f.to.city||'')].filter(Boolean).join(' · '),b='Sale '+fmtD(fDate(f.dep))+' '+fTime(f.dep)+' · llega '+fmtD(fDate(f.arr))+' '+fTime(f.arr);
+   need(32);draw((c,yy)=>{c.fillStyle=INK;c.font=F(700,12);c.fillText(a,M,yy);c.fillStyle=MUTE;c.font=F(400,10.5);c.fillText(b,M,yy+14)});y+=32});y+=6}
+ daysOf(t).forEach((d,di)=>{const x=pd(d),its=byDay(t,d),h=hotelFor(t,d),cty=cityOf(t,d)[0]||'';
+  const rows=its.map(i=>({tm:(i.t||'').split(' - ')[0]||'',nm:wrap(i.a,W-2*M-64,F(700,12),3),tp:i.tip?wrap(i.tip,W-2*M-64,F(400,10),1):[]}));
+  const rh=r=>r.nm.length*15+(r.tp.length?13:0)+7;
+  need(34+(rows.length?rh(rows[0]):18));y+=4;
+  draw((c,yy)=>{c.fillStyle='#f3eee2';c.beginPath();c.roundRect(M-8,yy,W-2*M+16,28,8);c.fill();c.fillStyle=INK;c.font=F(900,13);
+   const lab=DIA[x.getDay()]+' '+x.getDate()+' '+MES[x.getMonth()]+(cty?' · '+cty:'');c.fillText(lab,M,yy+19);c.fillStyle=MUTE;c.font=F(700,10);const dn='Día '+(di+1);c.fillText(dn,W-M-c.measureText(dn).width,yy+18)});y+=38;
+  if(!rows.length){draw((c,yy)=>{c.fillStyle=MUTE;c.font=F(400,11);c.fillText('Día libre',M,yy+8)});y+=20}
+  rows.forEach(r=>{need(rh(r));draw((c,yy)=>{c.fillStyle=SHU;c.font=F(900,11);if(r.tm)c.fillText(r.tm,M,yy+8);c.fillStyle=INK;c.font=F(700,12);r.nm.forEach((l,k)=>c.fillText(l,M+64,yy+8+k*15));
+    if(r.tp.length){c.fillStyle=MUTE;c.font=F(400,10);c.fillText(r.tp[0],M+64,yy+8+r.nm.length*15-1)}});y+=rh(r)});
+  if(h){const hl=wrap('Hotel: '+h.n+(h.addr?' · '+h.addr:''),W-2*M-64,F(500,10.5),2);need(hl.length*13+6);
+   draw((c,yy)=>{c.strokeStyle=LINE;c.beginPath();c.moveTo(M+64,yy-2);c.lineTo(W-M,yy-2);c.stroke();c.fillStyle=MUTE;c.font=F(500,10.5);hl.forEach((l,k)=>c.fillText(l,M+64,yy+10+k*13))});y+=hl.length*13+8}
+  y+=8});
+ const N=pages.length,imgs=[];
+ for(let i=0;i<N;i++){const cv=document.createElement('canvas');cv.width=W*SC;cv.height=H*SC;const c=cv.getContext('2d');c.scale(SC,SC);c.fillStyle='#fff';c.fillRect(0,0,W,H);c.textBaseline='alphabetic';
+  pages[i].forEach(fn=>fn(c));c.fillStyle='#9aa1ad';c.font=F(500,8.5);c.fillText('Go-Trips · '+t.name,M,H-22);const pg='Página '+(i+1)+' de '+N;c.fillText(pg,W-M-c.measureText(pg).width,H-22);
+  const b=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',0.9));imgs.push({bytes:new Uint8Array(await b.arrayBuffer()),w:cv.width,h:cv.height})}
+ return pdfFromJpegs(imgs,t.name+' · Go-Trips')}
+const pdfName=t=>(t.name.replace(/[^\w\sáéíóúñÁÉÍÓÚÑüÜ-]/g,'').replace(/\s+/g,' ').trim()||'Viaje')+' itinerario.pdf';
+async function sharePdf(t){shSay('Armando el PDF…');let b;try{b=await itinPdf(t)}catch(e){return shSay('No se pudo armar el PDF. '+(e&&e.message||''))}const name=pdfName(t);
+ if(window.goShareFile){try{await window.goShareFile(name,b,'Compartir itinerario');shSay('Elegí la app para enviarlo (WhatsApp, Telegram, Instagram, mail…).')}catch(e){if(e&&e.code==='cancelled')return shSay('Cancelado.');shSay('No se abrió el menú de compartir. Probá «Guardar PDF» y adjuntalo desde la app. (Detalle: '+(e&&e.message||'')+')')}return}
+ try{const f=new File([b],name,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:t.name});return shSay('Listo.')}}catch(e){if(e&&e.name==='AbortError')return shSay('Cancelado.')}
+ return savePdf(t,b,true)}
+async function savePdf(t,b,fromShare){let d=null;try{d=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(x){}
+ if(!d)return shSay('Desde acá no se puede guardar el archivo.');
+ if(!b){shSay('Armando el PDF…');try{b=await itinPdf(t)}catch(e){return shSay('No se pudo armar el PDF. '+(e&&e.message||''))}}
+ const name=pdfName(t);try{const r=await d.save({filename:name,data:b,share:false});
+  shSay((fromShare?'Este equipo no tiene menú para compartir, así que guardé el PDF: adjuntalo desde WhatsApp, Telegram o el mail. ':'')+(r&&r.where?'Guardado en '+r.where+' («'+name+'»). Abrilo para verlo o imprimirlo.':r&&r.status==='shared'?'Elegí dónde guardarlo.':'Listo: se guardó «'+name+'». Abrilo para verlo o imprimirlo.'))}
+ catch(e){if(e&&e.code==='cancelled')return shSay('Cancelado.');shSay('No se pudo guardar el PDF. '+(e&&e.message?'(Detalle: '+e.message+')':''))}}
+function shareModal(t){modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin:0">Compartir itinerario</h2><p class="muted" style="margin:0">Un PDF con los días, las paradas, los hoteles con dirección y los vuelos. No incluye códigos de reserva ni gastos.</p>
+ <div class="sheet"><button data-sharepdf="1">${svgI('share')}Enviar PDF</button><button data-savepdf="1">${svgI('down')}Guardar PDF</button></div><div class="status" id="sh-s" hidden></div></div>`)}
 // ---- planificador con IA
 function chatHTML(t){const C0=t.chat||[];return C0.map(m=>`<div class="bub ${m.r==='u'?'me':'ai'}">${esc(m.x)}</div>`).join('')||'<div class="bub ai">¡Hola! Soy tu planificador. Pedime cambios al viaje y te propongo cómo quedaría; vos decidís si se aplican.</div>'}
 function actLine(t,a){const it=a.id&&t.items.find(i=>i.id===a.id);if(a.type==='add')return '+ '+fmtD(a.d)+' '+(a.t||'')+' · '+a.a;if(a.type==='update'&&it)return '✎ '+it.a+(a.t?' → '+a.t:'')+(a.a&&a.a!==it.a?' → «'+a.a+'»':'')+(a.d&&a.d!==it.d?' → '+fmtD(a.d):'');if(a.type==='delete'&&it)return '✕ Quitar: '+it.a+' ('+fmtD(it.d)+')';if(a.type==='dates')return '📅 Fechas del viaje: '+fmtD(a.start)+' – '+fmtD(a.end);return ''}
@@ -1032,7 +1098,7 @@ async function dayMap(t,d){
  num=0;document.getElementById('dm-l').innerHTML=pts.map((p,n)=>{if(!p.h)num++;return `<li><span class="mk ${p.h?'h':''}" style="width:26px;height:26px;line-height:20px;font-size:12px">${p.h?'H':num}</span><span><b>${esc(p.label)}</b>${p.time?` <span class="muted">${esc(p.time)}</span>`:''}${p.lat?(p.aprox?' <span class="muted" style="font-size:12px">(ubicación aproximada)</span>':''):' <span class="rev">Sin ubicar</span>'}</span>${n?`<a class="btn" href="${legURL(k,pts[n-1],p)}" target="_blank" rel="noopener" style="min-height:34px;padding:5px 10px;font-size:13px">Cómo ir</a>`:'<span class="muted" style="font-size:13px">Salida</span>'}</li>`}).join('');
  say(miss?miss+(miss===1?' lugar no se pudo ubicar en el mapa.':' lugares no se pudieron ubicar en el mapa.'):'');
 }
-const IC={Atracción:'<path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6z"/>',Restaurante:'<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10"/>',Café:'<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a3 3 0 0 1 0 6h-2M8 3v3M12 3v3"/>',Compras:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>',Transporte:'<rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 11h14M8 16l-2 5M16 16l2 5"/>',Otro:'<path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',Hotel:'<path d="M3 18V7M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/>',Vuelo:'<path d="M2 16l20-8-6 12-3-5-5 3z"/>',walk:'<circle cx="13" cy="4" r="2"/><path d="M9 21l3-7 3 3v5M7 12l3-4 4 1 3 4"/>',bus:'<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M7 21v-3M17 21v-3"/>',taxi:'<path d="M3 16v-4l2-5h14l2 5v4zM7 16v3M17 16v3"/>',ship:'<path d="M3 17l2 4h14l2-4zM6 17V9h12v8M12 3v6"/>',ticket:'<path d="M3 8a2 2 0 0 0 0 4v5h18v-5a2 2 0 0 0 0-4V5H3zM13 5v14"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',list:'<path d="M9 6h12M9 12h12M9 18h12M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',money:'<circle cx="12" cy="12" r="9"/><path d="M15 9a3 3 0 0 0-3-1c-2 0-3 1-3 2s1 2 3 2 3 1 3 2-1 2-3 2a3 3 0 0 1-3-1M12 6v2M12 16v2"/>',spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
+const IC={share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',down:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',Atracción:'<path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6z"/>',Restaurante:'<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10"/>',Café:'<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a3 3 0 0 1 0 6h-2M8 3v3M12 3v3"/>',Compras:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>',Transporte:'<rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 11h14M8 16l-2 5M16 16l2 5"/>',Otro:'<path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',Hotel:'<path d="M3 18V7M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/>',Vuelo:'<path d="M2 16l20-8-6 12-3-5-5 3z"/>',walk:'<circle cx="13" cy="4" r="2"/><path d="M9 21l3-7 3 3v5M7 12l3-4 4 1 3 4"/>',bus:'<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M7 21v-3M17 21v-3"/>',taxi:'<path d="M3 16v-4l2-5h14l2 5v4zM7 16v3M17 16v3"/>',ship:'<path d="M3 17l2 4h14l2-4zM6 17V9h12v8M12 3v6"/>',ticket:'<path d="M3 8a2 2 0 0 0 0 4v5h18v-5a2 2 0 0 0 0-4V5H3zM13 5v14"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',list:'<path d="M9 6h12M9 12h12M9 18h12M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',money:'<circle cx="12" cy="12" r="9"/><path d="M15 9a3 3 0 0 0-3-1c-2 0-3 1-3 2s1 2 3 2 3 1 3 2-1 2-3 2a3 3 0 0 1-3-1M12 6v2M12 16v2"/>',spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
 const svgI=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.Otro}</svg>`;
 function guessKind(i){if(i.k)return i.k;const s=norm(i.a);return /ramen|sushi|cena|almuerzo|restaur|izakaya|comida|yatai|mercado|market/.test(s)?'Restaurante':/cafe|coffee/.test(s)?'Café':/compra|shopping|donki|akihabara|mandarake|pokemoncenter/.test(s)?'Compras':/vuelo|tren|shinkansen|traslado|regreso|llegada|viaje/.test(s)?'Transporte':'Atracción'}
 function tChips(i){const s=norm((i.tr||'')),out=[];const add=(re,l,k)=>{if(re.test(s)&&!out.some(x=>x[0]===l))out.push([l,k])};
@@ -1116,9 +1182,9 @@ function settingsCard(){let k='';try{k=localStorage.getItem('gonihon-apikey')||'
  <div class="field"><label for="api-k">Clave de API (Claude o Gemini)</label><input id="api-k" type="password" autocomplete="off" placeholder="sk-ant-... o AIza..."></div>
  <div class="btns"><button class="btn dark" data-savekey="1">Guardar clave</button>${k?'<button class="btn" data-testkey="1">Probar</button><button class="btn" data-delkey="1" data-confirm="1">Borrar clave</button>':''}</div><div class="status" id="api-s" hidden></div>
  <p class="note">Claude: console.anthropic.com → API Keys (se paga por uso, centavos por consulta). Gemini: aistudio.google.com → Get API key (tiene un nivel gratis con límites diarios).</p></div>`}
-function backupCard(){const lb=load('lastBackup',''),days=lb?diffD(lb,today):null,warn=TRIPS.length&&(days===null||days>=7);
+function backupCard(){const lb=load('lastBackup',''),days=lb?diffD(lb,today):null,warn=!cloudOn()&&TRIPS.length&&(days===null||days>=7);
  const ab=window.goAutoBackup?load('autoBk',''):'';
- return `<div class="card ${warn&&!ab?'warn':''}"><b>Copia de seguridad</b>${window.goAutoBackup?`<p class="muted" style="margin:4px 0 0">Copia automática diaria con fotos en la carpeta <b>Documentos/GoTrips</b> del teléfono${ab?' (última: '+fmtY(ab)+')':''}.</p>`:''}<p class="muted" style="margin:4px 0 0">${lb?`Última copia: ${fmtY(lb)}${days?` (hace ${days} ${days===1?'día':'días'})`:' (hoy)'}.`:'Todavía no hiciste ninguna copia.'} Tus viajes se guardan ${window.GO_NATIVE?'en este dispositivo':'en este navegador'}: descargá una copia de vez en cuando para no perderlos.</p>
+ return `<div class="card ${warn&&!ab?'warn':''}"><b>Copia de seguridad</b>${window.goAutoBackup?`<p class="muted" style="margin:4px 0 0">Copia automática diaria con fotos en la carpeta <b>Documentos/GoTrips</b> del teléfono${ab?' (última: '+fmtY(ab)+')':''}.${!ab&&load('autoBkErr','')?' <span style="color:var(--shu)">No se pudo guardar: '+esc(load('autoBkErr',''))+'</span>':''}</p>`:''}<p class="muted" style="margin:4px 0 0">${lb?`Última copia: ${fmtY(lb)}${days?` (hace ${days} ${days===1?'día':'días'})`:' (hoy)'}.`:'Todavía no hiciste ninguna copia.'} ${cloudOn()?'Tus viajes y fotos ya están guardados en tu cuenta; esta copia es un respaldo extra.':`Tus viajes se guardan ${window.GO_NATIVE?'en este dispositivo':'en este navegador'}: descargá una copia de vez en cuando para no perderlos.`}</p>
  <div class="btns"><button class="btn ${warn?'main':'dark'}" data-backup="1">Descargar copia</button><button class="btn" data-restore="1">Restaurar copia</button></div></div>`}
 function photoRefs(trips){const out=[];const add=o=>{if(o&&typeof o==='object'&&o.id&&!o.data)out.push(o)};
  trips.forEach(t=>{(t.items||[]).forEach(i=>{add(i.photo);((i.memo&&i.memo.photos)||[]).forEach(add)});(t.hotels||[]).forEach(h=>add(h.photo));(t.wallet||[]).forEach(w=>add(w.photo))});return out}
@@ -1549,6 +1615,9 @@ document.addEventListener('click',e=>{
  if(ds.syncnow){const s=document.getElementById('sy-s');if(s)s.textContent='Sincronizando…';syncNow();return}
  if(ds.logout){sbLogout().then(()=>{closeM();S.welcome=true;WAUTH='in';render();scrollTo(0,0)});return}
  if(ds.wauth){WMAIL=(document.getElementById('sbw-e')||{}).value||WMAIL;WAUTH=ds.wauth;renderWelcome();return}
+ if(ds.sbforgot){const w=ds.sbforgot==='w',e=document.getElementById(w?'sbw-e':'sb-e'),st=document.getElementById(w?'sbw-s':'sb-s'),em=(e&&e.value||'').trim().toLowerCase();st.hidden=false;
+  if(!/^\S+@\S+\.\S+$/.test(em)){st.textContent='Escribí tu mail arriba y volvé a tocar «Me olvidé la contraseña».';if(e)e.focus();return}
+  st.textContent='Enviando…';sbForgot(em).then(()=>{st.textContent='Te mandamos un mail a '+em+'. Tocá el link, poné una contraseña nueva y después volvé acá y entrá con ella.'},x=>{st.textContent=x.message});return}
  if(ds.nocloud){save('nocloud',true);render();return}
  if(ds.sbback){SBMAIL='';settingsModal();return}
  if(ds.backup){doBackup(el);return}
@@ -1608,8 +1677,8 @@ document.addEventListener('click',e=>{
  else if(ds.prep){prepModal(t)}
  else if(ds.prepdel){e.preventDefault();t.prep=(t.prep||[]).filter(x=>x.id!==ds.prepdel);save('trips',TRIPS);prepModal(t)}
  else if(ds.share){shareModal(t)}
- else if(ds.sharetxt){shareText(t)}
- else if(ds.sharehtml){shareHtml(t)}
+ else if(ds.sharepdf){sharePdf(t)}
+ else if(ds.savepdf){savePdf(t)}
  else if(ds.thumb){viewPhoto(t,ds.thumb)}
  else if(ds.phchange){closeM();quickPhoto(ds.phchange)}
  else if(ds.phdel){const i=t.items.find(x=>x.id===ds.phdel);if(i)i.photo=null;closeM();render()}
@@ -1708,7 +1777,7 @@ document.addEventListener('submit',e=>{
 document.addEventListener('keydown',e=>{const m=document.getElementById('modal');if(e.key==='Escape')closeM();const t=T();if(t&&S.tab==='hoy'&&m.hidden&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){const D=daysOf(t),i=D.indexOf(t.day)+(e.key==='ArrowRight'?1:-1);if(D[i]){t.day=D[i];render()}}});
 function armBack(){if(!window.GO_NATIVE)return;const open=!S.welcome||!document.getElementById('modal').hidden;if(open&&!(history.state&&history.state.guard)){try{history.pushState({guard:1},'')}catch(e){}}}
 window.addEventListener('popstate',()=>{if(!window.GO_NATIVE)return;if(window.goBack())armBack()});
-async function autoBackup(){if(!window.goAutoBackup||!TRIPS.length||load('autoBk','')===today)return;try{const B=await buildBackup();await window.goAutoBackup('Go viajes copia '+today+'.json',B.txt);save('autoBk',today)}catch(e){}}
+async function autoBackup(){if(!window.goAutoBackup||!TRIPS.length||load('autoBk','')===today)return;try{const B=await buildBackup();await window.goAutoBackup('Go viajes copia '+today+'.json',B.txt);save('autoBk',today);save('autoBkErr',null)}catch(e){save('autoBkErr',String(e&&e.message||e).slice(0,160))}}
 setTimeout(autoBackup,4000);
 window.goBack=()=>{const m=document.getElementById('modal');if(!m.hidden){closeM();return true}
  if(S.welcome)return false;const t=T();
