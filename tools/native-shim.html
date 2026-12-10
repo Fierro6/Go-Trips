@@ -44,12 +44,13 @@ const urls={};
 async function hydrate(img){const src=img.getAttribute('src')||'';if(!src.startsWith('/_blob/'))return;const id=decodeURIComponent(src.slice(7));if(!urls[id]){const b=await get(id);if(!b)return;urls[id]=URL.createObjectURL(b)}img.setAttribute('src',urls[id])}
 new MutationObserver(()=>document.querySelectorAll('img[src^="/_blob/"]').forEach(hydrate)).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
 const downloads={save:async({filename,data})=>{const C=window.Capacitor;if(!C||!C.registerPlugin||!(C.isNativePlatform&&C.isNativePlatform())){const b=data instanceof Blob?data:new Blob([data],{type:/\.html?$/i.test(filename)?'text/html':'application/json'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'}}
- const FS=C.registerPlugin('Filesystem'),SH=C.registerPlugin('Share');const txt=typeof data==='string'?data:await new Response(data).text();
- const w=await FS.writeFile({path:filename,data:txt,directory:'CACHE',encoding:'utf8'});
- try{await SH.share({title:filename,dialogTitle:'Guardar copia de Go-Trips',files:[w.uri]})}catch(e){if(/cancel/i.test(String(e&&e.message)))throw{code:'cancelled'};throw{code:'unavailable'}}
- return{status:'saved'}}};
+ const FS=C.registerPlugin('Filesystem'),SH=C.registerPlugin('Share');const txt=typeof data==='string'?data:await new Response(data).text();let saved=false,err='';
+ try{await FS.writeFile({path:'GoTrips/'+filename,data:txt,directory:'DOCUMENTS',encoding:'utf8',recursive:true});saved=true}catch(e){err=String(e&&e.message||e)}
+ try{const w=await FS.writeFile({path:filename,data:txt,directory:'CACHE',encoding:'utf8'});await SH.share({title:filename,dialogTitle:'Guardar o enviar',files:[w.uri]})}
+ catch(e){const m=String(e&&e.message||e);if(/cancel/i.test(m)){if(saved)return{status:'saved',where:'Documentos/GoTrips'};throw{code:'cancelled'}}if(!saved)throw{code:'unavailable',message:m+(err?' / '+err:'')}}
+ return{status:'saved',where:saved?'Documentos/GoTrips':''}}};
 window.goBlob=id=>get(id);
-if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){window.goShareText=(title,text)=>window.Capacitor.registerPlugin('Share').share({title,text,dialogTitle:'Compartir itinerario'})}
+if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){window.goShareText=async(title,text)=>{try{await window.Capacitor.registerPlugin('Share').share({title,text,dialogTitle:'Compartir itinerario'})}catch(e){const m=String(e&&e.message||e);if(/cancel/i.test(m))return;throw{code:'share',message:m}}}}
 if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){const LN=()=>window.Capacitor.registerPlugin('LocalNotifications');
  window.goNotify={perm:async()=>{let p=await LN().checkPermissions();if(p.display!=='granted')p=await LN().requestPermissions();return p.display==='granted'},
   set:async list=>{const ln=LN();const pend=await ln.getPending();if(pend.notifications&&pend.notifications.length)await ln.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});

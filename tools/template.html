@@ -765,8 +765,18 @@ function itinText(t){const L=[];L.push('Go-Trips · '+t.name);L.push(fmtY(t.star
  return L.join('\n')}
 function itinHTMLDoc(t){const rows=daysOf(t).map(d=>{const x=pd(d),its=byDay(t,d),h=hotelFor(t,d);return `<h2>${DIA[x.getDay()]} ${x.getDate()} ${MES[x.getMonth()]} · ${esc(cityOf(t,d)[0])}</h2><ul>${its.map(i=>`<li><b>${esc((i.t||'').split(' - ')[0]||'—')}</b> ${esc(i.a)}</li>`).join('')}</ul>${h?`<p class="h">Hotel: ${esc(h.n)}${h.addr?' · '+esc(h.addr):''}</p>`:''}`}).join('');
  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t.name)} · Go-Trips</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#1b2a4a}h1{margin:0}h2{font-size:17px;margin:22px 0 4px;border-bottom:1px solid #e6dfcf;padding-bottom:4px}ul{margin:4px 0;padding-left:18px}.h{color:#5d6676;margin:4px 0}.f{color:#5d6676}</style></head><body><h1>${esc(t.name)}</h1><p class="f">${fmtY(t.start)} – ${fmtY(t.end)}</p>${(t.flights||[]).map(f=>`<p class="f">Vuelo ${esc(fName(f))} ${esc(f.from.code||'')} → ${esc(f.to.code||'')} · sale ${fmtD(fDate(f.dep))} ${esc(fTime(f.dep))} · llega ${fmtD(fDate(f.arr))} ${esc(fTime(f.arr))}</p>`).join('')}${rows}<p class="f" style="margin-top:28px">Hecho con Go-Trips. Para guardar como PDF: Imprimir → Guardar como PDF.</p></body></html>`}
+const shSay=m=>{const s=document.getElementById('sh-s');if(s){s.hidden=false;s.textContent=m}};
+const copyTxt=async tx=>{try{await navigator.clipboard.writeText(tx);return true}catch(e){const ta=document.getElementById('sh-t');if(ta){ta.focus();ta.select();try{return document.execCommand('copy')}catch(x){}}return false}};
+async function shareText(t){const tx=itinText(t);shSay('Abriendo…');
+ if(window.goShareText){try{await window.goShareText(t.name,tx);shSay('Elegí la app para enviarlo (WhatsApp, mail…).');return}catch(e){const ok=await copyTxt(tx);shSay((ok?'No se abrió el menú de compartir, pero copié el itinerario: pegalo en WhatsApp o en un mail.':'No se pudo compartir ni copiar. Mantené apretado el texto de abajo y copialo.')+' (Detalle: '+(e&&e.message||'')+')');return}}
+ const ok=await copyTxt(tx);shSay(ok?'Copiado: pegalo en WhatsApp o en un mail.':'Mantené apretado el texto de abajo y copialo.')}
+async function shareHtml(t){let d=null;try{d=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(x){}
+ if(!d)return shSay('Desde acá no se puede descargar: usá «Enviar como texto».');shSay('Preparando el archivo…');
+ const name=(t.name.replace(/[^\w\sáéíóúñÁÉÍÓÚÑ-]/g,'').trim()||'Viaje')+' itinerario.html';
+ try{const r=await d.save({filename:name,data:itinHTMLDoc(t)});shSay(r&&r.where?'Guardado en '+r.where+' de tu teléfono ('+name+'). Abrilo con Chrome y usá Compartir → Imprimir → Guardar como PDF.':'Listo: se descargó «'+name+'». Abrilo y usá Imprimir → Guardar como PDF.')}
+ catch(e){if(e&&e.code==='cancelled')return shSay('Cancelado.');shSay('No se pudo guardar el archivo. '+(e&&e.message?'(Detalle: '+e.message+')':''))}}
 function shareModal(t){modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin:0">Compartir itinerario</h2><p class="muted" style="margin:0">Para tu familia o tus compañeros de viaje: los días, las paradas, los hoteles con dirección y los vuelos. No incluye códigos de reserva ni gastos.</p>
- <div class="sheet"><button data-sharetxt="1">${svgI('list')}Enviar como texto</button><button data-sharehtml="1">${svgI('ticket')}Descargar página (para imprimir o PDF)</button></div><div class="status" id="sh-s" hidden></div>
+ <div class="sheet"><button data-sharetxt="1">${svgI('list')}Enviar como texto</button><button data-sharehtml="1">${svgI('ticket')}Guardar página (para imprimir o PDF)</button></div><div class="status" id="sh-s" hidden></div>
  <textarea id="sh-t" readonly style="min-height:180px;font-size:13px">${esc(itinText(t))}</textarea></div>`)}
 // ---- planificador con IA
 function chatHTML(t){const C0=t.chat||[];return C0.map(m=>`<div class="bub ${m.r==='u'?'me':'ai'}">${esc(m.x)}</div>`).join('')||'<div class="bub ai">¡Hola! Soy tu planificador. Pedime cambios al viaje y te propongo cómo quedaría; vos decidís si se aplican.</div>'}
@@ -1454,8 +1464,8 @@ document.addEventListener('click',e=>{
  else if(ds.prep){prepModal(t)}
  else if(ds.prepdel){e.preventDefault();t.prep=(t.prep||[]).filter(x=>x.id!==ds.prepdel);save('trips',TRIPS);prepModal(t)}
  else if(ds.share){shareModal(t)}
- else if(ds.sharetxt){const tx=itinText(t),s=document.getElementById('sh-s');if(window.goShareText){window.goShareText(t.name,tx).catch(()=>{})}else{try{navigator.clipboard.writeText(tx).then(()=>{s.hidden=false;s.textContent='Copiado: pegalo en WhatsApp o en un mail.'},()=>{s.hidden=false;s.textContent='Seleccioná el texto de abajo y copialo.'})}catch(x){}}}
- else if(ds.sharehtml){(async()=>{let d=null;try{d=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(x){}const s=document.getElementById('sh-s');if(!d){s.hidden=false;s.textContent='Desde acá no se puede descargar: usá «Enviar como texto».';return}try{await d.save({filename:t.name.replace(/[^\w\sáéíóúñÁÉÍÓÚÑ-]/g,'')+' itinerario.html',data:itinHTMLDoc(t)})}catch(x){}})()}
+ else if(ds.sharetxt){shareText(t)}
+ else if(ds.sharehtml){shareHtml(t)}
  else if(ds.thumb){viewPhoto(t,ds.thumb)}
  else if(ds.phchange){closeM();quickPhoto(ds.phchange)}
  else if(ds.phdel){const i=t.items.find(x=>x.id===ds.phdel);if(i)i.photo=null;closeM();render()}
