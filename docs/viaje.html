@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Viaje · Go-Trips</title><link rel="icon" href="icon.png">
+<style>
+:root{--bg:#f9f5ea;--ink:#1b2a4a;--mute:#5d6676;--line:#e6dfcf;--soft:#f3eee2;--shu:#ef6a35;--ai:#2f5f8f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:linear-gradient(#c6e2ed,#d6e8e8);padding:22px 16px 20px}.in{max-width:680px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:15px;color:#33476b}.logo img{width:30px;height:30px;border-radius:8px}
+h1{font-size:30px;line-height:1.1;margin:12px 0 4px}.sub{color:#33476b;margin:0}
+.now{margin-top:14px;background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 2px 10px rgba(30,60,120,.08)}.now b{color:var(--shu)}
+main{max-width:680px;margin:0 auto;padding:16px 16px 40px}
+.day{background:#fff;border-radius:16px;margin:0 0 12px;overflow:hidden;border:1px solid var(--line)}
+.day.today{border:2px solid var(--shu);box-shadow:0 4px 16px rgba(239,106,53,.15)}
+.dh{display:flex;justify-content:space-between;gap:8px;background:var(--soft);padding:10px 14px;font-weight:900}.dh span{color:var(--mute);font-weight:700;font-size:14px;white-space:nowrap}
+.today .dh{background:#fdece1}.st{display:grid;grid-template-columns:56px 1fr;gap:4px 8px;padding:8px 14px;border-top:1px solid var(--soft)}
+.st .t{color:var(--shu);font-weight:900;font-size:14px;padding-top:1px}.st a{color:var(--ink);text-decoration:none;font-weight:700}.st a:hover{text-decoration:underline}
+.ho{padding:8px 14px 12px;color:var(--mute);font-size:14px;border-top:1px solid var(--soft)}.ho a{color:var(--ai)}
+.free{padding:10px 14px;color:var(--mute)}.fl{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 8px;font-size:15px}.fl small{display:block;color:var(--mute)}
+h2{font-size:14px;letter-spacing:.06em;color:var(--shu);margin:18px 0 8px}.msg{padding:40px 16px;text-align:center;color:var(--mute)}footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 30px}footer a{color:var(--ai)}
+</style></head><body>
+<header><div class="in"><div class="logo"><img src="icon.png" alt="">Go-Trips</div><div id="hd"></div></div></header>
+<main id="m"><p class="msg">Cargando el viaje…</p></main>
+<footer>Itinerario compartido con Go-Trips · <a href="./">Conocé la app</a></footer>
+<script>
+const SUPA_URL='https://affosxbpirgxlmodptrv.supabase.co',SUPA_KEY='sb_publishable_A9LK9YApK0HKlz4d75SJpw_gWwiXyyS';
+const tk=location.hash.slice(1),m=document.getElementById('m'),hd=document.getElementById('hd');
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const pad=n=>String(n).padStart(2,'0'),today=(()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())})();
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fd=s=>{const [y,mo,d]=String(s||'').slice(0,10).split('-');return d?(+d)+' '+MES[+mo-1]+' '+y:''};
+const ft=s=>String(s||'').slice(11,16);
+const maps=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
+let first=true;
+async function load(){if(!tk){m.innerHTML='';m.append(el('p','msg','Falta el código del viaje en el link.'));return}
+ let j=null;try{const r=await fetch(SUPA_URL+'/rest/v1/rpc/get_trip_link',{method:'POST',headers:{apikey:SUPA_KEY,'content-type':'application/json'},body:JSON.stringify({tk})});j=r.ok?await r.json():null}
+ catch(e){if(first){m.innerHTML='';m.append(el('p','msg','No hay conexión. Probá de nuevo en un rato.'))}return}
+ if(!j||!j.data){m.innerHTML='';hd.innerHTML='';m.append(el('p','msg','Este link ya no está activo. Pedile uno nuevo a quien te lo mandó.'));return}
+ draw(j.data,j.updated_at)}
+function draw(t,up){document.title=(t.name||'Viaje')+' · Go-Trips';hd.innerHTML='';m.innerHTML='';
+ hd.append(el('h1',null,t.name||'Viaje'),el('p','sub',fd(t.start)+' – '+fd(t.end)));
+ const days=t.days||[],td=days.find(d=>d.d===today);
+ if(td){const n=el('div','now');n.append('Hoy está en ',el('b',null,td.city||'viaje'));const nx=(td.stops||[])[0];if(nx){n.append(el('br'));n.append('Plan del día: '+(td.stops||[]).map(s=>s.a).slice(0,3).join(' · '))}if(td.hotel){n.append(el('br'));n.append('Duerme en '+td.hotel.n)}hd.append(n)}
+ else if(today<t.start){const dd=Math.round((new Date(t.start)-new Date(today))/864e5);const n=el('div','now');n.append('El viaje empieza en ',el('b',null,dd+(dd===1?' día':' días')));hd.append(n)}
+ if((t.flights||[]).length){m.append(el('h2',null,'VUELOS'));t.flights.forEach(f=>{const c=el('div','fl');c.append(el('b',null,[f.n,f.from+' → '+f.to].filter(Boolean).join(' · ')),el('small',null,'Sale '+fd(f.dep)+' '+ft(f.dep)+' · llega '+fd(f.arr)+' '+ft(f.arr)));m.append(c)})}
+ m.append(el('h2',null,'DÍA POR DÍA'));let todayEl=null;
+ days.forEach((d,i)=>{const c=el('section','day'+(d.d===today?' today':''));const h=el('div','dh');h.append(el('div',null,d.label+(d.city?' · '+d.city:'')),el('span',null,d.d===today?'Hoy':'Día '+(i+1)));c.append(h);
+  if(!(d.stops||[]).length)c.append(el('div','free','Día libre'));
+  (d.stops||[]).forEach(s=>{const r=el('div','st');r.append(el('span','t',s.t||''));const a=el('a',null,s.a);a.href=maps(s.q||s.a);a.target='_blank';a.rel='noopener';r.append(a);c.append(r)});
+  if(d.hotel){const ho=el('div','ho');ho.append('Hotel: ');const a=el('a',null,d.hotel.n+(d.hotel.addr?' · '+d.hotel.addr:''));a.href=maps(d.hotel.n+' '+(d.hotel.addr||''));a.target='_blank';a.rel='noopener';ho.append(a);c.append(ho)}
+  m.append(c);if(d.d===today)todayEl=c});
+ if(up){const p=el('p','msg','Actualizado: '+fd(up)+' '+new Date(up).toTimeString().slice(0,5));p.style.padding='8px 0';m.append(p)}
+ if(first&&todayEl)todayEl.scrollIntoView({block:'start'});first=false}
+load();setInterval(load,5*60*1000);window.addEventListener('hashchange',()=>location.reload());
+</script></body></html>

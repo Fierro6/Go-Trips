@@ -555,28 +555,77 @@ async function sbPass(email,pw,create){let r;
 const SITE='https://fierro6.github.io/Go-Trips/';
 async function sbForgot(email){let r;try{r=await fetch(SUPA_URL+'/auth/v1/recover?redirect_to='+encodeURIComponent(SITE),{method:'POST',headers:sbH(),body:JSON.stringify({email})})}catch(e){throw{message:'No hay conexión. Revisá internet y probá de nuevo.'}}
  if(!r.ok){let m='';try{const j=await r.json();m=j.msg||j.message||''}catch(e){}throw{message:/rate|seconds/i.test(m)?'Ya pediste un mail hace poco. Esperá unos minutos y probá de nuevo.':(m||'No se pudo mandar el mail (error '+r.status+').')}}}
-async function sbLogout(){save('nocloud',null);try{await sbFetch('/auth/v1/logout',{method:'POST'})}catch(e){}SB=null;['sb','synchash','rtime','upph','deltrips','syncAt'].forEach(k=>save(k,null))}
+async function sbLogout(){save('nocloud',null);try{await sbFetch('/auth/v1/logout',{method:'POST'})}catch(e){}const rm=RM();TRIPS=TRIPS.filter(t=>!(rm[t.id]&&rm[t.id].o!==SB.user.id));save('trips',TRIPS);S.tripId=null;SB=null;['sb','synchash','rtime','upph','deltrips','syncAt','rmeta','syncbase','tmembers','linkhash'].forEach(k=>save(k,null))}
 const tripHash=t=>{const {day,...r}=t;const s=JSON.stringify(r);let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h+':'+s.length};
-function markDel(id){if(!cloudOn())return;const d=load('deltrips',[])||[];if(!d.includes(id))d.push(id);save('deltrips',d)}
+const JS=x=>JSON.stringify(x);
+function merge3(b,l,r){if(JS(l)===JS(r))return l;if(JS(l)===JS(b))return r;if(JS(r)===JS(b))return l;
+ const isO=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ if(Array.isArray(l)&&Array.isArray(r)){const bb=Array.isArray(b)?b:[],idd=a=>a.every(x=>isO(x)&&x.id!=null);
+  if(idd(l)&&idd(r)&&idd(bb)){const B=new Map(bb.map(x=>[String(x.id),x])),L=new Map(l.map(x=>[String(x.id),x])),seen=new Set(),out=[];
+   for(const x of r){const k=String(x.id);seen.add(k);if(L.has(k))out.push(merge3(B.get(k),L.get(k),x));else if(!(B.has(k)&&JS(B.get(k))===JS(x)))out.push(x)}
+   for(const x of l){const k=String(x.id);if(seen.has(k))continue;if(!(B.has(k)&&JS(B.get(k))===JS(x)))out.push(x)}return out}
+  if([...l,...r].every(x=>x===null||typeof x!=='object')){const out=[...r];for(const x of l)if(!out.includes(x)&&!bb.includes(x))out.push(x);return out.filter(x=>l.includes(x)||!bb.includes(x))}
+  return l}
+ if(isO(l)&&isO(r)){const bb=isO(b)?b:{},o={};for(const k of new Set([...Object.keys(r),...Object.keys(l)])){const iL=k in l,iR=k in r;
+  if(iL&&iR)o[k]=merge3(bb[k],l[k],r[k]);else if(iL){if(!(k in bb&&JS(bb[k])===JS(l[k])))o[k]=l[k]}else{if(!(k in bb&&JS(bb[k])===JS(r[k])))o[k]=r[k]}}return o}
+ return l}
+const RM=()=>load('rmeta',{})||{};
+const lidOf=(o,id)=>o===SB.user.id?id:id+'@'+o.slice(0,8);
+const remoteOf=t=>RM()[t.id]||{o:SB.user.id,id:t.id};
+const isMine=t=>!cloudOn()||remoteOf(t).o===SB.user.id;
+const pushData=t=>{const {day,...r}=t;return {...r,id:remoteOf(t).id}};
+function markDel(id){if(!cloudOn())return;const d=load('deltrips',[])||[];if(!d.some(x=>(x.lid||x)===id))d.push({lid:id,...(RM()[id]||{o:SB.user.id,id})});save('deltrips',d)}
 async function uploadPhotos(t){const up=load('upph',{})||{};const refs=photoRefs([t]).filter(r=>!up[r.id]);
- for(const r of refs){const b=await getBlob(r.id);if(!b)continue;const res=await sbFetch('/storage/v1/object/photos/'+SB.user.id+'/'+encodeURIComponent(r.id),{method:'POST',headers:{'content-type':b.type||'image/jpeg','x-upsert':'true'},body:b});if(res.ok){up[r.id]=1;save('upph',up)}}}
-window.goCloudBlob=async id=>{if(!cloudOn())return null;try{const r=await sbFetch('/storage/v1/object/authenticated/photos/'+SB.user.id+'/'+encodeURIComponent(id));return r.ok?await r.blob():null}catch(e){return null}};
+ for(const r of refs){const b=await getBlob(r.id);if(!b)continue;const res=await sbFetch('/storage/v1/object/photos/'+SB.user.id+'/'+encodeURIComponent(r.id),{method:'POST',headers:{'content-type':b.type||'image/jpeg','x-upsert':'true'},body:b});
+  if(res.ok){up[r.id]=1;save('upph',up);if(!isMine(t)||(t.ph&&Object.keys(t.ph).length)){t.ph={...(t.ph||{}),[r.id]:SB.user.id}}}}}
+function photoFolder(id){for(const t of TRIPS){if(t.ph&&t.ph[id])return t.ph[id];if(photoRefs([t]).some(r=>r.id===id))return remoteOf(t).o}return SB.user.id}
+window.goCloudBlob=async id=>{if(!cloudOn())return null;try{const r=await sbFetch('/storage/v1/object/authenticated/photos/'+photoFolder(id)+'/'+encodeURIComponent(id));return r.ok?await r.blob():null}catch(e){return null}};
+const sbErr=async(r,pre)=>{let m='';try{const j=await r.json();m=j.message||j.msg||''}catch(e){}return pre+' (error '+r.status+(m?': '+m:'')+')'};
 let SYNC={busy:false,err:''},syT=null;
-async function syncNow(){if(!cloudOn()||SYNC.busy||!navigator.onLine)return;SYNC.busy=true;SYNC.err='';let changed=false;
- try{const hashes=load('synchash',{})||{},rt=load('rtime',{})||{},uid=SB.user.id;
-  const r=await sbFetch('/rest/v1/trips?select=id,data,updated_at,deleted');if(!r.ok){let m='';try{const j=await r.json();m=j.message||j.msg||''}catch(e){}throw{message:r.status===404?'Falta crear las tablas en Supabase (el script SQL).':r.status===403?'Supabase no da permiso para leer la tabla de viajes ('+(m||'error 403')+'). Falta correr el SQL de permisos.':'Error '+r.status+(m?': '+m:'')}}
-  for(const row of await r.json()){const loc=TRIPS.find(x=>x.id===row.id),rT=Date.parse(row.updated_at)||0;if(rT<=(rt[row.id]||0))continue;rt[row.id]=rT;
-   if(row.deleted){if(loc&&hashes[row.id]===tripHash(loc)){TRIPS=TRIPS.filter(x=>x!==loc);if(S.tripId===row.id)S.tripId=null;changed=true}delete hashes[row.id];continue}
-   const d=migrateTrip({...row.data,id:row.id});
-   if(!loc){TRIPS.push(d);hashes[row.id]=tripHash(d);changed=true;continue}
-   const dirty=hashes[row.id]!==tripHash(loc);if(!dirty||rT>(loc.upd||0)){const keep=loc.day;Object.keys(loc).forEach(k=>delete loc[k]);Object.assign(loc,d);if(keep)loc.day=keep;hashes[row.id]=tripHash(loc);changed=true}}
-  for(const t of TRIPS){if(hashes[t.id]===tripHash(t))continue;t.upd=Date.now();await uploadPhotos(t);const now=new Date().toISOString();
-   const p=await sbFetch('/rest/v1/trips?on_conflict=user_id,id',{method:'POST',headers:{'content-type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:uid,id:t.id,data:t,updated_at:now,deleted:false})});
-   if(!p.ok){let m='';try{const j=await p.json();m=j.message||j.msg||''}catch(e){}throw{message:'No se pudo subir «'+t.name+'» (error '+p.status+(m?': '+m:'')+').'}}hashes[t.id]=tripHash(t);rt[t.id]=Date.parse(now)}
-  const dels=load('deltrips',[])||[];for(const id of dels){if(TRIPS.some(x=>x.id===id))continue;const now=new Date().toISOString();await sbFetch('/rest/v1/trips?on_conflict=user_id,id',{method:'POST',headers:{'content-type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:uid,id,data:{},updated_at:now,deleted:true})});rt[id]=Date.parse(now);delete hashes[id]}
-  save('deltrips',[]);save('synchash',hashes);save('rtime',rt);save('syncAt',new Date().toISOString());save('trips',TRIPS);
+function famData(t){return {name:t.name,start:t.start,end:t.end,
+ days:daysOf(t).map(d=>{const x=pd(d),h=hotelFor(t,d),c0=cityOf(t,d)[0],cty=c0==='Sin ciudad'?'':c0;return {d,label:DIA[x.getDay()]+' '+x.getDate()+' '+MES[x.getMonth()],city:cty,
+  stops:byDay(t,d).map(i=>({t:(i.t||'').split(' - ')[0]||'',a:i.a,q:i.q||(i.a+' '+cty)})),hotel:h?{n:h.n,addr:h.addr||''}:null}}),
+ flights:(t.flights||[]).slice().sort((a,b)=>a.dep<b.dep?-1:1).map(f=>({n:fName(f),from:f.from.code||f.from.city||'',to:f.to.code||f.to.city||'',dep:f.dep,arr:f.arr}))}}
+async function syncNow(again){if(!cloudOn()||(SYNC.busy&&!again)||!navigator.onLine)return;SYNC.busy=true;SYNC.err='';let changed=false,retry=false;
+ try{const hashes=load('synchash',{})||{},rt=load('rtime',{})||{},base=load('syncbase',{})||{},prev=RM(),rm={},uid=SB.user.id;
+  const r=await sbFetch('/rest/v1/trips?select=user_id,id,data,updated_at,deleted');
+  if(!r.ok){let m='';try{const j=await r.json();m=j.message||j.msg||''}catch(e){}throw{message:r.status===404?'Falta crear las tablas en Supabase (el script SQL).':r.status===403?'Supabase no da permiso para leer la tabla de viajes ('+(m||'error 403')+'). Falta correr el SQL de permisos.':'Error '+r.status+(m?': '+m:'')}}
+  const rows=await r.json();
+  for(const row of rows){const lid=lidOf(row.user_id,row.id);rm[lid]={o:row.user_id,id:row.id,u:row.updated_at,del:!!row.deleted}}
+  save('rmeta',{...rm});
+  for(const row of rows){const lid=lidOf(row.user_id,row.id),loc=TRIPS.find(x=>x.id===lid),rT=Date.parse(row.updated_at)||0;if(rT<=(rt[lid]||0))continue;rt[lid]=rT;
+   if(row.deleted){if(loc&&(hashes[lid]===tripHash(loc)||row.user_id!==uid)){TRIPS=TRIPS.filter(x=>x!==loc);if(S.tripId===lid)S.tripId=null;changed=true}delete hashes[lid];delete base[lid];continue}
+   const d=migrateTrip({...row.data,id:lid});
+   if(!loc){TRIPS.push(d);hashes[lid]=tripHash(d);base[lid]=pushData(d);changed=true;continue}
+   const keep=loc.day,dirty=hashes[lid]!==tripHash(loc);
+   const nd=dirty?migrateTrip({...merge3(base[lid],pushData(loc),pushData(d)),id:lid}):d;
+   Object.keys(loc).forEach(k=>delete loc[k]);Object.assign(loc,nd);if(keep)loc.day=keep;base[lid]=pushData(d);if(!dirty)hashes[lid]=tripHash(loc);changed=true}
+  for(const lid of Object.keys(prev)){if(prev[lid].o!==uid&&!rm[lid]){const loc=TRIPS.find(x=>x.id===lid);if(loc){TRIPS=TRIPS.filter(x=>x!==loc);if(S.tripId===lid)S.tripId=null;changed=true}delete hashes[lid];delete base[lid];delete rt[lid]}}
+  for(const t of TRIPS){if(hashes[t.id]===tripHash(t))continue;await uploadPhotos(t);const meta=rm[t.id];let p,ok=false,row=null;
+   if(meta){p=await sbFetch('/rest/v1/trips?user_id=eq.'+meta.o+'&id=eq.'+encodeURIComponent(meta.id)+'&updated_at=eq.'+encodeURIComponent(meta.u),{method:'PATCH',headers:{'content-type':'application/json',Prefer:'return=representation'},body:JSON.stringify({data:pushData(t),deleted:false,updated_at:new Date().toISOString()})});
+    if(!p.ok)throw{message:await sbErr(p,'No se pudo subir «'+t.name+'»')};const a=await p.json();if(!a.length){retry=true;continue}row=a[0];ok=true}
+   else{p=await sbFetch('/rest/v1/trips',{method:'POST',headers:{'content-type':'application/json',Prefer:'return=representation'},body:JSON.stringify({user_id:uid,id:t.id,data:pushData(t),deleted:false,updated_at:new Date().toISOString()})});
+    if(p.status===409){retry=true;continue}if(!p.ok)throw{message:await sbErr(p,'No se pudo subir «'+t.name+'»')};row=(await p.json())[0];ok=true}
+   if(ok&&row){rm[t.id]={o:row.user_id,id:row.id,u:row.updated_at};hashes[t.id]=tripHash(t);base[t.id]=pushData(t);rt[t.id]=Date.parse(row.updated_at)||Date.now()}}
+  const dels=load('deltrips',[])||[],left=[];
+  for(const x of dels){const lid=x.lid||x,o=x.o||uid,id=x.id||x;if(TRIPS.some(y=>y.id===lid))continue;
+   const q=o===uid?await sbFetch('/rest/v1/trips?user_id=eq.'+o+'&id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({deleted:true,data:{},updated_at:new Date().toISOString()})})
+    :await sbFetch('/rest/v1/trip_members?trip_owner=eq.'+o+'&trip_id=eq.'+encodeURIComponent(id)+'&member_id=eq.'+uid,{method:'DELETE'});
+   if(!q.ok)left.push(x);delete rm[lid];delete hashes[lid];delete base[lid];delete rt[lid]}
+  save('rmeta',rm);save('deltrips',left);save('synchash',hashes);save('rtime',rt);save('syncbase',base);save('syncAt',new Date().toISOString());save('trips',TRIPS);
+  await syncExtras();
  }catch(e){SYNC.err=e&&e.message||'No se pudo sincronizar.'}
- SYNC.busy=false;if(changed)render();const s=document.getElementById('sy-s');if(s)s.innerHTML=syncStatus()}
+ SYNC.busy=false;if(changed)render();const s=document.getElementById('sy-s');if(s)s.innerHTML=syncStatus();
+ if(retry&&!SYNC.err&&(again||0)<3){SYNC.busy=true;return syncNow((again||0)+1)}}
+async function syncExtras(){const uid=SB.user.id,rm=RM();
+ try{const r=await sbFetch('/rest/v1/trip_members?select=trip_owner,trip_id,member_id,member_email,owner_email');if(r.ok){const mm={};for(const x of await r.json()){const lid=lidOf(x.trip_owner,x.trip_id);(mm[lid]=mm[lid]||{owner:{id:x.trip_owner,email:x.owner_email||''},members:[]}).members.push({id:x.member_id,email:x.member_email||''})}
+  for(const lid in mm)if(mm[lid].owner.id===uid)mm[lid].owner.email=SB.user.email;save('tmembers',mm)}}catch(e){}
+ const lh=load('linkhash',{})||{};
+ for(const t of TRIPS){if(!t.famLink)continue;const h=tripHash(famData(t));if(lh[t.famLink]===h)continue;
+  try{const q=await sbFetch('/rest/v1/trip_links?token=eq.'+encodeURIComponent(t.famLink),{method:'PATCH',headers:{'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({data:famData(t)})});if(q.ok){lh[t.famLink]=h;save('linkhash',lh)}}catch(e){}}}
+const peopleOf=t=>{const m=(load('tmembers',{})||{})[t.id];if(!m||!m.members.length)return [];return [m.owner,...m.members]};
+const pName=p=>p?((p.email||'').split('@')[0]||'Compañero'):'';
+window.__go={get T(){return TRIPS},get S(){return S},get syncNow(){return syncNow},get save(){return save},get migrateTrip(){return migrateTrip},get render(){return render},get closeM(){return closeM},get SYNC(){return SYNC}};
 function scheduleSync(ms){if(!cloudOn())return;clearTimeout(syT);syT=setTimeout(syncNow,ms||5000)}
 setInterval(()=>scheduleSync(100),90000);window.addEventListener('online',()=>scheduleSync(500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleSync(500)});
 function syncStatus(){const a=load('syncAt',null);return SYNC.busy?'Sincronizando…':SYNC.err?'<span style="color:var(--shu)">'+esc(SYNC.err)+'</span>':a?'Sincronizado: '+fmtD(iso(new Date(a)))+' '+new Date(a).toTimeString().slice(0,5):'Todavía no se sincronizó.'}
@@ -611,8 +660,8 @@ function render(){
 }
 function vTrips(){
  const list=[...TRIPS].sort((a,b)=>a.start<b.start?-1:1).map(t=>{const h=hotelsSorted(t)[0];const c=h&&h.city?(kanjiOf(h.city)||h.city):C(t.country).name;
-  return `<button class="trip" data-open="${esc(t.id)}"><span class="stampbox">${stampSVG(h&&h.country||t.country,c,stampDate(t.start))}</span><span><h3>${esc(t.name)}${t.example?'<span class="tag">Ejemplo</span>':''}</h3><span class="muted">${esc(tripCountries(t).map(k=>C(k).name).join(' · '))}</span><br><span class="muted">${fmtY(t.start)} – ${fmtY(t.end)} · ${daysOf(t).length} días</span><br><span class="muted">${pill(t)} · ${t.items.length} ${t.items.length===1?'parada':'paradas'} · ${t.hotels.length} ${t.hotels.length===1?'hotel':'hoteles'}</span></span></button>`}).join('');
- return `<div class="pad"><div class="btns" style="margin-top:16px"><button class="btn main" data-newtrip="1" style="min-height:48px">+ Crear viaje nuevo</button><button class="btn dark" data-import="1" style="min-height:48px">Importar itinerario</button></div>
+  return `<button class="trip" data-open="${esc(t.id)}"><span class="stampbox">${stampSVG(h&&h.country||t.country,c,stampDate(t.start))}</span><span><h3>${esc(t.name)}${t.example?'<span class="tag">Ejemplo</span>':''}${shareTag(t)}</h3><span class="muted">${esc(tripCountries(t).map(k=>C(k).name).join(' · '))}</span><br><span class="muted">${fmtY(t.start)} – ${fmtY(t.end)} · ${daysOf(t).length} días</span><br><span class="muted">${pill(t)} · ${t.items.length} ${t.items.length===1?'parada':'paradas'} · ${t.hotels.length} ${t.hotels.length===1?'hotel':'hoteles'}</span></span></button>`}).join('');
+ return `<div class="pad"><div class="btns" style="margin-top:16px"><button class="btn main" data-newtrip="1" style="min-height:48px">+ Crear viaje nuevo</button><button class="btn dark" data-import="1" style="min-height:48px">Importar itinerario</button>${cloudOn()?'<button class="btn" data-joinmodal="1" style="min-height:48px">Unirme a un viaje</button>':''}</div>
  ${TRIPS.length?'<p class="muted" style="margin:12px 0 0">Mantené apretado un viaje para borrarlo.</p>':''}<div class="trips">${list||'<div class="empty"><b>Todavía no tenés viajes</b><span class="muted">Creá el primero con las fechas que quieras.</span></div>'}</div></div>`;
 }
 function vHoy(t,D){
@@ -664,11 +713,20 @@ function vHoteles(t){
  <div class="btns"><button class="btn main" data-taxi="${esc(h.id)}">Mostrar al taxista</button>${mapBtns(h.country,h.n+' '+(h.addr||h.city||''))}<button class="btn" data-hotel="${esc(h.id)}">Ver detalle</button><button class="btn" data-edithotel="${esc(h.id)}">Editar</button></div></div>`).join('')||'<div class="empty"><b>Sin hoteles todavía</b><span class="muted">Cargá cada alojamiento con su check-in y check-out.</span></div>'}
  ${t.hotels.length?`<p class="note">Total ${t.hotels.length} hoteles: $${money(tot)}.${t.example?' Las direcciones en japonés de los hoteles del Excel las pasé yo; confirmalas con cada voucher.':''}</p>`:''}</div>`;
 }
+function splitCard(t,P){if(P.length<2)return '';const paid={};P.forEach(p=>paid[p.id]=0);let tot=0;
+ t.gastos.filter(x=>!x.ex).forEach(x=>{const u=toUSD(x.y,x.cur);if(!u)return;const by=paid[x.by]!==undefined?x.by:P[0].id;paid[by]+=u;tot+=u});
+ const sh=tot/P.length,bal=P.map(p=>({p,v:paid[p.id]-sh})),deb=bal.filter(b=>b.v<-0.5).map(b=>({...b,v:-b.v})),cre=bal.filter(b=>b.v>0.5),out=[];
+ let i=0,j=0;while(i<deb.length&&j<cre.length){const m=Math.min(deb[i].v,cre[j].v);out.push([deb[i].p,cre[j].p,m]);deb[i].v-=m;cre[j].v-=m;if(deb[i].v<0.5)i++;if(cre[j].v<0.5)j++}
+ const me=SB.user.id,nm=p=>p.id===me?'Vos':esc(pName(p));
+ return `<div class="card"><h2>Cuentas entre ustedes</h2><p class="muted" style="margin:0 0 8px">Gastos compartidos en partes iguales entre ${P.length} personas: $${money(sh)} cada una.</p>
+ ${P.map(p=>`<div class="row"><span>${nm(p)} ${p.id===me?'pagaste':'pagó'}</span><b class="nowrap">$${money(paid[p.id])}</b></div>`).join('')}
+ <div style="margin-top:10px;display:grid;gap:6px">${out.length?out.map(([a,b,m])=>`<div class="row"><span><b>${nm(a)}</b> ${a.id===me?'le debés':'le debe'} a <b>${b.id===me?'vos':esc(pName(b))}</b></span><b class="nowrap" style="color:var(--shu)">$${money(m)}</b></div>`).join(''):'<p class="muted" style="margin:0">Están a mano.</p>'}</div>
+ <p class="muted" style="margin:8px 0 0;font-size:13px">En dólares, con las cotizaciones cargadas. Los gastos sin quién pagó cuentan para quien creó el viaje.</p></div>`}
 function vGastos(t,D){
  const c=C(dayCountry(t,t.day)),r=rateOf(c.cur),hot=t.hotels.reduce((s,h)=>s+(h.usd||0),0),res=t.todo.reduce((s,x)=>s+firstNum(x.c),0),dia=t.budget*D.length,tot=hot+res+dia||1;
  const seg=[['Hoteles',hot,'var(--ai2)'],['Reservas pendientes (mínimo)',res,'var(--shu)'],[`Gasto diario ($${t.budget} × ${D.length})`,dia,'var(--ok)']];
  const g=t.gastos.filter(x=>x.d===t.day),dyU=g.reduce((s,x)=>s+(toUSD(x.y,x.cur)||0),0),dyL=g.filter(x=>x.cur===c.cur).reduce((s,x)=>s+x.y,0);
- const curs=[...new Set(t.gastos.map(x=>x.cur))],allU=t.gastos.reduce((s,x)=>s+(toUSD(x.y,x.cur)||0),0),missing=curs.filter(k=>!rateOf(k));
+ const P=peopleOf(t),curs=[...new Set(t.gastos.map(x=>x.cur))],allU=t.gastos.reduce((s,x)=>s+(toUSD(x.y,x.cur)||0),0),missing=curs.filter(k=>!rateOf(k));
  return `<div class="pad">
  <div class="card"><h2>Conversor · ${esc(c.name)}</h2><div class="conv"><div class="field"><label for="usd">Dólares (US$)</label><input id="usd" class="big" inputmode="decimal" value="10"></div><div class="field"><label for="loc">${esc(c.cur)} (${esc(c.sym)})</label><input id="loc" class="big" inputmode="decimal" value="${r?Math.round(10*r*100)/100:''}"></div></div>
  <div class="field" style="margin-top:10px"><label for="rate">Cotización: ${esc(c.cur)} por 1 US$</label><input id="rate" data-cur="${esc(c.cur)}" inputmode="decimal" value="${r||''}" placeholder="Cargá la cotización del día"></div>
@@ -681,14 +739,14 @@ function vGastos(t,D){
  <div class="meter ${dyU>t.budget?'over':''}"><div style="width:${Math.min(100,dyU/(t.budget||1)*100)}%"></div></div>
  <div class="row"><span class="muted">Gastado</span><b class="nowrap">${dyL?esc(c.sym)+money(dyL)+' · ':''}$${money(dyU)}</b></div>
  <form id="fg" style="margin-top:12px;display:grid;gap:10px"><div class="conv"><div class="field"><label for="gy">Monto (${esc(c.sym)})</label><input id="gy" inputmode="decimal" placeholder="1200" required></div><div class="field"><label for="gc">Categoría</label><select id="gc">${CATS.map(x=>`<option>${x}</option>`).join('')}</select></div></div>
- <div class="field"><label for="gn">Nota</label><input id="gn" placeholder="Almuerzo"></div><input type="hidden" id="gcur" value="${esc(c.cur)}"><button class="btn main" style="justify-content:center">Agregar gasto</button></form>
- ${g.map(x=>`<div class="exp"><span>${esc(x.n||x.c)} <span class="muted">· ${esc(x.c)}${x.ex?' · ejemplo':''}</span></span><b class="nowrap">${esc(C(Object.keys(COUNTRIES).find(k=>COUNTRIES[k][1]===x.cur)||'JP').sym)}${money(x.y)}</b><button class="x" data-del="${x.id}" aria-label="Borrar">×</button></div>`).join('')||'<p class="muted">Todavía no hay gastos este día.</p>'}
+ <div class="field"><label for="gn">Nota</label><input id="gn" placeholder="Almuerzo"></div>${P.length>1?`<div class="field"><label for="gby">Pagó</label><select id="gby">${P.map(p=>`<option value="${esc(p.id)}" ${p.id===SB.user.id?'selected':''}>${esc(pName(p))}${p.id===SB.user.id?' (vos)':''}</option>`).join('')}</select></div>`:''}<input type="hidden" id="gcur" value="${esc(c.cur)}"><button class="btn main" style="justify-content:center">Agregar gasto</button></form>
+ ${g.map(x=>`<div class="exp"><span>${esc(x.n||x.c)} <span class="muted">· ${esc(x.c)}${x.ex?' · ejemplo':''}${P.length>1?' · pagó '+esc(pName(P.find(p=>p.id===(x.by||P[0].id)))||'?'):''}</span></span><b class="nowrap">${esc(C(Object.keys(COUNTRIES).find(k=>COUNTRIES[k][1]===x.cur)||'JP').sym)}${money(x.y)}</b><button class="x" data-del="${x.id}" aria-label="Borrar">×</button></div>`).join('')||'<p class="muted">Todavía no hay gastos este día.</p>'}
  <p class="muted">Para otro día, elegilo en la pestaña Hoy. La moneda cambia según el país de ese día.</p></div>
  <div class="card"><div class="row"><b>Total del viaje</b><b class="nowrap">$${money(allU)}</b></div>
  ${curs.map(k=>{const s=t.gastos.filter(x=>x.cur===k).reduce((a,x)=>a+x.y,0);return `<div class="row muted"><span>En ${esc(k)}</span><span class="nowrap">${money(s)}</span></div>`}).join('')}
  ${CATS.map(x=>{const s=t.gastos.filter(y=>y.c===x).reduce((a,y)=>a+(toUSD(y.y,y.cur)||0),0);return s?`<div class="row muted"><span>${x}</span><span class="nowrap">$${money(s)}</span></div>`:''}).join('')}
  ${missing.length?`<p class="muted">Falta la cotización de ${esc(missing.join(', '))} para sumar esos gastos.</p>`:''}
- ${t.gastos.some(x=>x.ex)?'<div class="btns"><button class="btn" data-clearex="1">Borrar gastos de ejemplo</button></div>':''}</div></div>`;
+ ${t.gastos.some(x=>x.ex)?'<div class="btns"><button class="btn" data-clearex="1">Borrar gastos de ejemplo</button></div>':''}</div>${splitCard(t,P)}</div>`;
 }
 function guideHTML(t){
  return tripCountries(t).map(k=>{const c=C(k),p=packOf(k);if(!p.emergency&&!p.apps.length&&!p.tips.length)return '';
@@ -981,8 +1039,44 @@ async function savePdf(t,b,fromShare){let d=null;try{d=window.claude&&window.cla
  const name=pdfName(t);try{const r=await d.save({filename:name,data:b,share:false});
   shSay((fromShare?'Este equipo no tiene menú para compartir, así que guardé el PDF: adjuntalo desde WhatsApp, Telegram o el mail. ':'')+(r&&r.where?'Guardado en '+r.where+' («'+name+'»). Abrilo para verlo o imprimirlo.':r&&r.status==='shared'?'Elegí dónde guardarlo.':'Listo: se guardó «'+name+'». Abrilo para verlo o imprimirlo.'))}
  catch(e){if(e&&e.code==='cancelled')return shSay('Cancelado.');shSay('No se pudo guardar el PDF. '+(e&&e.message?'(Detalle: '+e.message+')':''))}}
-function shareModal(t){modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin:0">Compartir itinerario</h2><p class="muted" style="margin:0">Un PDF con los días, las paradas, los hoteles con dirección y los vuelos. No incluye códigos de reserva ni gastos.</p>
- <div class="sheet"><button data-sharepdf="1">${svgI('share')}Enviar PDF</button><button data-savepdf="1">${svgI('down')}Guardar PDF</button></div><div class="status" id="sh-s" hidden></div></div>`)}
+function shareTag(t){if(!cloudOn())return '';const p=peopleOf(t);if(!isMine(t)){const m=(load('tmembers',{})||{})[t.id];return '<span class="tag">De '+esc(pName(m&&m.owner)||'un compañero')+'</span>'}return p.length?'<span class="tag">Compartido</span>':''}
+const rndCode=(n,al)=>{const a=new Uint32Array(n);crypto.getRandomValues(a);return [...a].map(x=>al[x%al.length]).join('')};
+function shareModal(t){const mine=isMine(t),P=peopleOf(t),uid=cloudOn()?SB.user.id:'',link=t.famLink?SITE+'viaje.html#'+t.famLink:'';
+ const together=!window.GO_NATIVE?'':!cloudOn()?`<div class="card"><b>Viajar juntos</b><p class="muted" style="margin:4px 0 0">Entrá con tu cuenta (engranaje → Cuenta y sincronización) para compartir este viaje con tus compañeros y armar un link para la familia.</p></div>`
+ :`<div class="card"><b>Viajar juntos</b><p class="muted" style="margin:4px 0 8px">${mine?'Invitá a tus compañeros: van a ver y editar este mismo viaje desde su app, y los gastos se dividen entre todos.':'Este viaje es de '+esc(pName(P[0])||'otra persona')+'. Lo ven y editan todos los que están acá.'}</p>
+ ${P.length?`<div style="display:grid;gap:6px;margin-bottom:8px">${P.map((p,k)=>`<div class="row"><span>${esc(pName(p))}${p.id===uid?' (vos)':''} <span class="muted">${k===0?'· creó el viaje':''}</span></span>${mine&&k>0?`<button class="btn" data-kick="${esc(p.id)}">Quitar</button>`:''}</div>`).join('')}</div>`:''}
+ <div class="btns">${mine?'<button class="btn main" data-invite="1">Invitar a un compañero</button>':'<button class="btn" data-leave="1" data-confirm="1">Salir de este viaje</button>'}</div><div class="status" id="iv-s" hidden></div></div>
+ <div class="card"><b>Link para la familia</b><p class="muted" style="margin:4px 0 8px">Una página que se abre en cualquier navegador, sin instalar nada, con el itinerario día por día y dónde duermen. Se actualiza sola. No muestra fotos, gastos, billetera ni códigos de reserva.</p>
+ ${link?`<p style="margin:0 0 8px;word-break:break-all"><a href="${esc(link)}" target="_blank" rel="noopener">${esc(link)}</a></p><div class="btns"><button class="btn main" data-famsend="1">Enviar link</button><button class="btn" data-famoff="1" data-confirm="1">Desactivar link</button></div>`
+  :mine?'<div class="btns"><button class="btn" data-famon="1">Crear link</button></div>':'<p class="muted" style="margin:0">Lo puede crear quien armó el viaje.</p>'}<div class="status" id="fl-s" hidden></div></div>`;
+ modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin:0">Compartir itinerario</h2><p class="muted" style="margin:0">Un PDF con los días, las paradas, los hoteles con dirección y los vuelos. No incluye códigos de reserva ni gastos.</p>
+ <div class="sheet"><button data-sharepdf="1">${svgI('share')}Enviar PDF</button><button data-savepdf="1">${svgI('down')}Guardar PDF</button></div><div class="status" id="sh-s" hidden></div>${together}</div>`)}
+const say2=(id,m)=>{const e=document.getElementById(id);if(e){e.hidden=false;e.textContent=m}};
+async function ensureUp(t){if(!RM()[t.id]){await syncNow();if(!RM()[t.id])throw{message:SYNC.err||'Primero tiene que sincronizarse el viaje. Probá de nuevo en un momento.'}}return RM()[t.id]}
+const needSql=st=>st===404||st===400?' Falta correr en Supabase el SQL nuevo para compartir viajes.':'';
+async function doInvite(t){say2('iv-s','Creando la invitación…');try{const m=await ensureUp(t);const code=rndCode(8,'ABCDEFGHJKLMNPQRSTUVWXYZ23456789');
+ const r=await sbFetch('/rest/v1/trip_invites',{method:'POST',headers:{'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({code,trip_id:m.id})});
+ if(!r.ok)return say2('iv-s',(await sbErr(r,'No se pudo crear la invitación'))+needSql(r.status));
+ const nice=code.slice(0,4)+'-'+code.slice(4),msg='¡Sumate a mi viaje «'+t.name+'» en Go-Trips! Abrí la app, entrá con tu cuenta, tocá «Unirme a un viaje» y poné este código: '+nice+'\n\n¿No tenés la app? Bajala acá: '+SITE;
+ say2('iv-s','Código: '+nice+' (vale 14 días). Mandáselo a tu compañero.');
+ if(window.goShareText){try{await window.goShareText('Invitación a Go-Trips',msg)}catch(e){}}else{try{await navigator.clipboard.writeText(msg);say2('iv-s','Código: '+nice+' (vale 14 días). Copié la invitación: pegala en WhatsApp o en un mail.')}catch(e){}}}
+ catch(e){say2('iv-s',e.message||'No se pudo crear la invitación.')}}
+function joinModal(){modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin:0">Unirme a un viaje</h2><p class="muted" style="margin:0">Poné el código que te mandó tu compañero de viaje.</p>
+ <form id="fjoin" style="display:grid;gap:10px">${fld('jn-c','Código','','required autocomplete="off" autocapitalize="characters" placeholder="ABCD-1234" style="text-transform:uppercase;letter-spacing:.1em;font-weight:800"')}<button class="btn main" style="justify-content:center">Unirme</button></form><div class="status" id="jn-s" hidden></div></div>`)}
+async function doJoin(code){say2('jn-s','Uniéndote…');try{const r=await sbFetch('/rest/v1/rpc/join_trip',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({c:code})});
+ if(!r.ok){let m='';try{const j=await r.json();m=j.message||''}catch(e){}return say2('jn-s',/codigo/i.test(m)?'Ese código no existe o ya venció. Pedile uno nuevo a tu compañero.':/propio/i.test(m)?'Ese viaje es tuyo: ya lo tenés.':('No se pudo unir (error '+r.status+(m?': '+m:'')+').')+needSql(r.status))}
+ const a=await r.json(),x=Array.isArray(a)?a[0]:a;say2('jn-s','¡Listo! Trayendo el viaje…');await syncNow();const lid=x&&lidOf(x.trip_owner,x.trip_id);
+ if(lid&&TRIPS.some(t=>t.id===lid)){closeM();S.welcome=false;S.tripId=lid;save('trip',lid);render();scrollTo(0,0)}else say2('jn-s',SYNC.err||'Te uniste, pero el viaje todavía no llegó. Tocá «Sincronizar ahora» en un momento.')}
+ catch(e){say2('jn-s',e.message||'No se pudo unir.')}}
+async function doKick(t,id){const m=RM()[t.id];if(!m)return;const r=await sbFetch('/rest/v1/trip_members?trip_owner=eq.'+m.o+'&trip_id=eq.'+encodeURIComponent(m.id)+'&member_id=eq.'+id,{method:'DELETE'});
+ if(!r.ok)return say2('iv-s',await sbErr(r,'No se pudo quitar'));await syncExtras();shareModal(t)}
+async function famOn(t){say2('fl-s','Creando el link…');try{const m=await ensureUp(t),token=rndCode(22,'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789');
+ const r=await sbFetch('/rest/v1/trip_links',{method:'POST',headers:{'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({token,trip_id:m.id,data:famData(t)})});
+ if(!r.ok)return say2('fl-s',(await sbErr(r,'No se pudo crear el link'))+needSql(r.status));
+ t.famLink=token;const lh=load('linkhash',{})||{};lh[token]=tripHash(famData(t));save('linkhash',lh);save('trips',TRIPS);scheduleSync(300);shareModal(t)}catch(e){say2('fl-s',e.message||'No se pudo crear el link.')}}
+async function famOff(t){const tk=t.famLink;if(!tk)return;try{await sbFetch('/rest/v1/trip_links?token=eq.'+encodeURIComponent(tk),{method:'DELETE'})}catch(e){}delete t.famLink;save('trips',TRIPS);scheduleSync(300);shareModal(t)}
+async function famSend(t){const link=SITE+'viaje.html#'+t.famLink,msg='Seguí mi viaje «'+t.name+'» día por día: '+link;
+ if(window.goShareText){try{await window.goShareText('Mi viaje',msg)}catch(e){say2('fl-s','No se abrió el menú de compartir.')}}else{try{await navigator.clipboard.writeText(msg);say2('fl-s','Copié el link: pegalo en WhatsApp o en un mail.')}catch(e){say2('fl-s','Copiá el link de arriba.')}}}
 // ---- planificador con IA
 function chatHTML(t){const C0=t.chat||[];return C0.map(m=>`<div class="bub ${m.r==='u'?'me':'ai'}">${esc(m.x)}</div>`).join('')||'<div class="bub ai">¡Hola! Soy tu planificador. Pedime cambios al viaje y te propongo cómo quedaría; vos decidís si se aplican.</div>'}
 function actLine(t,a){const it=a.id&&t.items.find(i=>i.id===a.id);if(a.type==='add')return '+ '+fmtD(a.d)+' '+(a.t||'')+' · '+a.a;if(a.type==='update'&&it)return '✎ '+it.a+(a.t?' → '+a.t:'')+(a.a&&a.a!==it.a?' → «'+a.a+'»':'')+(a.d&&a.d!==it.d?' → '+fmtD(a.d):'');if(a.type==='delete'&&it)return '✕ Quitar: '+it.a+' ('+fmtD(it.d)+')';if(a.type==='dates')return '📅 Fechas del viaje: '+fmtD(a.start)+' – '+fmtD(a.end);return ''}
@@ -1618,6 +1712,7 @@ document.addEventListener('click',e=>{
  if(ds.sbforgot){const w=ds.sbforgot==='w',e=document.getElementById(w?'sbw-e':'sb-e'),st=document.getElementById(w?'sbw-s':'sb-s'),em=(e&&e.value||'').trim().toLowerCase();st.hidden=false;
   if(!/^\S+@\S+\.\S+$/.test(em)){st.textContent='Escribí tu mail arriba y volvé a tocar «Me olvidé la contraseña».';if(e)e.focus();return}
   st.textContent='Enviando…';sbForgot(em).then(()=>{st.textContent='Te mandamos un mail a '+em+'. Tocá el link, poné una contraseña nueva y después volvé acá y entrá con ella.'},x=>{st.textContent=x.message});return}
+ if(ds.joinmodal){joinModal();return}
  if(ds.nocloud){save('nocloud',true);render();return}
  if(ds.sbback){SBMAIL='';settingsModal();return}
  if(ds.backup){doBackup(el);return}
@@ -1678,6 +1773,12 @@ document.addEventListener('click',e=>{
  else if(ds.prepdel){e.preventDefault();t.prep=(t.prep||[]).filter(x=>x.id!==ds.prepdel);save('trips',TRIPS);prepModal(t)}
  else if(ds.share){shareModal(t)}
  else if(ds.sharepdf){sharePdf(t)}
+ else if(ds.invite){doInvite(t)}
+ else if(ds.kick){doKick(t,ds.kick)}
+ else if(ds.leave){markDel(t.id);TRIPS=TRIPS.filter(x=>x!==t);S.tripId=null;closeM();render();syncNow()}
+ else if(ds.famon){famOn(t)}
+ else if(ds.famoff){famOff(t)}
+ else if(ds.famsend){famSend(t)}
  else if(ds.savepdf){savePdf(t)}
  else if(ds.thumb){viewPhoto(t,ds.thumb)}
  else if(ds.phchange){closeM();quickPhoto(ds.phchange)}
@@ -1748,6 +1849,7 @@ document.addEventListener('submit',e=>{
  if(f==='fm'){const it=t&&t.items.find(x=>x.id===MEMO.id);if(it){it.memo={stars:MEMO.stars,note:val('fm-n'),photos:MEMO.photos};closeM();render()}return}
  if(f==='fn'){if(t)runNear(t);return}
  if(f==='fr'){if(t)runRoute(t);render();return}
+ if(f==='fjoin'){const c=val('jn-c').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<6)return say2('jn-s','Revisá el código: son 8 letras y números.');doJoin(c);return}
  if(f==='fsbw'){const em=val('sbw-e').toLowerCase(),pw=document.getElementById('sbw-p').value,cr=WAUTH==='new',s=document.getElementById('sbw-s'),bt=document.querySelector('#fsbw .wgo');WMAIL=em;s.hidden=false;s.textContent=cr?'Creando la cuenta…':'Entrando…';bt.disabled=true;
   sbPass(em,pw,cr).then(k=>{bt.disabled=false;if(k==='confirm'){WAUTH='in';renderWelcome();const m=document.getElementById('sbw-s');m.hidden=false;m.textContent='Cuenta creada. Te llegó un mail para confirmarla: tocá el link (si la página que abre da error, no importa) y después volvé y entrá con tu contraseña.';return}
    WMAIL='';render();syncNow()},x=>{bt.disabled=false;s.textContent=(x&&x.message)||'No hay conexión. Revisá internet y probá de nuevo.'});return}
@@ -1772,7 +1874,7 @@ document.addEventListener('submit',e=>{
   const h={...old,id:id||'h'+Date.now(),n:val('fh-n'),city:val('fh-city'),addr:val('fh-addr'),country:val('fh-k'),ja:val('fh-ja'),jaAddr:val('fh-jaAddr'),ci,co,usd:parseFloat(val('fh-usd').replace(',','.'))||0,room:val('fh-room'),checkin:val('fh-cin'),checkout:val('fh-cout'),conf:val('fh-conf'),note:val('fh-note'),chk:false};
   t.hotels=id?t.hotels.map(x=>x.id===id?h:x):[...t.hotels,h];closeM();render()}
  else if(f==='ft'){t.todo=[...t.todo,{id:'r'+Date.now(),n:val('ft-n'),c:val('ft-c'),w:'',ok:false}];render()}
- else if(f==='fg'){const y=Math.round(parseFloat(val('gy').replace(',','.'))*100)/100;if(!(y>0))return;t.gastos=[...t.gastos,{id:Date.now(),d:t.day,y,cur:val('gcur'),c:val('gc'),n:val('gn')}];render()}
+ else if(f==='fg'){const y=Math.round(parseFloat(val('gy').replace(',','.'))*100)/100;if(!(y>0))return;const gb=document.getElementById('gby');t.gastos=[...t.gastos,{id:Date.now(),d:t.day,y,cur:val('gcur'),c:val('gc'),n:val('gn'),...(gb?{by:gb.value}:(peopleOf(t).length>1?{by:SB.user.id}:{}))}];render()}
 });
 document.addEventListener('keydown',e=>{const m=document.getElementById('modal');if(e.key==='Escape')closeM();const t=T();if(t&&S.tab==='hoy'&&m.hidden&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){const D=daysOf(t),i=D.indexOf(t.day)+(e.key==='ArrowRight'?1:-1);if(D[i]){t.day=D[i];render()}}});
 function armBack(){if(!window.GO_NATIVE)return;const open=!S.welcome||!document.getElementById('modal').hidden;if(open&&!(history.state&&history.state.guard)){try{history.pushState({guard:1},'')}catch(e){}}}
