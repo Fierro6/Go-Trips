@@ -389,7 +389,8 @@ function exampleTrip(old){
 }
 let TRIPS=load('trips',null);
 if(!TRIPS){const o=load('items',null);TRIPS=[exampleTrip(o?{items:o,hotels:load('hotels',null),gastos:load('gastos',null),done:load('done',null),todo:load('todo',[])}:null)]}
-TRIPS.forEach(t=>{t.flights=t.flights||[];t.country=t.country||'JP';t.hotels.forEach(h=>{h.country=h.country||t.country});t.wallet=t.wallet||[];t.gastos.forEach(g=>{g.cur=g.cur||'JPY'})});
+function migrateTrip(t){t.items=t.items||[];t.hotels=t.hotels||[];t.gastos=t.gastos||[];t.done=t.done||[];t.todo=t.todo||[];t.flights=t.flights||[];t.country=t.country||'JP';t.hotels.forEach(h=>{h.country=h.country||t.country});t.wallet=t.wallet||[];t.gastos.forEach(g=>{g.cur=g.cur||'JPY'});t.budget=t.budget||60;return t}
+TRIPS.forEach(migrateTrip);
 const S={welcome:true,tripId:load('trip',null),tab:load('tab','hoy'),cat:'Básicas',rate:load('rate',159)};
 const T=()=>TRIPS.find(t=>t.id===S.tripId);
 const saveAll=()=>{save('trips',TRIPS);save('trip',S.tripId);save('tab',S.tab)};
@@ -436,11 +437,56 @@ function renderWelcome(){const w=document.getElementById('welcome');if(!S.welcom
  <div class="wbody"><h1>Tu viaje perfecto, paso a paso</h1><p>Armá tu itinerario día por día, guardá tus reservas y descubrí rutas y lugares a tu medida.</p>
  <button class="wgo" data-wgo="1">${n?'Ir a mis viajes':'Empezar a planificar'} <span aria-hidden="true">→</span></button>
  <button class="wsec" data-wimport="1">${n?'Crear un viaje nuevo':'Importar un itinerario'}</button></div>`}
-function settingsModal(){modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin:0">Configuración</h2>${backupCard()}${notifCard()}${window.GO_NATIVE?settingsCard():''}
+const SUPA_URL='https://affosxbpirgxlmodptrv.supabase.co',SUPA_KEY='sb_publishable_A9LK9YApK0HKlz4d75SJpw_gWwiXyyS';
+let SB=load('sb',null),SBMAIL='';
+const cloudOn=()=>!!(window.GO_NATIVE&&SB&&SB.user);
+const sbH=()=>({apikey:SUPA_KEY,'content-type':'application/json'});
+function setSession(j){SB={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user:{id:j.user.id,email:j.user.email}};save('sb',SB)}
+async function sbRefresh(force){if(!SB)throw{code:'auth'};if(!force&&SB.expires_at*1000>Date.now()+60e3)return;
+ const r=await fetch(SUPA_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:sbH(),body:JSON.stringify({refresh_token:SB.refresh_token})});
+ if(!r.ok){if(r.status===400||r.status===401){SB=null;save('sb',null)}throw{code:'auth',message:'La sesión venció: volvé a entrar.'}}setSession(await r.json())}
+async function sbFetch(path,opt){opt=opt||{};await sbRefresh();const h={apikey:SUPA_KEY,Authorization:'Bearer '+SB.access_token,...(opt.headers||{})};
+ const r=await fetch(SUPA_URL+path,{...opt,headers:h});if(r.status===401&&!opt.again){await sbRefresh(true);return sbFetch(path,{...opt,again:true})}return r}
+async function sbSendCode(email){const r=await fetch(SUPA_URL+'/auth/v1/otp',{method:'POST',headers:sbH(),body:JSON.stringify({email,create_user:true})});
+ if(!r.ok){let m='';try{const j=await r.json();m=j.msg||j.error_description||j.message||''}catch(e){}throw{code:'auth',message:/rate|seconds/i.test(m)?'Se mandaron muchos códigos seguidos. Esperá unos minutos y probá de nuevo.':(m||'No se pudo enviar el código (error '+r.status+').')}}}
+async function sbVerify(email,token){const r=await fetch(SUPA_URL+'/auth/v1/verify',{method:'POST',headers:sbH(),body:JSON.stringify({type:'email',email,token})});const j=await r.json().catch(()=>({}));
+ if(!r.ok||!j.access_token)throw{code:'auth',message:'El código no es correcto o ya venció. Pedí uno nuevo.'};setSession(j)}
+async function sbLogout(){try{await sbFetch('/auth/v1/logout',{method:'POST'})}catch(e){}SB=null;['sb','synchash','rtime','upph','deltrips','syncAt'].forEach(k=>save(k,null))}
+const tripHash=t=>{const {day,...r}=t;const s=JSON.stringify(r);let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h+':'+s.length};
+function markDel(id){if(!cloudOn())return;const d=load('deltrips',[])||[];if(!d.includes(id))d.push(id);save('deltrips',d)}
+async function uploadPhotos(t){const up=load('upph',{})||{};const refs=photoRefs([t]).filter(r=>!up[r.id]);
+ for(const r of refs){const b=await getBlob(r.id);if(!b)continue;const res=await sbFetch('/storage/v1/object/photos/'+SB.user.id+'/'+encodeURIComponent(r.id),{method:'POST',headers:{'content-type':b.type||'image/jpeg','x-upsert':'true'},body:b});if(res.ok){up[r.id]=1;save('upph',up)}}}
+window.goCloudBlob=async id=>{if(!cloudOn())return null;try{const r=await sbFetch('/storage/v1/object/authenticated/photos/'+SB.user.id+'/'+encodeURIComponent(id));return r.ok?await r.blob():null}catch(e){return null}};
+let SYNC={busy:false,err:''},syT=null;
+async function syncNow(){if(!cloudOn()||SYNC.busy||!navigator.onLine)return;SYNC.busy=true;SYNC.err='';let changed=false;
+ try{const hashes=load('synchash',{})||{},rt=load('rtime',{})||{},uid=SB.user.id;
+  const r=await sbFetch('/rest/v1/trips?select=id,data,updated_at,deleted');if(!r.ok)throw{message:r.status===404?'Falta crear las tablas en Supabase (el script SQL).':'Error '+r.status};
+  for(const row of await r.json()){const loc=TRIPS.find(x=>x.id===row.id),rT=Date.parse(row.updated_at)||0;if(rT<=(rt[row.id]||0))continue;rt[row.id]=rT;
+   if(row.deleted){if(loc&&hashes[row.id]===tripHash(loc)){TRIPS=TRIPS.filter(x=>x!==loc);if(S.tripId===row.id)S.tripId=null;changed=true}delete hashes[row.id];continue}
+   const d=migrateTrip({...row.data,id:row.id});
+   if(!loc){TRIPS.push(d);hashes[row.id]=tripHash(d);changed=true;continue}
+   const dirty=hashes[row.id]!==tripHash(loc);if(!dirty||rT>(loc.upd||0)){const keep=loc.day;Object.keys(loc).forEach(k=>delete loc[k]);Object.assign(loc,d);if(keep)loc.day=keep;hashes[row.id]=tripHash(loc);changed=true}}
+  for(const t of TRIPS){if(hashes[t.id]===tripHash(t))continue;t.upd=Date.now();await uploadPhotos(t);const now=new Date().toISOString();
+   const p=await sbFetch('/rest/v1/trips?on_conflict=user_id,id',{method:'POST',headers:{'content-type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:uid,id:t.id,data:t,updated_at:now,deleted:false})});
+   if(!p.ok)throw{message:'No se pudo subir «'+t.name+'» (error '+p.status+').'};hashes[t.id]=tripHash(t);rt[t.id]=Date.parse(now)}
+  const dels=load('deltrips',[])||[];for(const id of dels){if(TRIPS.some(x=>x.id===id))continue;const now=new Date().toISOString();await sbFetch('/rest/v1/trips?on_conflict=user_id,id',{method:'POST',headers:{'content-type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:uid,id,data:{},updated_at:now,deleted:true})});rt[id]=Date.parse(now);delete hashes[id]}
+  save('deltrips',[]);save('synchash',hashes);save('rtime',rt);save('syncAt',new Date().toISOString());save('trips',TRIPS);
+ }catch(e){SYNC.err=e&&e.message||'No se pudo sincronizar.'}
+ SYNC.busy=false;if(changed)render();const s=document.getElementById('sy-s');if(s)s.innerHTML=syncStatus()}
+function scheduleSync(ms){if(!cloudOn())return;clearTimeout(syT);syT=setTimeout(syncNow,ms||5000)}
+setInterval(()=>scheduleSync(100),90000);window.addEventListener('online',()=>scheduleSync(500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleSync(500)});
+function syncStatus(){const a=load('syncAt',null);return SYNC.busy?'Sincronizando…':SYNC.err?'<span style="color:var(--shu)">'+esc(SYNC.err)+'</span>':a?'Sincronizado: '+fmtD(iso(new Date(a)))+' '+new Date(a).toTimeString().slice(0,5):'Todavía no se sincronizó.'}
+function cloudCard(){if(!window.GO_NATIVE)return '';
+ if(cloudOn())return `<div class="card"><b>Cuenta y sincronización</b><p class="muted" style="margin:4px 0 8px">Conectado como <b style="color:var(--ink)">${esc(SB.user.email)}</b>. Tus viajes y fotos se sincronizan solos entre tus dispositivos.</p><div class="muted" id="sy-s">${syncStatus()}</div>
+  <div class="btns"><button class="btn main" data-syncnow="1">Sincronizar ahora</button><button class="btn" data-logout="1" data-confirm="1">Cerrar sesión</button></div></div>`;
+ return `<div class="card"><b>Cuenta y sincronización</b><p class="muted" style="margin:4px 0 8px">Entrá con tu mail y tus viajes quedan iguales en el teléfono y en la compu, con fotos incluidas.</p>
+ ${SBMAIL?`<form id="fsb2" style="display:grid;gap:10px"><p style="margin:0">Te mandamos un código a <b>${esc(SBMAIL)}</b>. Escribilo acá:</p>${fld('sb-c','Código','','inputmode="numeric" autocomplete="one-time-code" maxlength="10" required')}<div class="btns"><button class="btn main">Entrar</button><button type="button" class="btn" data-sbback="1">Cambiar mail</button></div></form>`
+ :`<form id="fsb1" style="display:grid;gap:10px">${fld('sb-e','Tu mail','','type="email" required autocomplete="email" placeholder="vos@mail.com"')}<button class="btn main" style="justify-content:center">Enviarme un código</button></form>`}<div class="status" id="sb-s" hidden></div></div>`}
+function settingsModal(){modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin:0">Configuración</h2>${cloudCard()}${backupCard()}${notifCard()}${window.GO_NATIVE?settingsCard():''}
  <div class="card"><b>Viaje de ejemplo</b><p class="muted" style="margin:4px 0 8px">Un viaje a Japón cargado de muestra para ver cómo funciona la app.</p><div class="btns">${TRIPS.some(t=>t.example)?'<span class="muted">Ya está en tus viajes.</span>':'<button class="btn" data-loadex="1">Cargar viaje de ejemplo</button>'}</div></div>
  <div class="card"><b>Pantalla de inicio</b><div class="btns"><button class="btn" data-showwelcome="1">Ver pantalla de inicio</button></div></div></div>`)}
 function render(){
- renderWelcome();scheduleNotifs();setTimeout(armBack,0);
+ renderWelcome();scheduleNotifs();scheduleSync();setTimeout(armBack,0);
  const t=T();saveAll();
  const nav=document.getElementById('nav'),b=document.getElementById('band'),v=document.getElementById('view');
  if(!t){document.title='Go-Trips';nav.hidden=true;b.innerHTML=`<div class="brand"><span>Go-Trips</span><button class="gear" data-settings="1" aria-label="Configuración"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><div class="dayhead"><div><h1>Mis viajes</h1><p>Elegí un viaje o creá uno nuevo</p></div></div>`;v.innerHTML=vTrips();return}
@@ -1407,20 +1453,23 @@ document.addEventListener('click',e=>{
  if(ds.wimport){S.welcome=false;S.tripId=null;render();if(TRIPS.length)formTrip(null);else formImport();return}
  if(ds.settings){settingsModal();return}
  if(ds.showwelcome){closeM();S.welcome=true;render();return}
+ if(ds.syncnow){const s=document.getElementById('sy-s');if(s)s.textContent='Sincronizando…';syncNow();return}
+ if(ds.logout){sbLogout().then(()=>{closeM();render();settingsModal()});return}
+ if(ds.sbback){SBMAIL='';settingsModal();return}
  if(ds.backup){doBackup(el);return}
  if(ds.savekey){const v=document.getElementById('api-k').value.replace(/[\s\u200b-\u200d\ufeff"'`]/g,'');if(v.length<20){const s=document.getElementById('api-s');s.hidden=false;s.textContent='La clave parece incompleta. Copiala de nuevo entera y pegala.';return}try{localStorage.setItem('gonihon-apikey',v)}catch(x){}render();settingsModal();return}
  if(ds.delkey){try{localStorage.removeItem('gonihon-apikey')}catch(x){}render();settingsModal();return}
  if(ds.testkey){const s=document.getElementById('api-s');s.hidden=false;s.textContent='Probando…';getSample().then(sm=>sm.json('Respondé solo con este JSON: {"ok":true}',{cache:false})).then(j=>{s.textContent=j&&j.ok?'¡Funciona! La IA responde bien.':'Respondió, pero raro. Probá de nuevo.'},e=>{s.textContent=errMsg(e)});return}
  if(ds.restore){formRestore();return}
  if(ds.copyjson){const ta=document.getElementById('bk-json');try{navigator.clipboard.writeText(ta.value).then(()=>{el.textContent='Copiado';save('lastBackup',today)},()=>{ta.select();el.textContent='Seleccioná y copiá'})}catch(x){ta.select()}return}
- if(ds.deltripid){TRIPS=TRIPS.filter(x=>x.id!==ds.deltripid);if(S.tripId===ds.deltripid)S.tripId=null;closeM();render();return}
+ if(ds.deltripid){markDel(ds.deltripid);TRIPS=TRIPS.filter(x=>x.id!==ds.deltripid);if(S.tripId===ds.deltripid)S.tripId=null;closeM();render();return}
  if(ds.trips){S.tripId=null;render();scrollTo(0,0)}
  else if(ds.open){S.tripId=ds.open;S.tab='hoy';render();scrollTo(0,0)}
  else if(ds.newtrip){formTrip(null)}
  else if(ds.import){formImport()}
  else if(ds.loadex){TRIPS.push(exampleTrip(null));closeM();render()}
  else if(ds.edittrip){formTrip(t)}
- else if(ds.deltrip){TRIPS=TRIPS.filter(x=>x!==t);S.tripId=null;closeM();render()}
+ else if(ds.deltrip){markDel(t.id);TRIPS=TRIPS.filter(x=>x!==t);S.tripId=null;closeM();render()}
  if(!t)return;
  if(ds.tab){S.tab=ds.tab;render();scrollTo(0,0)}
  else if(ds.day){t.day=ds.day;render()}
@@ -1535,6 +1584,8 @@ document.addEventListener('submit',e=>{
  if(f==='fm'){const it=t&&t.items.find(x=>x.id===MEMO.id);if(it){it.memo={stars:MEMO.stars,note:val('fm-n'),photos:MEMO.photos};closeM();render()}return}
  if(f==='fn'){if(t)runNear(t);return}
  if(f==='fr'){if(t)runRoute(t);render();return}
+ if(f==='fsb1'){const em=val('sb-e').toLowerCase(),s=document.getElementById('sb-s');s.hidden=false;s.textContent='Enviando…';sbSendCode(em).then(()=>{SBMAIL=em;settingsModal()},x=>{s.textContent=x.message||'No se pudo enviar.'});return}
+ if(f==='fsb2'){const c=val('sb-c').replace(/\D/g,''),s=document.getElementById('sb-s');s.hidden=false;s.textContent='Entrando…';sbVerify(SBMAIL,c).then(()=>{SBMAIL='';settingsModal();const y=document.getElementById('sy-s');if(y)y.textContent='Sincronizando…';syncNow()},x=>{s.textContent=x.message});return}
  if(f==='frs'){doRestore();return}
  if(f==='fv'){
   const s=val('fv-s'),en=val('fv-e');if(!(en>=s))return ferr('La fecha de fin tiene que ser igual o posterior a la de inicio.');if(diffD(s,en)>364)return ferr('El viaje puede durar hasta 365 días.');
