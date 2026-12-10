@@ -10,6 +10,9 @@ create table if not exists public.trips (
   primary key (user_id, id)
 );
 alter table public.trips enable row level security;
+-- Permisos para la app (los proyectos nuevos de Supabase no los dan solos)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.trips to authenticated;
 drop policy if exists "Cada usuario ve y edita solo sus viajes" on public.trips;
 create policy "Cada usuario ve y edita solo sus viajes" on public.trips
   for all to authenticated

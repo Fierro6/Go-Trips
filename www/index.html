@@ -554,7 +554,7 @@ window.goCloudBlob=async id=>{if(!cloudOn())return null;try{const r=await sbFetc
 let SYNC={busy:false,err:''},syT=null;
 async function syncNow(){if(!cloudOn()||SYNC.busy||!navigator.onLine)return;SYNC.busy=true;SYNC.err='';let changed=false;
  try{const hashes=load('synchash',{})||{},rt=load('rtime',{})||{},uid=SB.user.id;
-  const r=await sbFetch('/rest/v1/trips?select=id,data,updated_at,deleted');if(!r.ok)throw{message:r.status===404?'Falta crear las tablas en Supabase (el script SQL).':'Error '+r.status};
+  const r=await sbFetch('/rest/v1/trips?select=id,data,updated_at,deleted');if(!r.ok){let m='';try{const j=await r.json();m=j.message||j.msg||''}catch(e){}throw{message:r.status===404?'Falta crear las tablas en Supabase (el script SQL).':r.status===403?'Supabase no da permiso para leer la tabla de viajes ('+(m||'error 403')+'). Falta correr el SQL de permisos.':'Error '+r.status+(m?': '+m:'')}}
   for(const row of await r.json()){const loc=TRIPS.find(x=>x.id===row.id),rT=Date.parse(row.updated_at)||0;if(rT<=(rt[row.id]||0))continue;rt[row.id]=rT;
    if(row.deleted){if(loc&&hashes[row.id]===tripHash(loc)){TRIPS=TRIPS.filter(x=>x!==loc);if(S.tripId===row.id)S.tripId=null;changed=true}delete hashes[row.id];continue}
    const d=migrateTrip({...row.data,id:row.id});
@@ -562,7 +562,7 @@ async function syncNow(){if(!cloudOn()||SYNC.busy||!navigator.onLine)return;SYNC
    const dirty=hashes[row.id]!==tripHash(loc);if(!dirty||rT>(loc.upd||0)){const keep=loc.day;Object.keys(loc).forEach(k=>delete loc[k]);Object.assign(loc,d);if(keep)loc.day=keep;hashes[row.id]=tripHash(loc);changed=true}}
   for(const t of TRIPS){if(hashes[t.id]===tripHash(t))continue;t.upd=Date.now();await uploadPhotos(t);const now=new Date().toISOString();
    const p=await sbFetch('/rest/v1/trips?on_conflict=user_id,id',{method:'POST',headers:{'content-type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:uid,id:t.id,data:t,updated_at:now,deleted:false})});
-   if(!p.ok)throw{message:'No se pudo subir «'+t.name+'» (error '+p.status+').'};hashes[t.id]=tripHash(t);rt[t.id]=Date.parse(now)}
+   if(!p.ok){let m='';try{const j=await p.json();m=j.message||j.msg||''}catch(e){}throw{message:'No se pudo subir «'+t.name+'» (error '+p.status+(m?': '+m:'')+').'}}hashes[t.id]=tripHash(t);rt[t.id]=Date.parse(now)}
   const dels=load('deltrips',[])||[];for(const id of dels){if(TRIPS.some(x=>x.id===id))continue;const now=new Date().toISOString();await sbFetch('/rest/v1/trips?on_conflict=user_id,id',{method:'POST',headers:{'content-type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:uid,id,data:{},updated_at:now,deleted:true})});rt[id]=Date.parse(now);delete hashes[id]}
   save('deltrips',[]);save('synchash',hashes);save('rtime',rt);save('syncAt',new Date().toISOString());save('trips',TRIPS);
  }catch(e){SYNC.err=e&&e.message||'No se pudo sincronizar.'}
