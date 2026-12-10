@@ -9,7 +9,7 @@ def get(url):
         return r.read()
 # 1) librerías
 CDN = 'https://cdnjs.cloudflare.com/ajax/libs/'
-for rel in ['xlsx/0.18.5/xlsx.full.min.js', 'pdf.js/3.11.174/pdf.min.js', 'pdf.js/3.11.174/pdf.worker.min.js']:
+for rel in ['xlsx/0.18.5/xlsx.full.min.js', 'pdf.js/3.11.174/pdf.min.js', 'pdf.js/3.11.174/pdf.worker.min.js', 'leaflet/1.9.4/leaflet.min.js', 'leaflet/1.9.4/leaflet.min.css']:
     dst = os.path.join(www, 'lib', rel); os.makedirs(os.path.dirname(dst), exist_ok=True)
     open(dst, 'wb').write(get(CDN + rel)); print('lib', rel)
 html = html.replace("const CDN='https://cdnjs.cloudflare.com/ajax/libs/';", "const CDN='lib/';")

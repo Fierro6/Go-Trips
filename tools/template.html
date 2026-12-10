@@ -252,6 +252,12 @@ button.thumb .addph{position:absolute;right:3px;bottom:3px;width:20px;height:20p
 .phprev{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center}
 .phprev img{width:96px;height:96px;object-fit:cover;border-radius:14px}
 .bigph{width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:#000}
+.mk{width:30px;height:30px;border-radius:50%;background:#ef6a35;color:#fff;font:900 13px/24px 'Zen Kaku Gothic New',sans-serif;text-align:center;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.mk.h{background:#2f5f8f}
+#dmap{height:56vh;min-height:280px;border-radius:16px;overflow:hidden;background:var(--soft)}
+.dml li{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
+.toggle{display:flex;align-items:center;gap:10px;font-weight:700}
+.toggle input{width:22px;height:22px;accent-color:var(--shu)}
 </style>
 
 <div class="welcome" id="welcome"></div>
@@ -422,11 +428,11 @@ function renderWelcome(){const w=document.getElementById('welcome');if(!S.welcom
  <div class="wbody"><h1>Tu viaje perfecto, paso a paso</h1><p>Armá tu itinerario día por día, guardá tus reservas y descubrí rutas y lugares a tu medida.</p>
  <button class="wgo" data-wgo="1">${n?'Ir a mis viajes':'Empezar a planificar'} <span aria-hidden="true">→</span></button>
  <button class="wsec" data-wimport="1">${n?'Crear un viaje nuevo':'Importar un itinerario'}</button></div>`}
-function settingsModal(){modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin:0">Configuración</h2>${backupCard()}${window.GO_NATIVE?settingsCard():''}
+function settingsModal(){modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin:0">Configuración</h2>${backupCard()}${notifCard()}${window.GO_NATIVE?settingsCard():''}
  <div class="card"><b>Viaje de ejemplo</b><p class="muted" style="margin:4px 0 8px">Un viaje a Japón cargado de muestra para ver cómo funciona la app.</p><div class="btns">${TRIPS.some(t=>t.example)?'<span class="muted">Ya está en tus viajes.</span>':'<button class="btn" data-loadex="1">Cargar viaje de ejemplo</button>'}</div></div>
  <div class="card"><b>Pantalla de inicio</b><div class="btns"><button class="btn" data-showwelcome="1">Ver pantalla de inicio</button></div></div></div>`)}
 function render(){
- renderWelcome();setTimeout(armBack,0);
+ renderWelcome();scheduleNotifs();setTimeout(armBack,0);
  const t=T();saveAll();
  const nav=document.getElementById('nav'),b=document.getElementById('band'),v=document.getElementById('view');
  if(!t){document.title='Go-Trips';nav.hidden=true;b.innerHTML=`<div class="brand"><span>Go-Trips</span><button class="gear" data-settings="1" aria-label="Configuración"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><div class="dayhead"><div><h1>Mis viajes</h1><p>Elegí un viaje o creá uno nuevo</p></div></div>`;v.innerHTML=vTrips();return}
@@ -599,6 +605,7 @@ const num=v=>{const n=Number(v);return isFinite(n)&&n>0?n:0};
 const getSample=async()=>{try{return window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){return null}};
 const ERR={no_key:'Para usar la IA en la app, cargá tu clave de Claude o Gemini en Mis viajes → Configuración.',bad_key:'La clave no es válida. Revisala en Mis viajes → Configuración.',offline:'No hay conexión a internet. Probá de nuevo cuando tengas señal.',not_granted:'No se dio permiso para usar Claude en esta página.',sampling_disabled:'Claude no está disponible para esta cuenta.',rate_limited:'Demasiados pedidos seguidos. Probá de nuevo en un rato.',session_expired:'Tenés que volver a iniciar sesión en Claude.',invalid_json:'La respuesta llegó incompleta. Probá de nuevo o con menos contenido.',prompt_too_large:'El archivo es demasiado largo. Probá con una parte.',refused:'Claude no pudo procesar este contenido.',image_rejected:'La imagen no se pudo leer. Probá con otra.',empty_completion:'No llegó respuesta. Probá de nuevo.'};
 const errMsg=e=>ERR[e&&e.code]||'Algo falló. Probá de nuevo.';
+const loadCSS=href=>new Promise((ok,ko)=>{if(document.querySelector('link[href="'+href+'"]'))return ok();const l=document.createElement('link');l.rel='stylesheet';l.href=href;l.onload=ok;l.onerror=()=>ko({code:'lib'});document.head.appendChild(l)});
 const loadJS=src=>new Promise((ok,ko)=>{if(document.querySelector('script[src="'+src+'"]'))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko({code:'lib'});document.head.appendChild(s)});
 const CDN='https://cdnjs.cloudflare.com/ajax/libs/';
 async function pdfPhoto(pdf){
@@ -751,13 +758,36 @@ function routeCardHTML(t,d){const st=dayStops(t,d);if(!st.stops.length)return ''
  return `<div class="card routecard"><div class="row"><h2 style="margin:0">Recorrido del día</h2><span class="muted nowrap">${st.stops.length} ${st.stops.length===1?'parada':'paradas'}</span></div>
  <ol>${pts.map((p,n)=>`<li><span class="n ${p.h?'h':''}">${p.h?'H':n-(st.start?0:-1)}</span><span><b>${esc(p.label)}</b>${p.time?` <span class="muted">${esc(p.time)}</span>`:''}</span>${n?`<a href="${legURL(k,pts[n-1],p)}" target="_blank" rel="noopener">Cómo ir</a>`:'<span class="muted" style="font-size:13px">Salida</span>'}</li>`).join('')}</ol>
  <div class="btns">${full?`<a class="btn main" href="${full}" target="_blank" rel="noopener">Ver todo el recorrido en Google Maps</a>`:''}${am?(window.GO_NATIVE&&need?'<button class="btn main" data-geo="1">Preparar recorrido en Amap</button>':`<span class="muted">${need?'Cada «Cómo ir» abre la búsqueda en Amap.':'Cada «Cómo ir» abre el tramo en Amap.'}</span>`):''}
- <button class="btn" data-org="1">Organizar horarios</button><button class="btn" data-orgall="1" data-confirm="1">Reorganizar todo el día</button></div><div class="status" id="geo-s" hidden></div></div>`}
-async function geocodeDay(t,d){const s=document.getElementById('geo-s'),say=m=>{if(s){s.hidden=false;s.textContent=m}};const its=byDay(t,d),hs=[hotelFor(t,addD(d,-1)),hotelFor(t,d)].filter(Boolean);
- const todo=[...hs,...its].filter(x=>!x.lat);let n=0;
- for(const x of todo){say('Ubicando '+(++n)+' de '+todo.length+'…');const q=x.n?(x.n+' '+(x.addr||x.city||'')):(x.q||x.a+' '+cityOf(t,d)[0]);
-  try{const r=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+enc(q))).json();if(r&&r[0]){x.lat=+r[0].lat;x.lng=+r[0].lon}}catch(e){}
-  await new Promise(ok=>setTimeout(ok,1100))}
- save('trips',TRIPS);render();const miss=todo.filter(x=>!x.lat).length;if(miss){const s2=document.getElementById('geo-s');if(s2){s2.hidden=false;s2.textContent=miss+' '+(miss===1?'lugar no se encontró':'lugares no se encontraron')+' en el mapa: esos tramos abren la búsqueda en Amap.'}}}
+ ${window.GO_NATIVE?'<button class="btn dark" data-daymap="1">Ver mapa del día</button>':''}<button class="btn" data-org="1">Organizar horarios</button><button class="btn" data-orgall="1" data-confirm="1">Reorganizar todo el día</button></div><div class="status" id="geo-s" hidden></div></div>`}
+const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
+function geoQs(x,t,d){const city=cityOf(t,d)[0],cn=C(x.country||dayCountry(t,d)).name;
+ if(x.n)return[x.n+', '+(x.addr||x.city||city),x.n+', '+(x.city||city)+', '+cn];
+ const base=String(x.a||'').split(/[:(]| y | - |,| \/ /)[0].trim();return[...(x.q?[x.q]:[]),base+', '+city+', '+cn,base+', '+cn]}
+async function geocodeAll(t,d,say){const its=byDay(t,d),hs=[hotelFor(t,addD(d,-1)),hotelFor(t,d)].filter(Boolean);
+ const todo=[...new Set([...hs,...its])].filter(x=>!x.lat&&x.geoFail!==today);let n=0;
+ for(const x of todo){say&&say(++n,todo.length);for(const q of geoQs(x,t,d)){try{const r=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=es&q='+enc(q))).json();await sleep(1100);if(r&&r[0]){x.lat=+r[0].lat;x.lng=+r[0].lon;delete x.geoFail;break}}catch(e){await sleep(600)}}if(!x.lat)x.geoFail=today}
+ save('trips',TRIPS);return todo.filter(x=>!x.lat).length}
+async function geocodeDay(t,d){const s=document.getElementById('geo-s'),say=m=>{if(s){s.hidden=false;s.textContent=m}};
+ const miss=await geocodeAll(t,d,(n,m)=>say('Ubicando '+n+' de '+m+'…'));render();if(miss){const s2=document.getElementById('geo-s');if(s2){s2.hidden=false;s2.textContent=miss+' '+(miss===1?'lugar no se encontró':'lugares no se encontraron')+' en el mapa: esos tramos abren la búsqueda.'}}}
+async function dayMap(t,d){
+ modal(`<div class="show" style="align-content:start;gap:10px"><h2 class="sec" style="margin:0">Mapa del ${fmtD(d)} · ${esc(cityOf(t,d)[0])}</h2><div id="dmap"></div><div class="status" id="dm-s">Cargando el mapa…</div><ol class="dml" id="dm-l" style="list-style:none;margin:0;padding:0"></ol></div>`);
+ const say=m=>{const e=document.getElementById('dm-s');if(e){e.hidden=!m;e.textContent=m||''}};
+ try{await loadCSS(CDN+'leaflet/1.9.4/leaflet.min.css');await loadJS(CDN+'leaflet/1.9.4/leaflet.min.js')}catch(e){return say('No se pudo cargar el mapa. Revisá la conexión a internet.')}
+ const miss=await geocodeAll(t,d,(n,m)=>say('Ubicando los lugares en el mapa: '+n+' de '+m+'…'));
+ const el=document.getElementById('dmap');if(!el)return;
+ const st=dayStops(t,d),k=dayCountry(t,d),pts=[...(st.start?[st.start]:[]),...st.stops,...(st.end&&st.end!==st.start&&(!st.start||st.end.label!==st.start.label)?[st.end]:[])];
+ const map=L.map(el,{zoomControl:true,attributionControl:true});
+ L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap · © CARTO'}).addTo(map);
+ const ll=[];let num=0;
+ pts.forEach(p=>{if(!p.h)num++;if(!p.lat)return;const lab=p.h?'H':String(num);ll.push([p.lat,p.lng]);
+  L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:`<div class="mk ${p.h?'h':''}">${lab}</div>`,iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map).bindPopup(`<b>${esc(p.label)}</b>${p.time?'<br>'+esc(p.time):''}`)});
+ if(st.start&&st.start.lat&&st.end&&st.end.lat&&st.stops.length)ll.push([st.end.lat,st.end.lng]);
+ if(ll.length>1)L.polyline(ll,{color:'#3a76a6',weight:4,opacity:.8,dashArray:'8 8'}).addTo(map);
+ if(ll.length)map.fitBounds(ll,{padding:[36,36],maxZoom:16});else map.setView([35.68,139.76],11);
+ setTimeout(()=>map.invalidateSize(),250);
+ num=0;document.getElementById('dm-l').innerHTML=pts.map((p,n)=>{if(!p.h)num++;return `<li><span class="mk ${p.h?'h':''}" style="width:26px;height:26px;line-height:20px;font-size:12px">${p.h?'H':num}</span><span><b>${esc(p.label)}</b>${p.time?` <span class="muted">${esc(p.time)}</span>`:''}${p.lat?'':' <span class="rev">Sin ubicar</span>'}</span>${n?`<a class="btn" href="${legURL(k,pts[n-1],p)}" target="_blank" rel="noopener" style="min-height:34px;padding:5px 10px;font-size:13px">Cómo ir</a>`:'<span class="muted" style="font-size:13px">Salida</span>'}</li>`}).join('');
+ say(miss?miss+(miss===1?' lugar no se pudo ubicar en el mapa.':' lugares no se pudieron ubicar en el mapa.'):'');
+}
 const IC={Atracción:'<path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6z"/>',Restaurante:'<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10"/>',Café:'<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a3 3 0 0 1 0 6h-2M8 3v3M12 3v3"/>',Compras:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>',Transporte:'<rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 11h14M8 16l-2 5M16 16l2 5"/>',Otro:'<path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',Hotel:'<path d="M3 18V7M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/>',Vuelo:'<path d="M2 16l20-8-6 12-3-5-5 3z"/>',walk:'<circle cx="13" cy="4" r="2"/><path d="M9 21l3-7 3 3v5M7 12l3-4 4 1 3 4"/>',bus:'<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M7 21v-3M17 21v-3"/>',taxi:'<path d="M3 16v-4l2-5h14l2 5v4zM7 16v3M17 16v3"/>',ship:'<path d="M3 17l2 4h14l2-4zM6 17V9h12v8M12 3v6"/>',ticket:'<path d="M3 8a2 2 0 0 0 0 4v5h18v-5a2 2 0 0 0 0-4V5H3zM13 5v14"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',list:'<path d="M9 6h12M9 12h12M9 18h12M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',money:'<circle cx="12" cy="12" r="9"/><path d="M15 9a3 3 0 0 0-3-1c-2 0-3 1-3 2s1 2 3 2 3 1 3 2-1 2-3 2a3 3 0 0 1-3-1M12 6v2M12 16v2"/>',spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
 const svgI=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.Otro}</svg>`;
 function guessKind(i){if(i.k)return i.k;const s=norm(i.a);return /ramen|sushi|cena|almuerzo|restaur|izakaya|comida|yatai|mercado|market/.test(s)?'Restaurante':/cafe|coffee/.test(s)?'Café':/compra|shopping|donki|akihabara|mandarake|pokemoncenter/.test(s)?'Compras':/vuelo|tren|shinkansen|traslado|regreso|llegada|viaje/.test(s)?'Transporte':'Atracción'}
@@ -779,6 +809,7 @@ function itemMore(t,id){const i=t.items.find(x=>x.id===id);if(!i)return;const q=
 function fabSheet(t){const k=dayCountry(t,t.day),its=byDay(t,t.day);
  modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin:0">Agregar al ${fmtD(t.day)}</h2><div class="sheet">
  ${TYPES.map(([n,c])=>`<button data-add="${n}" style="color:${c}">${svgI(n)}<span style="color:var(--ink)">${n}</span></button>`).join('')}
+ ${window.GO_NATIVE&&its.length?`<button data-daymap="1" style="color:var(--ai2)">${svgI('map')}<span style="color:var(--ink)">Mapa del día</span></button>`:''}
  <button data-nearday="1" style="color:var(--shu)">${svgI('spark')}<span style="color:var(--ink)">Ideas cerca</span></button>
  <button data-addhotel="1" style="color:var(--ai2)">${svgI('Hotel')}<span style="color:var(--ink)">Hotel</span></button>
  <button data-addflight="1" style="color:var(--shu)">${svgI('Vuelo')}<span style="color:var(--ink)">Vuelo</span></button>
@@ -809,6 +840,21 @@ async function loadWeather(t){const el=document.getElementById('wx');if(!el||!wi
   const w=(f.daily&&f.daily.time||[]).map((d,k)=>({d,max:f.daily.temperature_2m_max[k],min:f.daily.temperature_2m_min[k],c:f.daily.weathercode[k]}));if(!w.length)throw 0;
   save(key,{at:Date.now(),w});const el2=document.getElementById('wx');if(el2){el.className='wx';draw(w)}
  }catch(e){el.textContent='No pude cargar el pronóstico de '+city+'. Revisá la conexión.'}}
+let NOTIF=load('notif',{on:false,lead:30});
+function notifCard(){if(!window.goNotify)return '';return `<div class="card"><b>Avisos en el teléfono</b><p class="muted" style="margin:4px 0 8px">La noche anterior, antes de cada parada, el día del check-out y antes de cada vuelo.</p>
+ <label class="toggle"><input type="checkbox" id="nt-on" ${NOTIF.on?'checked':''}> Avisos activados</label>
+ <div class="field" style="margin-top:10px"><label for="nt-lead">Avisarme antes de cada parada</label><select id="nt-lead">${[15,30,45,60].map(m=>`<option value="${m}" ${m===NOTIF.lead?'selected':''}>${m} minutos antes</option>`).join('')}</select></div><div class="status" id="nt-s" hidden></div></div>`}
+function buildNotifs(){const now=Date.now(),lim=now+48*3600e3,out=[];const at=(d,hm)=>{const m=/(\d{1,2}):(\d{2})/.exec(hm||'');if(!m)return null;const x=pd(d);x.setHours(+m[1],+m[2],0,0);return x.getTime()};
+ const push=(ts,title,body)=>{if(ts&&ts>now+60e3&&ts<lim)out.push({at:ts,title,body})};
+ TRIPS.forEach(t=>{if(addD(t.end,1)<today||diffD(today,t.start)>2)return;
+  daysOf(t).forEach(d=>{const its=byDay(t,d).filter(i=>at(d,i.t));
+   if(its.length){const f=its[0];push(at(addD(d,-1),'21:00'),'Mañana: '+cityOf(t,d)[0],'Primera parada: '+f.a+' a las '+(f.t||'').split(' - ')[0]+(byDay(t,d).length>1?'. Son '+byDay(t,d).length+' paradas.':'.'))}
+   its.forEach(i=>{const s=(i.t||'').split(' - ')[0];push(at(d,s)-NOTIF.lead*60e3,'En '+NOTIF.lead+' min: '+i.a,'A las '+s+(i.tr?' · Cómo llegar: '+i.tr:''))});
+   t.hotels.filter(h=>h.co===d).forEach(h=>{const ts=h.checkout?at(d,h.checkout)-90*60e3:at(d,'08:30');push(ts,'Hoy es el check-out','De '+h.n+(h.checkout?' antes de las '+h.checkout:'')+'. Revisá que no te olvides nada.')})});
+  (t.flights||[]).forEach(f=>{const dep=at(fDate(f.dep),fTime(f.dep));if(!dep)return;const nm=(fName(f)||'Tu vuelo')+' '+(f.from.code||'')+' → '+(f.to.code||'');push(dep-24*3600e3,'Mañana volás',nm+' a las '+fTime(f.dep)+'. Hacé el check-in online.');push(dep-4*3600e3,'Tu vuelo sale en 4 horas',nm+(f.tFrom?' · Terminal '+f.tFrom:''))})});
+ return out.sort((a,b)=>a.at-b.at).slice(0,60)}
+let ntT=null;function scheduleNotifs(){if(!window.goNotify)return;clearTimeout(ntT);ntT=setTimeout(()=>{window.goNotify.set(NOTIF.on?buildNotifs():[]).catch(()=>{})},2500)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleNotifs()});
 function settingsCard(){let k='';try{k=localStorage.getItem('gonihon-apikey')||''}catch(e){}
  return `<div class="card"><b>Configuración: inteligencia artificial</b><p class="muted" style="margin:4px 0 8px">Importar, rutas, ideas cerca, traductor y frases usan tu clave de Claude (Anthropic) o de Gemini (Google). Se guarda solo en este dispositivo. ${k?'Clave de '+(/^sk-ant-/.test(k)?'Claude':'Gemini')+' cargada: termina en '+esc(k.slice(-4))+'.':'Todavía no cargaste una clave.'}</p>
  <div class="field"><label for="api-k">Clave de API (Claude o Gemini)</label><input id="api-k" type="password" autocomplete="off" placeholder="sk-ant-... o AIza..."></div>
@@ -1274,6 +1320,7 @@ document.addEventListener('click',e=>{
  else if(ds.org){organizeDay(t,t.day,{})}
  else if(ds.orgall){organizeDay(t,t.day,{all:true})}
  else if(ds.geo){el.disabled=true;geocodeDay(t,t.day)}
+ else if(ds.daymap){dayMap(t,t.day)}
  else if(ds.memo){const it=t.items.find(x=>x.id===ds.memo);if(it)formMemo(t,it)}
  else if(ds.star){MEMO.stars=MEMO.stars===+ds.star?0:+ds.star;drawMemo()}
  else if(ds.delph!==undefined){MEMO.photos.splice(+ds.delph,1);drawMemo()}
@@ -1335,6 +1382,8 @@ document.addEventListener('input',e=>{
  if(id==='rate'){const r=num(e.target.value);if(r>0){RATES[cr]=r;save('rates',RATES);document.getElementById('loc').value=Math.round(num(document.getElementById('usd').value)*r*100)/100}}
 });
 document.addEventListener('change',e=>{
+ if(e.target.id==='nt-lead'){NOTIF.lead=+e.target.value;save('notif',NOTIF);scheduleNotifs();return}
+ if(e.target.id==='nt-on'){const s=document.getElementById('nt-s'),cb=e.target;if(cb.checked){window.goNotify.perm().then(ok=>{NOTIF.on=!!ok;save('notif',NOTIF);cb.checked=!!ok;s.hidden=false;s.textContent=ok?'Listo: vas a recibir los avisos de las próximas 48 horas de tu viaje (se actualizan cada vez que abrís la app).':'Android no dio permiso. Activalo en Ajustes → Apps → Go-Trips → Notificaciones.';scheduleNotifs()})}else{NOTIF.on=false;save('notif',NOTIF);scheduleNotifs()}return}
  if(e.target.id==='fi-ph'&&e.target.files[0]){const s=document.getElementById('fi-ps');s.hidden=false;s.textContent='Subiendo foto…';upPhoto(e.target.files[0]).then(ph=>{IPH=ph;s.hidden=true;drawIPH()},()=>{s.textContent='No se pudo subir la foto.'});e.target.value='';return}
  if(e.target.id==='ph-quick'&&e.target.files[0]&&QPH){const t=T(),id=QPH,f=e.target.files[0];QPH=null;upPhoto(f).then(ph=>{const i=t&&t.items.find(x=>x.id===id);if(i){i.photo=ph;render()}},()=>{});return}
  if(e.target.id==='fw-f'&&e.target.files[0]){setWPhoto(e.target.files[0]);e.target.value=''}

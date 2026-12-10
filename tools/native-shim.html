@@ -49,6 +49,10 @@ const downloads={save:async({filename,data})=>{const C=window.Capacitor;if(!C||!
  try{await SH.share({title:filename,dialogTitle:'Guardar copia de Go-Trips',files:[w.uri]})}catch(e){if(/cancel/i.test(String(e&&e.message)))throw{code:'cancelled'};throw{code:'unavailable'}}
  return{status:'saved'}}};
 window.goBlob=id=>get(id);
+if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){const LN=()=>window.Capacitor.registerPlugin('LocalNotifications');
+ window.goNotify={perm:async()=>{let p=await LN().checkPermissions();if(p.display!=='granted')p=await LN().requestPermissions();return p.display==='granted'},
+  set:async list=>{const ln=LN();const pend=await ln.getPending();if(pend.notifications&&pend.notifications.length)await ln.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
+   if(list.length){const p=await ln.checkPermissions();if(p.display!=='granted')return;await ln.schedule({notifications:list.map((n,k)=>({id:k+1,title:n.title,body:n.body,schedule:{at:new Date(n.at),allowWhileIdle:true}}))})}}}}
 if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){window.goAutoBackup=async(name,txt)=>{const FS=window.Capacitor.registerPlugin('Filesystem');
  await FS.writeFile({path:'GoTrips/'+name,data:txt,directory:'DOCUMENTS',encoding:'utf8',recursive:true});
  try{const r=await FS.readdir({path:'GoTrips',directory:'DOCUMENTS'});const fs=(r.files||[]).map(f=>typeof f==='string'?f:f.name).filter(n=>/^Go viajes copia .*\.json$/.test(n)).sort();for(const n of fs.slice(0,-5))await FS.deleteFile({path:'GoTrips/'+n,directory:'DOCUMENTS'})}catch(e){}}}
