@@ -21,6 +21,10 @@ jobs:
         with:
           node-version: 20
 
+      - name: Todo adentro para usar sin señal
+        continue-on-error: true
+        run: python tools/offline.py www
+
       - name: Copiar la app
         run: cp -r www desktop/www
 

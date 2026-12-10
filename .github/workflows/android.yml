@@ -36,6 +36,10 @@ jobs:
       - name: Permiso de cámara (traductor por foto y fotos del diario)
         run: sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
 
+      - name: Todo adentro para usar sin señal
+        continue-on-error: true
+        run: python3 tools/offline.py www
+
       - name: Sincronizar
         run: npx cap sync android
 

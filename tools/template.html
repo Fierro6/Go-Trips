@@ -815,13 +815,22 @@ function settingsCard(){let k='';try{k=localStorage.getItem('gonihon-apikey')||'
  <div class="btns"><button class="btn dark" data-savekey="1">Guardar clave</button>${k?'<button class="btn" data-testkey="1">Probar</button><button class="btn" data-delkey="1" data-confirm="1">Borrar clave</button>':''}</div><div class="status" id="api-s" hidden></div>
  <p class="note">Claude: console.anthropic.com → API Keys (se paga por uso, centavos por consulta). Gemini: aistudio.google.com → Get API key (tiene un nivel gratis con límites diarios).</p></div>`}
 function backupCard(){const lb=load('lastBackup',''),days=lb?diffD(lb,today):null,warn=TRIPS.length&&(days===null||days>=7);
- return `<div class="card ${warn?'warn':''}"><b>Copia de seguridad</b><p class="muted" style="margin:4px 0 0">${lb?`Última copia: ${fmtY(lb)}${days?` (hace ${days} ${days===1?'día':'días'})`:' (hoy)'}.`:'Todavía no hiciste ninguna copia.'} Tus viajes se guardan ${window.GO_NATIVE?'en este dispositivo':'en este navegador'}: descargá una copia de vez en cuando para no perderlos.</p>
+ const ab=window.goAutoBackup?load('autoBk',''):'';
+ return `<div class="card ${warn&&!ab?'warn':''}"><b>Copia de seguridad</b>${window.goAutoBackup?`<p class="muted" style="margin:4px 0 0">Copia automática diaria con fotos en la carpeta <b>Documentos/GoTrips</b> del teléfono${ab?' (última: '+fmtY(ab)+')':''}.</p>`:''}<p class="muted" style="margin:4px 0 0">${lb?`Última copia: ${fmtY(lb)}${days?` (hace ${days} ${days===1?'día':'días'})`:' (hoy)'}.`:'Todavía no hiciste ninguna copia.'} Tus viajes se guardan ${window.GO_NATIVE?'en este dispositivo':'en este navegador'}: descargá una copia de vez en cuando para no perderlos.</p>
  <div class="btns"><button class="btn ${warn?'main':'dark'}" data-backup="1">Descargar copia</button><button class="btn" data-restore="1">Restaurar copia</button></div></div>`}
+function photoRefs(trips){const out=[];const add=o=>{if(o&&typeof o==='object'&&o.id&&!o.data)out.push(o)};
+ trips.forEach(t=>{(t.items||[]).forEach(i=>{add(i.photo);((i.memo&&i.memo.photos)||[]).forEach(add)});(t.hotels||[]).forEach(h=>add(h.photo));(t.wallet||[]).forEach(w=>add(w.photo))});return out}
+async function getBlob(id){try{if(window.goBlob)return await window.goBlob(id);const r=await fetch('/_blob/'+encodeURIComponent(id));return r.ok?await r.blob():null}catch(e){return null}}
+async function buildBackup(prog){const ids=[...new Set(photoRefs(TRIPS).map(r=>r.id))],photos={};let n=0,miss=0;
+ for(const id of ids){prog&&prog(++n,ids.length);const b=await getBlob(id);if(b){try{photos[id]=await blobToData(await shrink(b,1400,.8))}catch(e){miss++}}else miss++}
+ return{txt:JSON.stringify({app:'Go',v:2,at:new Date().toISOString(),trips:TRIPS,packs:GPACKS,rates:RATES,tr:TR,photos}),n:ids.length-miss,miss}}
 function backupData(){return JSON.stringify({app:'Go',v:1,at:new Date().toISOString(),trips:TRIPS,packs:GPACKS,rates:RATES,tr:TR},null,1)}
 async function doBackup(btn){
- const data=backupData(),name='Go viajes copia '+today+'.json';let d=null;
+ modal(`<div class="show" style="align-content:start;gap:10px"><h2 class="sec" style="margin:0">Preparando la copia…</h2><div class="status" id="bk-p">Juntando tus viajes y fotos…</div></div>`);
+ const B=await buildBackup((n,m)=>{const e=document.getElementById('bk-p');if(e)e.textContent='Agregando fotos: '+n+' de '+m+'…'});
+ const data=B.txt,name='Go viajes copia '+today+'.json';let d=null;closeM();
  try{d=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}
- if(d){try{const r=await d.save({filename:name,data});if(r&&r.status==='saved'){save('lastBackup',today);render()}return}catch(e){if(e&&e.code==='cancelled')return}}
+ if(d){try{const r=await d.save({filename:name,data});if(r&&r.status==='saved'){save('lastBackup',today);render();modal(`<div class="show" style="align-content:start"><h2 class="sec" style="margin:0">Copia lista</h2><p>Incluye tus viajes${B.n?' y '+B.n+(B.n===1?' foto':' fotos'):''}.${B.miss?' '+B.miss+(B.miss===1?' foto no se pudo agregar.':' fotos no se pudieron agregar.'):''}</p></div>`)}return}catch(e){if(e&&e.code==='cancelled')return}}
  modal(`<div class="show" style="align-content:start;gap:10px"><h2 class="sec" style="margin:0">Copia de seguridad</h2><p style="margin:0">Desde acá no se puede descargar el archivo. Copiá este texto y guardalo en una nota o mandatelo por mail: con él restaurás todo.</p>
  <textarea id="bk-json" readonly style="min-height:220px;font-size:12px">${esc(data)}</textarea><div class="btns"><button class="btn main" data-copyjson="1">Copiar todo</button></div></div>`);
 }
@@ -843,12 +852,16 @@ async function doRestore(){
  if(!j){const a=txt.indexOf('{"app"'),b=txt.lastIndexOf('}');if(a>=0&&b>a)j=find(txt.slice(a,b+1),0)}
  if(!j)return ferr('No encontré viajes en ese archivo. Empieza con: «'+txt.slice(0,60)+'…». Mandale una captura de esto a Claude.');
  const ok=j.trips.filter(x=>x&&x.id&&x.start&&x.end&&Array.isArray(x.items)&&Array.isArray(x.hotels));
+ if(j.photos&&typeof j.photos==='object'){const ids=Object.keys(j.photos),map={},assets=await getAssets();let n=0;const e=document.getElementById('ferr');
+  for(const id of ids){n++;if(e){e.hidden=false;e.style.color='var(--mute)';e.textContent='Restaurando fotos: '+n+' de '+ids.length+'…'}const du=j.photos[id];if(typeof du!=='string'||!du.startsWith('data:image/'))continue;
+   try{if(assets){const b=await (await fetch(du)).blob();map[id]={id:(await assets.upload(b)).id}}else map[id]={data:du}}catch(x){map[id]={data:du}}}
+  photoRefs(ok).forEach(r=>{const m=map[r.id];if(m){delete r.id;Object.assign(r,m)}})}
  ok.forEach(x=>{x.flights=x.flights||[];x.wallet=x.wallet||[];x.gastos=x.gastos||[];x.done=x.done||[];x.todo=x.todo||[];x.country=x.country||'JP'});
  if(val('rs-m')==='replace')TRIPS=ok;else{const ids=new Set(ok.map(x=>x.id));TRIPS=[...TRIPS.filter(x=>!ids.has(x.id)),...ok]}
  if(j.packs&&typeof j.packs==='object'){GPACKS={...GPACKS,...j.packs};save('packs',GPACKS)}
  if(j.rates&&typeof j.rates==='object'){Object.keys(j.rates).forEach(k=>{if(j.rates[k]>0)RATES[k]=j.rates[k]});save('rates',RATES)}
  S.tripId=null;closeM();render();
- modal(`<div class="show" style="align-content:start"><h2 class="sec" style="margin:0">Copia restaurada</h2><p>${ok.length===1?'Se cargó 1 viaje.':'Se cargaron '+ok.length+' viajes.'}</p></div>`);
+ modal(`<div class="show" style="align-content:start"><h2 class="sec" style="margin:0">Copia restaurada</h2><p>${ok.length===1?'Se cargó 1 viaje':'Se cargaron '+ok.length+' viajes'}${j.photos&&Object.keys(j.photos).length?' con '+Object.keys(j.photos).length+(Object.keys(j.photos).length===1?' foto':' fotos'):''}.</p></div>`);
 }
 const fDate=s=>String(s||'').slice(0,10),fTime=s=>String(s||'').slice(11,16);
 function flightEvents(t,d){const ev=[];(t.flights||[]).forEach(f=>{if(fDate(f.dep)===d)ev.push({fev:'dep',f,t:fTime(f.dep),s:mins(fTime(f.dep))});if(fDate(f.arr)===d)ev.push({fev:'arr',f,t:fTime(f.arr),s:mins(fTime(f.arr))})});return ev}
@@ -1366,6 +1379,8 @@ document.addEventListener('submit',e=>{
 document.addEventListener('keydown',e=>{const m=document.getElementById('modal');if(e.key==='Escape')closeM();const t=T();if(t&&S.tab==='hoy'&&m.hidden&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){const D=daysOf(t),i=D.indexOf(t.day)+(e.key==='ArrowRight'?1:-1);if(D[i]){t.day=D[i];render()}}});
 function armBack(){if(!window.GO_NATIVE)return;const open=!S.welcome||!document.getElementById('modal').hidden;if(open&&!(history.state&&history.state.guard)){try{history.pushState({guard:1},'')}catch(e){}}}
 window.addEventListener('popstate',()=>{if(!window.GO_NATIVE)return;if(window.goBack())armBack()});
+async function autoBackup(){if(!window.goAutoBackup||!TRIPS.length||load('autoBk','')===today)return;try{const B=await buildBackup();await window.goAutoBackup('Go viajes copia '+today+'.json',B.txt);save('autoBk',today)}catch(e){}}
+setTimeout(autoBackup,4000);
 window.goBack=()=>{const m=document.getElementById('modal');if(!m.hidden){closeM();return true}
  if(S.welcome)return false;const t=T();
  if(t){if(S.tab!=='hoy'){S.tab='hoy';render();scrollTo(0,0);return true}S.tripId=null;render();scrollTo(0,0);return true}

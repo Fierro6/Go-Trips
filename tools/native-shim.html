@@ -48,6 +48,10 @@ const downloads={save:async({filename,data})=>{const C=window.Capacitor;if(!C||!
  const w=await FS.writeFile({path:filename,data:txt,directory:'CACHE',encoding:'utf8'});
  try{await SH.share({title:filename,dialogTitle:'Guardar copia de Go-Trips',files:[w.uri]})}catch(e){if(/cancel/i.test(String(e&&e.message)))throw{code:'cancelled'};throw{code:'unavailable'}}
  return{status:'saved'}}};
+window.goBlob=id=>get(id);
+if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){window.goAutoBackup=async(name,txt)=>{const FS=window.Capacitor.registerPlugin('Filesystem');
+ await FS.writeFile({path:'GoTrips/'+name,data:txt,directory:'DOCUMENTS',encoding:'utf8',recursive:true});
+ try{const r=await FS.readdir({path:'GoTrips',directory:'DOCUMENTS'});const fs=(r.files||[]).map(f=>typeof f==='string'?f:f.name).filter(n=>/^Go viajes copia .*\.json$/.test(n)).sort();for(const n of fs.slice(0,-5))await FS.deleteFile({path:'GoTrips/'+n,directory:'DOCUMENTS'})}catch(e){}}}
 window.claude={use:async n=>n==='sample'?sample:n==='assets'?assets:n==='downloads'?downloads:null};
 })();
 </script>
