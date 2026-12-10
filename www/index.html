@@ -514,6 +514,19 @@ async function sbSendCode(email){const r=await fetch(SUPA_URL+'/auth/v1/otp',{me
  if(!r.ok){let m='';try{const j=await r.json();m=j.msg||j.error_description||j.message||''}catch(e){}throw{code:'auth',message:/rate|seconds/i.test(m)?'Se mandaron muchos códigos seguidos. Esperá unos minutos y probá de nuevo.':(m||'No se pudo enviar el código (error '+r.status+').')}}}
 async function sbVerify(email,token){const r=await fetch(SUPA_URL+'/auth/v1/verify',{method:'POST',headers:sbH(),body:JSON.stringify({type:'email',email,token})});const j=await r.json().catch(()=>({}));
  if(!r.ok||!j.access_token)throw{code:'auth',message:'El código no es correcto o ya venció. Pedí uno nuevo.'};setSession(j)}
+async function sbPass(email,pw,create){
+ const r=await fetch(SUPA_URL+(create?'/auth/v1/signup':'/auth/v1/token?grant_type=password'),{method:'POST',headers:sbH(),body:JSON.stringify({email,password:pw})});
+ const j=await r.json().catch(()=>({}));const m=String(j.msg||j.error_description||j.message||j.error||'');
+ if(!r.ok){let t;
+  if(/invalid login/i.test(m))t='Mail o contraseña incorrectos. Si todavía no tenés cuenta, tocá "Crear cuenta".';
+  else if(/not confirmed/i.test(m))t='Falta confirmar el mail: abrí el correo de Supabase, tocá el link y después volvé a tocar "Entrar".';
+  else if(/already|registered|exists/i.test(m))t='Ese mail ya tiene cuenta: tocá "Entrar".';
+  else if(/password/i.test(m)&&/6|short|weak|least/i.test(m))t='La contraseña tiene que tener al menos 6 caracteres.';
+  else if(/rate|seconds/i.test(m))t='Demasiados intentos seguidos. Esperá unos minutos.';
+  else t=m||('No se pudo entrar (error '+r.status+').');throw{code:'auth',message:t}}
+ if(j.access_token){setSession(j);return 'ok'}
+ if(create&&Array.isArray(j.identities)&&!j.identities.length)throw{code:'auth',message:'Ese mail ya tiene cuenta: tocá "Entrar".'};
+ return 'confirm'}
 async function sbLogout(){try{await sbFetch('/auth/v1/logout',{method:'POST'})}catch(e){}SB=null;['sb','synchash','rtime','upph','deltrips','syncAt'].forEach(k=>save(k,null))}
 const tripHash=t=>{const {day,...r}=t;const s=JSON.stringify(r);let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h+':'+s.length};
 function markDel(id){if(!cloudOn())return;const d=load('deltrips',[])||[];if(!d.includes(id))d.push(id);save('deltrips',d)}
@@ -543,8 +556,7 @@ function cloudCard(){if(!window.GO_NATIVE)return '';
  if(cloudOn())return `<div class="card"><b>Cuenta y sincronización</b><p class="muted" style="margin:4px 0 8px">Conectado como <b style="color:var(--ink)">${esc(SB.user.email)}</b>. Tus viajes y fotos se sincronizan solos entre tus dispositivos.</p><div class="muted" id="sy-s">${syncStatus()}</div>
   <div class="btns"><button class="btn main" data-syncnow="1">Sincronizar ahora</button><button class="btn" data-logout="1" data-confirm="1">Cerrar sesión</button></div></div>`;
  return `<div class="card"><b>Cuenta y sincronización</b><p class="muted" style="margin:4px 0 8px">Entrá con tu mail y tus viajes quedan iguales en el teléfono y en la compu, con fotos incluidas.</p>
- ${SBMAIL?`<form id="fsb2" style="display:grid;gap:10px"><p style="margin:0">Te mandamos un código a <b>${esc(SBMAIL)}</b>. Escribilo acá:</p>${fld('sb-c','Código','','inputmode="numeric" autocomplete="one-time-code" maxlength="10" required')}<div class="btns"><button class="btn main">Entrar</button><button type="button" class="btn" data-sbback="1">Cambiar mail</button></div></form>`
- :`<form id="fsb1" style="display:grid;gap:10px">${fld('sb-e','Tu mail','','type="email" required autocomplete="email" placeholder="vos@mail.com"')}<button class="btn main" style="justify-content:center">Enviarme un código</button></form>`}<div class="status" id="sb-s" hidden></div></div>`}
+ <form id="fsb1" style="display:grid;gap:10px">${fld('sb-e','Tu mail','','type="email" required autocomplete="email" placeholder="vos@mail.com"')}${fld('sb-p','Contraseña','','type="password" required minlength="6" autocomplete="current-password"')}<div class="btns"><button class="btn main" value="in">Entrar</button><button class="btn" value="new">Crear cuenta</button></div><p class="muted" style="margin:0;font-size:12px">Usá el mismo mail y contraseña en el teléfono y en la compu.</p></form><div class="status" id="sb-s" hidden></div></div>`}
 function settingsModal(){modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin:0">Configuración</h2>${cloudCard()}${backupCard()}${notifCard()}${window.GO_NATIVE?settingsCard():''}
  <div class="card"><b>Viaje de ejemplo</b><p class="muted" style="margin:4px 0 8px">Un viaje a Japón cargado de muestra para ver cómo funciona la app.</p><div class="btns">${TRIPS.some(t=>t.example)?'<span class="muted">Ya está en tus viajes.</span>':'<button class="btn" data-loadex="1">Cargar viaje de ejemplo</button>'}</div></div>
  <div class="card"><b>Pantalla de inicio</b><div class="btns"><button class="btn" data-showwelcome="1">Ver pantalla de inicio</button></div></div></div>`)}
@@ -1647,8 +1659,8 @@ document.addEventListener('submit',e=>{
  if(f==='fm'){const it=t&&t.items.find(x=>x.id===MEMO.id);if(it){it.memo={stars:MEMO.stars,note:val('fm-n'),photos:MEMO.photos};closeM();render()}return}
  if(f==='fn'){if(t)runNear(t);return}
  if(f==='fr'){if(t)runRoute(t);render();return}
- if(f==='fsb1'){const em=val('sb-e').toLowerCase(),s=document.getElementById('sb-s');s.hidden=false;s.textContent='Enviando…';sbSendCode(em).then(()=>{SBMAIL=em;settingsModal()},x=>{s.textContent=x.message||'No se pudo enviar.'});return}
- if(f==='fsb2'){const c=val('sb-c').replace(/\D/g,''),s=document.getElementById('sb-s');s.hidden=false;s.textContent='Entrando…';sbVerify(SBMAIL,c).then(()=>{SBMAIL='';settingsModal();const y=document.getElementById('sy-s');if(y)y.textContent='Sincronizando…';syncNow()},x=>{s.textContent=x.message});return}
+ if(f==='fsb1'){const em=val('sb-e').toLowerCase(),pw=document.getElementById('sb-p').value,cr=e.submitter&&e.submitter.value==='new',s=document.getElementById('sb-s');s.hidden=false;s.textContent=cr?'Creando la cuenta…':'Entrando…';
+  sbPass(em,pw,cr).then(k=>{if(k==='confirm'){s.textContent='Cuenta creada. Te llegó un mail de Supabase: tocá el link para confirmarla (la página que abre puede dar error, no importa) y después volvé y tocá "Entrar".';return}settingsModal();const y=document.getElementById('sy-s');if(y)y.textContent='Sincronizando…';syncNow()},x=>{s.textContent=x.message||'No se pudo entrar.'});return}
  if(f==='frs'){doRestore();return}
  if(f==='fv'){
   const s=val('fv-s'),en=val('fv-e');if(!(en>=s))return ferr('La fecha de fin tiene que ser igual o posterior a la de inicio.');if(diffD(s,en)>364)return ferr('El viaje puede durar hasta 365 días.');
