@@ -338,12 +338,13 @@ new MutationObserver(()=>document.querySelectorAll('img[src^="/_blob/"]').forEac
 const isBin=d=>d instanceof Blob&&!/json|html|text/.test(d.type||'');
 const capFix=()=>{const C=window.Capacitor;if(C&&!C.registerPlugin&&C.nativePromise)C.registerPlugin=n=>new Proxy({},{get:(_,m)=>m==='then'?undefined:(o)=>C.nativePromise(n,String(m),o||{})})};capFix();
 const isNat=()=>{capFix();const C=window.Capacitor;return !!(C&&C.registerPlugin&&C.isNativePlatform&&C.isNativePlatform())};
+const bigWrite=async(FS,o,txt)=>{const N=262144;let i=0;do{let j=Math.min(txt.length,i+N);if(j<txt.length){const c=txt.charCodeAt(j-1);if(c>=0xD800&&c<=0xDBFF)j--}const part=txt.slice(i,j);if(i===0)await FS.writeFile({...o,data:part,encoding:'utf8'});else await FS.appendFile({path:o.path,directory:o.directory,data:part,encoding:'utf8'});i=j}while(i<txt.length);return await FS.getUri({path:o.path,directory:o.directory})};
 const downloads={save:async({filename,data,share})=>{const C=window.Capacitor;if(!isNat()){if(window.GO_NATIVE)throw{code:'unavailable',message:'El teléfono no dejó guardar el archivo'};const b=data instanceof Blob?data:new Blob([data],{type:/\.html?$/i.test(filename)?'text/html':'application/json'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'}}
  const FS=C.registerPlugin('Filesystem'),SH=C.registerPlugin('Share'),bin=isBin(data);
  const payload=bin?await b64(data):(typeof data==='string'?data:await new Response(data).text()),enc=bin?{}:{encoding:'utf8'};let saved=false,err='';
- try{await FS.writeFile({path:'GoTrips/'+filename,data:payload,directory:'DOCUMENTS',recursive:true,...enc});saved=true}catch(e){err=String(e&&e.message||e)}
+ try{if(bin)await FS.writeFile({path:'GoTrips/'+filename,data:payload,directory:'DOCUMENTS',recursive:true});else await bigWrite(FS,{path:'GoTrips/'+filename,directory:'DOCUMENTS',recursive:true},payload);saved=true}catch(e){err=String(e&&e.message||e)}
  if(saved&&share===false)return{status:'saved',where:'Documentos/GoTrips'};
- try{const w=await FS.writeFile({path:filename,data:payload,directory:'CACHE',...enc});await SH.share({title:filename,dialogTitle:'Guardar o enviar',files:[w.uri]});if(!saved)return{status:'shared'}}
+ try{const w=bin?await FS.writeFile({path:filename,data:payload,directory:'CACHE'}):await bigWrite(FS,{path:filename,directory:'CACHE'},payload);await SH.share({title:filename,dialogTitle:'Guardar o enviar',files:[w.uri]});if(!saved)return{status:'shared'}}
  catch(e){const m=String(e&&e.message||e);if(/cancel/i.test(m)){if(saved)return{status:'saved',where:'Documentos/GoTrips'};throw{code:'cancelled'}}if(!saved)throw{code:'unavailable',message:m+(err?' / '+err:'')}}
  return{status:'saved',where:saved?'Documentos/GoTrips':''}}};
 if(isNat())window.goShareFile=async(filename,blob,title)=>{const C=window.Capacitor,FS=C.registerPlugin('Filesystem');
@@ -356,7 +357,7 @@ if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativ
   set:async list=>{const ln=LN();const pend=await ln.getPending();if(pend.notifications&&pend.notifications.length)await ln.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
    if(list.length){const p=await ln.checkPermissions();if(p.display!=='granted')return;await ln.schedule({notifications:list.map((n,k)=>({id:k+1,title:n.title,body:n.body,schedule:{at:new Date(n.at),allowWhileIdle:true}}))})}}}}
 if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){window.goAutoBackup=async(name,txt)=>{const FS=window.Capacitor.registerPlugin('Filesystem');
- await FS.writeFile({path:'GoTrips/'+name,data:txt,directory:'DOCUMENTS',encoding:'utf8',recursive:true});
+ await bigWrite(FS,{path:'GoTrips/'+name,directory:'DOCUMENTS',recursive:true},txt);
  try{const r=await FS.readdir({path:'GoTrips',directory:'DOCUMENTS'});const fs=(r.files||[]).map(f=>typeof f==='string'?f:f.name).filter(n=>/^Go viajes copia .*\.json$/.test(n)).sort();for(const n of fs.slice(0,-5))await FS.deleteFile({path:'GoTrips/'+n,directory:'DOCUMENTS'})}catch(e){}}}
 window.claude={use:async n=>n==='sample'?sample:n==='assets'?assets:n==='downloads'?downloads:null};
 })();
