@@ -1090,34 +1090,37 @@ async function famSend(t){const link=SITE+'viaje.html#'+t.famLink,msg='Seguí mi
  if(window.goShareText){try{await window.goShareText('Mi viaje',msg)}catch(e){say2('fl-s','No se abrió el menú de compartir.')}}else{try{await navigator.clipboard.writeText(msg);say2('fl-s','Copié el link: pegalo en WhatsApp o en un mail.')}catch(e){say2('fl-s','Copiá el link de arriba.')}}}
 // ---- planificador con IA
 function chatHTML(t){const C0=t.chat||[];return C0.map(m=>`<div class="bub ${m.r==='u'?'me':'ai'}">${esc(m.x)}</div>`).join('')||'<div class="bub ai">¡Hola! Soy tu planificador. Pedime cambios al viaje y te propongo cómo quedaría; vos decidís si se aplican.</div>'}
-function actLine(t,a){const it=a.id&&t.items.find(i=>i.id===a.id);if(a.type==='add')return '+ '+fmtD(a.d)+' '+(a.t||'')+' · '+a.a;if(a.type==='update'&&it)return '✎ '+it.a+(a.t?' → '+a.t:'')+(a.a&&a.a!==it.a?' → «'+a.a+'»':'')+(a.d&&a.d!==it.d?' → '+fmtD(a.d):'');if(a.type==='delete'&&it)return '✕ Quitar: '+it.a+' ('+fmtD(it.d)+')';if(a.type==='dates')return '📅 Fechas del viaje: '+fmtD(a.start)+' – '+fmtD(a.end);return ''}
-let CHP=null;
+function actLine(t,a){const it=a.id&&t.items.find(i=>i.id===a.id);if(a.type==='add')return '+ '+fmtD(a.d)+' '+(a.t||'')+' · '+a.a;if(a.type==='update'&&it)return '✎ '+it.a+' ('+fmtD(it.d)+')'+(a.t&&a.t!==it.t?' · hora → '+a.t:'')+(a.a&&a.a!==it.a?' → «'+a.a+'»':'')+(a.d&&a.d!==it.d?' → '+fmtD(a.d):'')+(a.tr&&a.tr!==it.tr?' · cómo llegar → '+a.tr:'')+(a.c&&a.c!==it.c?' · costo → '+a.c:'')+(a.tip&&a.tip!==it.tip?' · nota → '+a.tip:'');if(a.type==='delete'&&it)return '✕ Quitar: '+it.a+' ('+fmtD(it.d)+')';if(a.type==='dates')return '📅 Fechas del viaje: '+fmtD(a.start)+' – '+fmtD(a.end);return ''}
+let CHP=null,CHF=[];
 function chatModal(t){modal(`<div class="show" style="align-content:start;gap:10px"><h2 class="sec" style="margin:0">Planificador con IA</h2><div class="chat" id="ch-l">${chatHTML(t)}</div><div id="ch-a"></div><div class="status" id="ch-s" hidden></div>
- <div class="cats" style="padding:0">${['Sumá un día tranquilo con onsen','Qué hago si llueve mañana','Reordená el día para caminar menos','Agregá dónde comer ramen cada día'].map(s=>`<button type="button" data-chatsug="${esc(s)}">${esc(s)}</button>`).join('')}</div>
- <form id="fch" class="conv" style="grid-template-columns:1fr auto;align-items:end"><div class="field"><label for="ch-i">Tu pedido</label><textarea id="ch-i" style="min-height:60px" placeholder="Ej.: agregá 2 días en Nara con buena comida"></textarea></div><button class="btn main" style="min-height:48px">Enviar</button></form>
+ <div class="cats" style="padding:0">${['Corregí los traslados con el archivo que adjunto','Sumá un día tranquilo con onsen','Qué hago si llueve mañana','Reordená el día para caminar menos','Agregá dónde comer ramen cada día'].map(s=>`<button type="button" data-chatsug="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+ <form id="fch" class="conv" style="grid-template-columns:1fr auto;align-items:end"><div class="field"><label for="ch-i">Tu pedido</label><textarea id="ch-i" style="min-height:60px" placeholder="Ej.: agregá 2 días en Nara con buena comida"></textarea></div><button class="btn main" style="min-height:48px">Enviar</button>
+ <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><label class="btn" for="ch-f" style="cursor:pointer">${svgI('ticket')} Adjuntar PDF, foto o Excel</label><input id="ch-f" type="file" accept=".pdf,.xlsx,.xls,.csv,.ods,.txt,image/*" multiple hidden><span class="muted" id="ch-fn" style="font-size:13px">${CHF.length?esc(CHF.map(f=>f.name).join(', '))+' <button type="button" class="linkbtn" data-chfclear="1" style="border:0;background:none;color:var(--ai);text-decoration:underline;font:inherit">quitar</button>':''}</span></div></form>
  <div class="btns">${(t.chat||[]).length?'<button type="button" class="btn" data-chatclear="1">Borrar conversación</button>':''}<button type="button" class="btn dark" data-close="1">Cerrar</button></div></div>`,1);const l=document.getElementById('ch-l');l.scrollTop=l.scrollHeight}
-async function sendChat(t,msg){if(!msg)return;const s=document.getElementById('ch-s'),say=m=>{s.hidden=!m;s.textContent=m||''};
+async function sendChat(t,msg){const files=CHF.slice();if(!msg&&files.length)msg='Usá el archivo adjunto para corregir los traslados, transbordos y horarios del viaje.';if(!msg)return;const s=document.getElementById('ch-s'),say=m=>{s.hidden=!m;s.textContent=m||''};
  const sample=await getSample();if(!sample)return say('Esto usa la IA. Cargá tu clave en el engranaje.');
- t.chat=[...(t.chat||[]),{r:'u',x:msg}].slice(-20);document.getElementById('ch-l').innerHTML=chatHTML(t);document.getElementById('ch-i').value='';say('Pensando…');
- const hs=hotelsSorted(t).map(h=>`${h.ci} a ${h.co}: ${h.n} (${h.city||''})`).join('\n'),its=[...t.items].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:mins(a.t)-mins(b.t)).slice(0,220).map(i=>`${i.id} | ${i.d} | ${i.t||'-'} | ${i.a}`).join('\n');
+ let ftxt='',fimgs=[];if(files.length){say('Leyendo '+(files.length===1?'el archivo':'los archivos')+'…');try{for(const f of files){const r=await readFile(f);if(r.text)ftxt+='\n### Archivo: '+f.name+'\n'+r.text;if(r.images)fimgs.push(...r.images)}}catch(e){return say('No pude leer el archivo. Probá con otro formato o sacale una foto.')}ftxt=ftxt.slice(0,40000);fimgs=fimgs.slice(0,5);if(!ftxt.trim()&&!fimgs.length)return say('El archivo parece vacío.')}
+ t.chat=[...(t.chat||[]),{r:'u',x:msg+(files.length?' 📎 '+files.map(f=>f.name).join(', '):'')}].slice(-20);document.getElementById('ch-l').innerHTML=chatHTML(t);document.getElementById('ch-i').value='';CHF=[];const fn=document.getElementById('ch-fn');if(fn)fn.innerHTML='';say(files.length?'Comparando el archivo con tu viaje…':'Pensando…');
+ const hs=hotelsSorted(t).map(h=>`${h.ci} a ${h.co}: ${h.n} (${h.city||''})`).join('\n'),its=[...t.items].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:mins(a.t)-mins(b.t)).slice(0,220).map(i=>`${i.id} | ${i.d} | ${i.t||'-'} | ${i.a}`+(files.length?` | ${(i.tr||'-').slice(0,140)}`:'')).join('\n');
  const hist=t.chat.slice(-9,-1).map(m=>(m.r==='u'?'Usuario: ':'Go-Trips: ')+m.x).join('\n');
  try{const j=await sample.json(`Sos el planificador de viajes de Go-Trips. Ayudás a armar y modificar este viaje.
 Viaje: ${t.name}, del ${t.start} al ${t.end}. Países: ${tripCountries(t).map(k=>C(k).name).join(', ')}.
 Hoteles:
 ${hs||'(sin hoteles)'}
-Plan actual (id | fecha | hora | lugar):
+Plan actual (id | fecha | hora | lugar${files.length?' | cómo llegar':''}):
 ${its||'(vacío)'}
 ${hist?'Conversación previa:\n'+hist:''}
-Usuario: ${msg}
+Usuario: ${msg}${ftxt?'\nContenido del archivo que adjuntó el usuario:\n'+ftxt:''}${fimgs.length?'\nTambién adjuntó '+fimgs.length+' imagen(es): leelas.':''}${files.length?`
+Con el archivo: compará cada traslado o reserva con el plan actual. Si un traslado (tren, metro, bus, ferry, vuelo interno, transbordos) corresponde a una parada existente, usá "update" con ese id y poné en "tr" la ruta exacta del archivo (línea, estaciones, andén, transbordos, horarios de salida y llegada, precio). Corregí también "t" o "d" si el archivo trae otro horario o fecha. Agregá con "add" (k "Transporte") solo los traslados que no encajan en ninguna parada existente. No borres nada salvo que el archivo lo pida claramente. En "reply" resumí qué cambiaste.`:''}
 Respondé SOLO JSON: {"reply":"respuesta breve en español rioplatense","actions":[{"type":"add","d":"YYYY-MM-DD","t":"HH:MM - HH:MM","a":"lugar o actividad","k":"Atracción|Restaurante|Café|Compras|Transporte|Otro","city":"ciudad","tr":"cómo llegar","c":"costo aproximado","tip":"nota corta"},{"type":"update","id":"id existente","d":"","t":"","a":"","tip":""},{"type":"delete","id":"id existente"},{"type":"dates","start":"YYYY-MM-DD","end":"YYYY-MM-DD"}]}
-Usá actions solo si el usuario pide cambiar el plan (si solo pregunta, actions vacío). En update incluí solo los campos que cambian. Respetá las fechas del viaje salvo que pida cambiarlas. Lugares reales, horarios lógicos y cercanos entre sí.`,{cache:false});
-  const S_=v=>v==null?'':String(v).slice(0,300),ok=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''));
-  const acts=(j&&Array.isArray(j.actions)?j.actions:[]).filter(a=>a&&((a.type==='add'&&ok(a.d)&&a.a)||(a.type==='update'&&t.items.some(i=>i.id===a.id))||(a.type==='delete'&&t.items.some(i=>i.id===a.id))||(a.type==='dates'&&ok(a.start)&&ok(a.end)&&a.end>=a.start))).slice(0,40).map(a=>{const o={};Object.keys(a).forEach(k=>o[k]=S_(a[k]));return o});
+Usá actions solo si el usuario pide cambiar el plan (si solo pregunta, actions vacío). En update incluí solo los campos que cambian. Respetá las fechas del viaje salvo que pida cambiarlas. Lugares reales, horarios lógicos y cercanos entre sí.`,{cache:false,...(fimgs.length?{images:fimgs}:{})});
+  const S_=v=>v==null?'':String(v).slice(0,600),ok=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''));
+  const acts=(j&&Array.isArray(j.actions)?j.actions:[]).filter(a=>a&&((a.type==='add'&&ok(a.d)&&a.a)||(a.type==='update'&&t.items.some(i=>i.id===a.id))||(a.type==='delete'&&t.items.some(i=>i.id===a.id))||(a.type==='dates'&&ok(a.start)&&ok(a.end)&&a.end>=a.start))).slice(0,90).map(a=>{const o={};Object.keys(a).forEach(k=>o[k]=S_(a[k]));return o});
   t.chat=[...t.chat,{r:'a',x:S_(j&&j.reply)||'Listo.'}].slice(-20);save('trips',TRIPS);CHP=acts.length?acts:null;say('');
   document.getElementById('ch-l').innerHTML=chatHTML(t);const l=document.getElementById('ch-l');l.scrollTop=l.scrollHeight;
-  document.getElementById('ch-a').innerHTML=CHP?`<div class="acts"><b>Cambios propuestos</b>${CHP.map(a=>`<div>${esc(actLine(t,a))}</div>`).join('')}<div class="btns"><button type="button" class="btn main" data-chatapply="1">Aplicar cambios</button><button type="button" class="btn" data-chatdrop="1">Descartar</button></div></div>`:'';
+  document.getElementById('ch-a').innerHTML=CHP?`<div class="acts"><b>Cambios propuestos</b>${CHP.length>1?'<div class="muted" style="font-size:13px">Destildá los que no quieras.</div>':''}${CHP.map((a,k)=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" data-chk="${k}" checked style="margin-top:4px;width:18px;height:18px;flex:none"><span>${esc(actLine(t,a))}</span></label>`).join('')}<div class="btns"><button type="button" class="btn main" data-chatapply="1">Aplicar cambios</button><button type="button" class="btn" data-chatdrop="1">Descartar</button></div></div>`:'';
  }catch(e){say(errMsg(e))}}
-function applyChat(t){if(!CHP)return;let n=0;const f=['d','t','a','k','tr','c','tip','f'];
+function applyChat(t){if(!CHP)return;let n=0;const off=new Set([...document.querySelectorAll('#ch-a [data-chk]')].filter(x=>!x.checked).map(x=>+x.dataset.chk));CHP=CHP.filter((a,k)=>!off.has(k));const f=['d','t','a','k','tr','c','tip','f'];
  CHP.forEach((a,k)=>{if(a.type==='add'){const h=mins(a.t);t.items.push({id:'c'+Date.now()+k,d:a.d,t:hhmm((a.t||'').split(' - ')[0])?a.t:'',a:a.a,k:TYPES.some(x=>x[0]===a.k)?a.k:'',city:a.city,tr:a.tr,c:a.c,tip:a.tip,fr:h===9999?'':h<360?'Madrugada':h<720?'Mañana':h<1140?'Tarde':'Noche'});n++}
   else if(a.type==='update'){const it=t.items.find(i=>i.id===a.id);if(it){f.forEach(x=>{if(a[x])it[x]=a[x]});n++}}
   else if(a.type==='delete'){t.items=t.items.filter(i=>i.id!==a.id);n++}
@@ -1250,7 +1253,7 @@ function dashHTML(t,D){
  <div class="card wide"><div class="row"><span><div class="ic">${svgI('ticket')}</div><h2>Entradas y reservas</h2><div class="muted">${wl} en la billetera · ${done}/${t.todo.length} pendientes resueltas</div></span><button class="btn soft" data-scrollw="1">Abrir</button></div></div>
  <div class="card wide"><div class="gauge"><span><div class="ic">${svgI('money')}</div><h2>Presupuesto</h2><div class="muted">Gastado $${money(spent)} de ~$${money(plan)} (gasto diario)</div></span>
  <svg viewBox="0 0 100 60" role="img" aria-label="${Math.round(pct*100)}% del presupuesto diario usado"><path d="M10 52 A40 40 0 0 1 90 52" fill="none" stroke="var(--line)" stroke-width="9" stroke-linecap="round"/><path d="M10 52 A40 40 0 0 1 90 52" fill="none" stroke="${pct>.9?'var(--shu)':'var(--ok)'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(arc*pct).toFixed(1)} ${arc}"/><text x="50" y="50" text-anchor="middle" font-size="15" font-weight="900" fill="var(--ink)">${Math.round(pct*100)}%</text></svg></div></div>
- <div class="card wide"><div class="row"><span><div class="ic">${svgI('spark')}</div><h2>Planificador con IA</h2><div class="muted">Pedile cambios al plan: «sumá un día en Nara», «hacé el 12 más tranquilo».</div></span><button class="btn soft" data-chat="1">Abrir</button></div></div>
+ <div class="card wide"><div class="row"><span><div class="ic">${svgI('spark')}</div><h2>Planificador con IA</h2><div class="muted">Pedile cambios al plan: «sumá un día en Nara», «hacé el 12 más tranquilo». También podés subirle un PDF, foto o Excel con traslados o horarios corregidos.</div></span><span style="display:grid;gap:6px"><button class="btn soft" data-chat="1">Abrir</button><button class="btn soft" data-chatfile="1">Subir archivo</button></span></div></div>
  <div class="card"><div class="ic">${svgI('list')}</div><h2>Antes de viajar</h2><div class="muted">${(t.prep||[]).length?(t.prep.filter(x=>x.ok).length+' de '+t.prep.length+' listas'):'Visa, seguro, eSIM, enchufes…'}</div><button class="btn soft" data-prep="1">${(t.prep||[]).length?'Ver lista':'Armar lista'}</button></div>
  <div class="card"><div class="ic">${svgI('ticket')}</div><h2>Compartir</h2><div class="muted">El itinerario para tu familia.</div><button class="btn soft" data-share="1">Compartir</button></div>
  ${tzHTML(t)}
@@ -1778,6 +1781,8 @@ document.addEventListener('click',e=>{
  else if(ds.chat){chatModal(t)}
  else if(ds.chatsug){const i=document.getElementById('ch-i');if(i){i.value=ds.chatsug;i.focus()}}
  else if(ds.chatapply){applyChat(t)}
+ else if(ds.chatfile){chatModal(t);const i=document.getElementById('ch-i');if(i)i.value='Corregí los traslados con el archivo que adjunto';const f=document.getElementById('ch-f');if(f)f.click()}
+ else if(ds.chfclear){CHF=[];const fn=document.getElementById('ch-fn');if(fn)fn.innerHTML=''}
  else if(ds.chatdrop){CHP=null;document.getElementById('ch-a').innerHTML=''}
  else if(ds.chatclear){t.chat=[];CHP=null;save('trips',TRIPS);chatModal(t)}
  else if(ds.prep){prepModal(t)}
@@ -1820,6 +1825,7 @@ document.addEventListener('click',e=>{
  else if(ds.del){t.gastos=t.gastos.filter(x=>String(x.id)!==ds.del);render()}
  else if(ds.clearex){t.gastos=t.gastos.filter(x=>!x.ex);render()}
 });
+document.addEventListener('change',e=>{if(e.target.id==='ch-f'){CHF=[...e.target.files].slice(0,6);const fn=document.getElementById('ch-fn');if(fn)fn.innerHTML=CHF.length?esc(CHF.map(f=>f.name).join(', '))+' <button type="button" class="linkbtn" data-chfclear="1" style="border:0;background:none;color:var(--ai);text-decoration:underline;font:inherit">quitar</button>':'';e.target.value='';return}});
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.fion!==undefined){const f=FI.list[+e.target.dataset.fion];if(f){f.on=e.target.checked;drawFI()}return}
  if(e.target.id==='hp-f'&&e.target.files[0]&&T()){setHotelPhoto(T(),e.target.dataset.hid,e.target.files[0]);return}
  if(e.target.dataset&&e.target.dataset.bkon!==undefined){const h=BK.list[+e.target.dataset.bkon];if(h){h.on=e.target.checked;drawBooking()}return}
