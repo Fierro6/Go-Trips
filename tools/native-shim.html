@@ -4,13 +4,14 @@ window.GO_NATIVE=true;
 const KEY='gonihon-apikey',MODEL='claude-sonnet-5-5';
 const getKey=()=>{try{return localStorage.getItem(KEY)||''}catch(e){return ''}};
 const b64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>ko(r.error);r.readAsDataURL(b)});
-const GMODELS=['gemini-2.5-flash','gemini-flash-latest'];
+const GMODELS=['gemini-2.5-flash','gemini-flash-latest','gemini-2.5-flash-lite'];
 async function gemini(key,text,imgs,opts){
  const parts=[];for(const b of imgs){const mt=/^image\/(jpeg|png|webp)$/.test(b.type||'')?b.type:'image/jpeg';parts.push({inline_data:{mime_type:mt,data:await b64(b)}})}
  parts.push({text});const mk=m=>{const g={maxOutputTokens:16000};if(opts.json)g.responseMimeType='application/json';if(m==='gemini-2.5-flash')g.thinkingConfig={thinkingBudget:opts.modelTier==='quick'?0:1024};return JSON.stringify({contents:[{role:'user',parts}],generationConfig:g})};
  let res;
  for(const m of GMODELS){try{res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:opts.signal,headers:{'content-type':'application/json','x-goog-api-key':key},body:mk(m)})}catch(e){if(e&&e.name==='AbortError')throw{code:'cancelled'};throw{code:'offline'}}
-  if(res.status!==404&&res.status!==400)break}
+  // saturado (503), error interno (500), límite por minuto (429) o modelo no disponible: probar el siguiente
+  if(res.ok||res.status===401||res.status===403)break}
  if(res.status===429)throw{code:'rate_limited'};
  if(res.status===400||res.status===401||res.status===403){let m='';try{m=JSON.stringify(await res.json())}catch(e){}if(/API_KEY|PERMISSION|key/i.test(m)||res.status!==400)throw{code:'bad_key'};throw{code:'upstream_error'}}
  if(!res.ok)throw{code:'upstream_error'};
@@ -38,7 +39,11 @@ async function call(input,opts){opts=opts||{};const key=getKey();if(!key){if(win
 }
 function parse(s){try{return JSON.parse(s)}catch(e){}const m=/```(?:json)?\s*([\s\S]*?)```/.exec(s);if(m){try{return JSON.parse(m[1])}catch(e){}}const a=s.search(/[\[{]/),b=Math.max(s.lastIndexOf('}'),s.lastIndexOf(']'));if(a>=0&&b>a){try{return JSON.parse(s.slice(a,b+1))}catch(e){}}throw{code:'invalid_json',text:s}}
 const sample=(i,o)=>call(i,o);
-sample.json=async(i,o)=>{o=Object.assign({},o||{},{json:true});const r=await call(i,o);if(r.truncated)throw{code:'invalid_json',text:r.text};return parse(r.text)};
+// Reintentos: la IA a veces responde «saturado» o manda el JSON cortado; se prueba hasta 3 veces antes de mostrar el error
+const RETRY=['upstream_error','rate_limited','empty_completion','invalid_json'];
+const wait=(ms,sig)=>new Promise((ok,ko)=>{const h=setTimeout(ok,ms);if(sig)sig.addEventListener('abort',()=>{clearTimeout(h);ko({code:'cancelled'})},{once:true})});
+async function retry(fn,o){for(let n=0;;n++){try{return await fn()}catch(e){if(n>=2||!e||!RETRY.includes(e.code)||(o&&o.signal&&o.signal.aborted))throw e;await wait(1500*(n+1),o&&o.signal)}}}
+sample.json=async(i,o)=>{o=Object.assign({},o||{},{json:true});return retry(async()=>{const r=await call(i,o);if(r.truncated)throw{code:'invalid_json',text:r.text};return parse(r.text)},o)};
 sample.limits=async()=>({maxPromptBytes:262144,images:{maxCount:5,maxInputBytes:20000000,mediaTypes:['image/jpeg','image/png','image/webp']}});
 const idb=()=>new Promise((ok,ko)=>{const r=indexedDB.open('gotrips',1);r.onupgradeneeded=()=>r.result.createObjectStore('blobs');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 const put=async(id,b)=>{const d=await idb();await new Promise((ok,ko)=>{const tx=d.transaction('blobs','readwrite');tx.objectStore('blobs').put(b,id);tx.oncomplete=()=>ok();tx.onerror=()=>ko(tx.error)})};

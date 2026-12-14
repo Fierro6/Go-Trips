@@ -293,13 +293,14 @@ window.GO_NATIVE=true;
 const KEY='gonihon-apikey',MODEL='claude-sonnet-5-5';
 const getKey=()=>{try{return localStorage.getItem(KEY)||''}catch(e){return ''}};
 const b64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>ko(r.error);r.readAsDataURL(b)});
-const GMODELS=['gemini-2.5-flash','gemini-flash-latest'];
+const GMODELS=['gemini-2.5-flash','gemini-flash-latest','gemini-2.5-flash-lite'];
 async function gemini(key,text,imgs,opts){
  const parts=[];for(const b of imgs){const mt=/^image\/(jpeg|png|webp)$/.test(b.type||'')?b.type:'image/jpeg';parts.push({inline_data:{mime_type:mt,data:await b64(b)}})}
  parts.push({text});const mk=m=>{const g={maxOutputTokens:16000};if(opts.json)g.responseMimeType='application/json';if(m==='gemini-2.5-flash')g.thinkingConfig={thinkingBudget:opts.modelTier==='quick'?0:1024};return JSON.stringify({contents:[{role:'user',parts}],generationConfig:g})};
  let res;
  for(const m of GMODELS){try{res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:opts.signal,headers:{'content-type':'application/json','x-goog-api-key':key},body:mk(m)})}catch(e){if(e&&e.name==='AbortError')throw{code:'cancelled'};throw{code:'offline'}}
-  if(res.status!==404&&res.status!==400)break}
+  // saturado (503), error interno (500), límite por minuto (429) o modelo no disponible: probar el siguiente
+  if(res.ok||res.status===401||res.status===403)break}
  if(res.status===429)throw{code:'rate_limited'};
  if(res.status===400||res.status===401||res.status===403){let m='';try{m=JSON.stringify(await res.json())}catch(e){}if(/API_KEY|PERMISSION|key/i.test(m)||res.status!==400)throw{code:'bad_key'};throw{code:'upstream_error'}}
  if(!res.ok)throw{code:'upstream_error'};
@@ -327,7 +328,11 @@ async function call(input,opts){opts=opts||{};const key=getKey();if(!key){if(win
 }
 function parse(s){try{return JSON.parse(s)}catch(e){}const m=/```(?:json)?\s*([\s\S]*?)```/.exec(s);if(m){try{return JSON.parse(m[1])}catch(e){}}const a=s.search(/[\[{]/),b=Math.max(s.lastIndexOf('}'),s.lastIndexOf(']'));if(a>=0&&b>a){try{return JSON.parse(s.slice(a,b+1))}catch(e){}}throw{code:'invalid_json',text:s}}
 const sample=(i,o)=>call(i,o);
-sample.json=async(i,o)=>{o=Object.assign({},o||{},{json:true});const r=await call(i,o);if(r.truncated)throw{code:'invalid_json',text:r.text};return parse(r.text)};
+// Reintentos: la IA a veces responde «saturado» o manda el JSON cortado; se prueba hasta 3 veces antes de mostrar el error
+const RETRY=['upstream_error','rate_limited','empty_completion','invalid_json'];
+const wait=(ms,sig)=>new Promise((ok,ko)=>{const h=setTimeout(ok,ms);if(sig)sig.addEventListener('abort',()=>{clearTimeout(h);ko({code:'cancelled'})},{once:true})});
+async function retry(fn,o){for(let n=0;;n++){try{return await fn()}catch(e){if(n>=2||!e||!RETRY.includes(e.code)||(o&&o.signal&&o.signal.aborted))throw e;await wait(1500*(n+1),o&&o.signal)}}}
+sample.json=async(i,o)=>{o=Object.assign({},o||{},{json:true});return retry(async()=>{const r=await call(i,o);if(r.truncated)throw{code:'invalid_json',text:r.text};return parse(r.text)},o)};
 sample.limits=async()=>({maxPromptBytes:262144,images:{maxCount:5,maxInputBytes:20000000,mediaTypes:['image/jpeg','image/png','image/webp']}});
 const idb=()=>new Promise((ok,ko)=>{const r=indexedDB.open('gotrips',1);r.onupgradeneeded=()=>r.result.createObjectStore('blobs');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 const put=async(id,b)=>{const d=await idb();await new Promise((ok,ko)=>{const tx=d.transaction('blobs','readwrite');tx.objectStore('blobs').put(b,id);tx.oncomplete=()=>ok();tx.onerror=()=>ko(tx.error)})};
@@ -832,7 +837,7 @@ function formHotel(t,h){
 
 const num=v=>{const n=Number(v);return isFinite(n)&&n>0?n:0};
 const getSample=async()=>{try{return window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){return null}};
-const ERR={no_key:window.GO_NATIVE?'Para usar la IA, entrá con tu cuenta (engranaje → Cuenta y sincronización) o cargá tu propia clave de Claude o Gemini en Configuración.':'Para usar la IA en la app, cargá tu clave de Claude o Gemini en Mis viajes → Configuración.',ai_conn:'No se pudo conectar con la IA de la cuenta. En Supabase revisá que la función de IA (hyper-service) esté creada y con «Verify JWT» apagado.',quota:'Llegaste al límite diario de consultas de IA de tu cuenta. Mañana se renueva; si la necesitás ya, cargá tu propia clave en Configuración.',no_ai:'La IA incluida con la cuenta todavía no está configurada. Mientras tanto, cargá tu propia clave de Claude o Gemini en Configuración.',bad_key:'La clave no es válida. Revisala en Mis viajes → Configuración.',offline:'No hay conexión a internet. Probá de nuevo cuando tengas señal.',not_granted:'No se dio permiso para usar Claude en esta página.',sampling_disabled:'Claude no está disponible para esta cuenta.',rate_limited:'Demasiados pedidos seguidos. Probá de nuevo en un rato.',session_expired:'Tenés que volver a iniciar sesión en Claude.',invalid_json:'La respuesta llegó incompleta. Probá de nuevo o con menos contenido.',prompt_too_large:'El archivo es demasiado largo. Probá con una parte.',refused:'Claude no pudo procesar este contenido.',image_rejected:'La imagen no se pudo leer. Probá con otra.',empty_completion:'No llegó respuesta. Probá de nuevo.'};
+const ERR={no_key:window.GO_NATIVE?'Para usar la IA, entrá con tu cuenta (engranaje → Cuenta y sincronización) o cargá tu propia clave de Claude o Gemini en Configuración.':'Para usar la IA en la app, cargá tu clave de Claude o Gemini en Mis viajes → Configuración.',ai_conn:'No se pudo conectar con la IA de la cuenta. En Supabase revisá que la función de IA (hyper-service) esté creada y con «Verify JWT» apagado.',quota:'Llegaste al límite diario de consultas de IA de tu cuenta. Mañana se renueva; si la necesitás ya, cargá tu propia clave en Configuración.',no_ai:'La IA incluida con la cuenta todavía no está configurada. Mientras tanto, cargá tu propia clave de Claude o Gemini en Configuración.',bad_key:'La clave no es válida. Revisala en Mis viajes → Configuración.',offline:'No hay conexión a internet. Probá de nuevo cuando tengas señal.',not_granted:'No se dio permiso para usar Claude en esta página.',sampling_disabled:'Claude no está disponible para esta cuenta.',rate_limited:'Demasiados pedidos seguidos. Probá de nuevo en un rato.',session_expired:'Tenés que volver a iniciar sesión en Claude.',invalid_json:'La respuesta llegó incompleta. Probá de nuevo o con menos contenido.',prompt_too_large:'El archivo es demasiado largo. Probá con una parte.',refused:'Claude no pudo procesar este contenido.',image_rejected:'La imagen no se pudo leer. Probá con otra.',empty_completion:'No llegó respuesta. Probá de nuevo.',upstream_error:'La IA está saturada en este momento (lo probé varias veces). Esperá un minuto y probá de nuevo.',lib:'No se pudo cargar una parte de la app. Revisá la conexión.'};
 const errMsg=e=>ERR[e&&e.code]||'Algo falló. Probá de nuevo.';
 const loadCSS=href=>new Promise((ok,ko)=>{if(document.querySelector('link[href="'+href+'"]'))return ok();const l=document.createElement('link');l.rel='stylesheet';l.href=href;l.onload=ok;l.onerror=()=>ko({code:'lib'});document.head.appendChild(l)});
 const loadJS=src=>new Promise((ok,ko)=>{if(document.querySelector('script[src="'+src+'"]'))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko({code:'lib'});document.head.appendChild(s)});

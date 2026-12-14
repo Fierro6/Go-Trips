@@ -7,7 +7,7 @@ const CORS = {
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
-const MODELS = ['gemini-2.5-flash', 'gemini-flash-latest'];
+const MODELS = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite'];
 const LIMIT = Number(Deno.env.get('AI_DAILY_LIMIT') || '80');
 const out = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...CORS, 'content-type': 'application/json' } });
@@ -51,17 +51,26 @@ Deno.serve(async (req) => {
   }
   parts.push({ text });
 
+  // Si un modelo está saturado (503), falla (500), llegó a su límite por minuto (429) o no existe,
+  // se reintenta una vez y después se prueba el siguiente.
   let res: Response | null = null;
-  for (const m of MODELS) {
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  outer: for (const m of MODELS) {
     const g: Record<string, unknown> = { maxOutputTokens: 16000 };
     if (body.json) g.responseMimeType = 'application/json';
     if (m === 'gemini-2.5-flash') g.thinkingConfig = { thinkingBudget: body.quick ? 0 : 1024 };
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY },
-      body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: g }),
-    });
-    if (res.status !== 404 && res.status !== 400) break;
+    for (let n = 0; n < 2; n++) {
+      try {
+        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY },
+          body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: g }),
+        });
+      } catch { res = null; }
+      if (res && (res.ok || res.status === 401 || res.status === 403)) break outer;
+      if (res && (res.status === 404 || res.status === 400)) break; // este modelo no sirve: el siguiente
+      if (n === 0) await sleep(1200);
+    }
   }
   if (!res) return out({ code: 'upstream_error' }, 502);
   if (res.status === 429) return out({ code: 'rate_limited' }, 429);
