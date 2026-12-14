@@ -59,6 +59,7 @@ a{color:inherit}
 .card h2,.sec{font-size:20px;margin:0 0 8px;font-weight:900;letter-spacing:-.01em}
 .sec{margin-top:26px}
 .hotel-tonight{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.hbtns{display:grid;gap:8px}.hbtns .btn{justify-content:center}
 .ja{font-size:15px}
 .muted{color:var(--mute);font-size:14px}
 .warn{border-left:4px solid var(--shu)}
@@ -632,7 +633,7 @@ function vHoy(t,D){
  ${t.example&&diffD(today,t.start)>0?`<p class="muted" style="margin:0">Viaje de ejemplo con los datos del Excel, sin confirmar.</p>`:''}
  <button class="fab" data-fab="1">+ Agregar</button>
  ${its.length||hev.length||WD.loose.length?`<ul class="list">${list}${WD.loose.map(wevHTML).join('')}</ul>`:empty}
- ${h?`<div class="card hotel-tonight"><div><div class="muted">Esta noche dormís en</div><button class="hcard" data-hotel="${esc(h.id)}"><b>${esc(h.n)}</b>${h.room?`<div class="muted">${esc(h.room)}</div>`:''}</button><div class="ja">${esc(h.ja||h.city||'')}</div></div><button class="btn main" data-taxi="${esc(h.id)}">Taxi</button></div>`:(t.day<t.end&&t.hotels.length?`<div class="card warn"><b>Esta noche no hay hotel cargado.</b></div>`:'')}
+ ${h?`<div class="card hotel-tonight"><div><div class="muted">Esta noche dormís en</div><button class="hcard" data-hotel="${esc(h.id)}"><b>${esc(h.n)}</b>${h.room?`<div class="muted">${esc(h.room)}</div>`:''}</button><div class="ja">${esc(h.ja||h.city||'')}</div></div><div class="hbtns"><button class="btn main" data-taxi="${esc(h.id)}">Taxi</button><button class="btn" data-route="H${esc(t.day)}">Cómo llegar</button></div>${(()=>{const o=t.night&&t.night[t.day]&&t.night[t.day].route&&t.night[t.day].route.options&&t.night[t.day].route.options[0];return o?`<div class="saved" style="grid-column:1/-1">Ruta al hotel guardada: ${esc(o.title||'')} · ${num(o.minutes)} min${hhmm(o.depart)?' · salís '+hhmm(o.depart):''}</div>`:''})()}</div>`:(t.day<t.end&&t.hotels.length?`<div class="card warn"><b>Esta noche no hay hotel cargado.</b></div>`:'')}
  ${routeCardHTML(t,t.day)}
  <div class="btns" style="margin-top:16px"><button class="btn ${done?'':'dark'}" data-stamp="1">${done?'Quitar sello del día':'Sellar el día como vivido'}</button>${D.length>1&&(t.day===t.start||t.day===t.end)?`<button class="btn" data-dropday="1" data-confirm="1">Quitar este día del viaje</button>`:''}</div></div>`;
 }
@@ -888,7 +889,7 @@ function pickRoute(t,id,leg,k){
  const R=routeTarget(t,id);if(!R)return null;const r=R.obj.route;if(!r)return null;
  const o=(leg==='r'?r.ride:r.options||[])[k];if(!o)return null;
  const steps=(Array.isArray(o.steps)?o.steps:[]).filter(s=>s&&(s.from||s.to||s.line||s.mode));if(!steps.length)return null;
- const grp=String(id)+':'+leg,city=R.city||cityOf(t,R.d)[0],title=o.title||'Ruta',isF=String(id).startsWith('F');
+ const grp=String(id)+':'+leg,city=R.city||cityOf(t,R.d)[0],title=o.title||'Ruta',isF=/^[FH]/.test(String(id));
  const keep=leg==='r'&&!isF?R.obj:null;
  // si ya se había elegido otra opción, volver primero a los horarios de antes
  // (solo mientras la ventana sigue abierta: si después cambiás horarios a mano, no se pisan)
@@ -921,8 +922,15 @@ function pickRoute(t,id,leg,k){
 function txSaved(r){const a=r.options&&r.options[0],b=r.ride&&r.ride[0],ln=o=>(o.steps||[]).filter(s=>!/pie|walk/.test(norm(s.mode||''))).map(s=>((s.mode&&s.line&&!norm(s.line).includes(norm(s.mode))&&!/metro|bus/.test(norm(s.mode)))?s.mode+' ':'')+(s.line||s.mode||'')).filter(x=>x.trim()).join(' → ')||o.title||'';
  return `<div class="saved txs">${a?`<div><b>1.</b> A la estación${r.s1?' '+esc(r.s1):''}: ${esc(ln(a)||'a pie')}${num(a.minutes)?' · '+num(a.minutes)+' min':''}</div>`:''}${b?`<div><b>2.</b> Tomá ${esc(ln(b))}${r.s2?' hasta '+esc(r.s2):''}${num(b.minutes)?' · '+num(b.minutes)+' min':''}${num(b.fare||b.yen)?' · '+fareTxt(b,r):''}</div>`:''}</div>`}
 function routeTarget(t,id){
+ if(/^H\d{4}-\d{2}-\d{2}$/.test(String(id))){const d=String(id).slice(1),h=hotelFor(t,d);if(!h)return null;const city=cityOf(t,d)[0];
+  // desde la última parada del día (si es un traslado, desde su estación de llegada), saliendo cuando termina
+  const its=byDay(t,d).filter(i=>i.a),l=its[its.length-1];let from='',st='';
+  if(l){const s2=isTx(l)?txSt(l)[1]:'';const nm=l.a.split(/[:(]/)[0].replace(/\s+y\s+(regreso|vuelta|traslado)\b.*$/i,'').trim(),moved=nm!==l.a.split(/[:(]/)[0].trim();
+  from=s2?stQ(s2,{city:l.city||city}):(l.q||nm+(l.city?', '+l.city:moved?'':', '+city));const [a,z]=(l.t||'').split(' - ');st=(hhmm((z||'').trim())||hhmm((a||'').trim())||'')}
+  t.night=t.night||{};const obj=t.night[d]=t.night[d]||{};
+  return{obj,id,d,st,leave:true,night:true,from,to:h.n+', '+(h.addr||h.city||''),country:h.country||dayCountry(t,d),title:'Cómo llegar al hotel',last:l?l.a:''}}
  if(String(id).startsWith('F')){const f=(t.flights||[]).find(x=>'F'+x.id===id);if(!f)return null;const d=f.arr.slice(0,10),h=t.hotels.find(x=>x.ci===d)||hotelFor(t,d);
-  return{obj:f,id,d,st:f.arr.slice(11,16),leave:true,from:(f.to.name||f.to.code)+(f.tTo?' Terminal '+f.tTo:'')+(f.to.city?', '+f.to.city:''),to:h?h.n+', '+(h.addr||h.city||''):'',country:f.to.country||dayCountry(t,d),title:'Del aeropuerto al hotel'}}
+  return{obj:f,id,d,st:f.arr.slice(11,16),leave:true,air:true,from:(f.to.name||f.to.code)+(f.tTo?' Terminal '+f.tTo:'')+(f.to.city?', '+f.to.city:''),to:h?h.n+', '+(h.addr||h.city||''):'',country:f.to.country||dayCountry(t,d),title:'Del aeropuerto al hotel'}}
  const it=t.items.find(x=>x.id===id);if(!it)return null;
  const base={obj:it,id,d:it.d,st:it.t?(it.t.split(' - ')[0]||'').trim():'',leave:false,from:originFor(t,it),to:it.q||(it.a+', '+cityOf(t,it.d)[0]),country:dayCountry(t,it.d),title:'Cómo llegar'};
  if(isTx(it)){const [s1,s2]=txSt(it);return{...base,tx:true,leave:true,s1,s2,city:((hotelFor(t,addD(it.d,-1))||{}).city)||cityOf(t,it.d)[0],title:'Cómo llegar y qué tomar'}}
@@ -1784,7 +1792,7 @@ async function runRoute(t){
  const prompt=`Sos experto en transporte público de ${c.name} (trenes, metro, buses, ferries${jp?', Shinkansen y JR':''}). Recomendá cómo ir en transporte público:
 Desde: ${from}
 Hasta: ${to}
-Fecha: ${R.d}${st?(R.leave?', saliendo cerca de las '+st+' (después de aterrizar)':', para llegar cerca de las '+st):''}${R.leave?'\nEs la llegada desde el aeropuerto con equipaje: incluí siempre una opción en taxi con su precio aproximado, y si hay tren o bus directo al centro (limusina, express), mencionalo.':''}
+Fecha: ${R.d}${st?(R.leave?', saliendo cerca de las '+st+(R.air?' (después de aterrizar)':''):', para llegar cerca de las '+st):''}${R.night?'\nEs la vuelta al hotel al final del día: incluí también una opción en taxi con su precio aproximado.':''}${R.air?'\nEs la llegada desde el aeropuerto con equipaje: incluí siempre una opción en taxi con su precio aproximado, y si hay tren o bus directo al centro (limusina, express), mencionalo.':''}
 Respondé SOLO con JSON: {"options":[{"title":"Recomendada|Más rápida|Más barata","depart":"HH:MM","arrive":"HH:MM","minutes":0,"fare":0,${jp?'"jrpass":"cubre|no cubre|parcial",':''}"steps":[{"mode":"A pie|Metro|Tren|${jp?'Shinkansen':'Tren rápido'}|Bus|Ferry|Taxi","line":"nombre real de la línea o servicio","from":"estación o punto","to":"estación o punto","minutes":0}]}],"tip":"un consejo corto y práctico"}
 De 1 a 3 opciones distintas, la mejor primero. "depart" y "arrive": hora realista de salida y de llegada de esa opción según las frecuencias habituales (si no hay combinación que llegue justo a la hora pedida, está bien llegar unos minutos después: no adelantes la salida para forzarlo). "fare" es la tarifa total aproximada por adulto en ${c.cur}; si no la conocés con razonable seguridad, poné 0. No inventes horarios ni números de andén. Textos en español y cortos.`;
  go.disabled=true;rCtl=new AbortController();say('Buscando la mejor ruta…');
