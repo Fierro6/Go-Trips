@@ -327,11 +327,18 @@ async function call(input,opts){opts=opts||{};const key=getKey();if(!key){if(win
  return{text:out,truncated:j.stop_reason==='max_tokens'};
 }
 function parse(s){try{return JSON.parse(s)}catch(e){}const m=/```(?:json)?\s*([\s\S]*?)```/.exec(s);if(m){try{return JSON.parse(m[1])}catch(e){}}const a=s.search(/[\[{]/),b=Math.max(s.lastIndexOf('}'),s.lastIndexOf(']'));if(a>=0&&b>a){try{return JSON.parse(s.slice(a,b+1))}catch(e){}}throw{code:'invalid_json',text:s}}
-const sample=(i,o)=>call(i,o);
-// Reintentos: la IA a veces responde «saturado» o manda el JSON cortado; se prueba hasta 3 veces antes de mostrar el error
-const RETRY=['upstream_error','rate_limited','empty_completion','invalid_json'];
+// Reintentos: si la IA está saturada, se corta la conexión o llega una respuesta rota, se vuelve a probar sola
+// con esperas cada vez más largas, hasta que funcione. Se detiene si la persona cierra la ventana o cancela.
+const RETRY=['upstream_error','rate_limited','empty_completion','invalid_json','offline','ai_conn'];
+const WAITS=[3,5,8,12,15,20],MAXMS=15*60e3;
 const wait=(ms,sig)=>new Promise((ok,ko)=>{const h=setTimeout(ok,ms);if(sig)sig.addEventListener('abort',()=>{clearTimeout(h);ko({code:'cancelled'})},{once:true})});
-async function retry(fn,o){for(let n=0;;n++){try{return await fn()}catch(e){if(n>=2||!e||!RETRY.includes(e.code)||(o&&o.signal&&o.signal.aborted))throw e;await wait(1500*(n+1),o&&o.signal)}}}
+const modalOpen=()=>{const m=document.getElementById('modal');return !m||!m.hidden};
+async function retry(fn,o){const t0=Date.now();for(let n=0;;n++){try{return await fn()}catch(e){
+ if(!e||!RETRY.includes(e.code)||(o&&o.signal&&o.signal.aborted)||!modalOpen()||Date.now()-t0>MAXMS)throw e;
+ let secs=WAITS[Math.min(n,WAITS.length-1)];
+ for(;secs>0;secs--){try{document.dispatchEvent(new CustomEvent('go-ai-retry',{detail:{n:n+1,secs,code:e.code}}))}catch(x){}
+  await wait(1000,o&&o.signal);if(!modalOpen())throw{code:'cancelled'};if(e.code==='offline'&&navigator.onLine===false)secs++}}}}
+const sample=(i,o)=>retry(()=>call(i,o),o);
 sample.json=async(i,o)=>{o=Object.assign({},o||{},{json:true});return retry(async()=>{const r=await call(i,o);if(r.truncated)throw{code:'invalid_json',text:r.text};return parse(r.text)},o)};
 sample.limits=async()=>({maxPromptBytes:262144,images:{maxCount:5,maxInputBytes:20000000,mediaTypes:['image/jpeg','image/png','image/webp']}});
 const idb=()=>new Promise((ok,ko)=>{const r=indexedDB.open('gotrips',1);r.onupgradeneeded=()=>r.result.createObjectStore('blobs');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
@@ -837,7 +844,7 @@ function formHotel(t,h){
 
 const num=v=>{const n=Number(v);return isFinite(n)&&n>0?n:0};
 const getSample=async()=>{try{return window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){return null}};
-const ERR={no_key:window.GO_NATIVE?'Para usar la IA, entrá con tu cuenta (engranaje → Cuenta y sincronización) o cargá tu propia clave de Claude o Gemini en Configuración.':'Para usar la IA en la app, cargá tu clave de Claude o Gemini en Mis viajes → Configuración.',ai_conn:'No se pudo conectar con la IA de la cuenta. En Supabase revisá que la función de IA (hyper-service) esté creada y con «Verify JWT» apagado.',quota:'Llegaste al límite diario de consultas de IA de tu cuenta. Mañana se renueva; si la necesitás ya, cargá tu propia clave en Configuración.',no_ai:'La IA incluida con la cuenta todavía no está configurada. Mientras tanto, cargá tu propia clave de Claude o Gemini en Configuración.',bad_key:'La clave no es válida. Revisala en Mis viajes → Configuración.',offline:'No hay conexión a internet. Probá de nuevo cuando tengas señal.',not_granted:'No se dio permiso para usar Claude en esta página.',sampling_disabled:'Claude no está disponible para esta cuenta.',rate_limited:'Demasiados pedidos seguidos. Probá de nuevo en un rato.',session_expired:'Tenés que volver a iniciar sesión en Claude.',invalid_json:'La respuesta llegó incompleta. Probá de nuevo o con menos contenido.',prompt_too_large:'El archivo es demasiado largo. Probá con una parte.',refused:'Claude no pudo procesar este contenido.',image_rejected:'La imagen no se pudo leer. Probá con otra.',empty_completion:'No llegó respuesta. Probá de nuevo.',upstream_error:'La IA está saturada en este momento (lo probé varias veces). Esperá un minuto y probá de nuevo.',lib:'No se pudo cargar una parte de la app. Revisá la conexión.'};
+const ERR={no_key:window.GO_NATIVE?'Para usar la IA, entrá con tu cuenta (engranaje → Cuenta y sincronización) o cargá tu propia clave de Claude o Gemini en Configuración.':'Para usar la IA en la app, cargá tu clave de Claude o Gemini en Mis viajes → Configuración.',ai_conn:'No se pudo conectar con la IA de la cuenta. En Supabase revisá que la función de IA (hyper-service) esté creada y con «Verify JWT» apagado.',quota:'Llegaste al límite diario de consultas de IA de tu cuenta. Mañana se renueva; si la necesitás ya, cargá tu propia clave en Configuración.',no_ai:'La IA incluida con la cuenta todavía no está configurada. Mientras tanto, cargá tu propia clave de Claude o Gemini en Configuración.',bad_key:'La clave no es válida. Revisala en Mis viajes → Configuración.',offline:'No hay conexión a internet. Probá de nuevo cuando tengas señal.',not_granted:'No se dio permiso para usar Claude en esta página.',sampling_disabled:'Claude no está disponible para esta cuenta.',rate_limited:'Demasiados pedidos seguidos. Probá de nuevo en un rato.',session_expired:'Tenés que volver a iniciar sesión en Claude.',invalid_json:'La respuesta llegó incompleta. Probá de nuevo o con menos contenido.',prompt_too_large:'El archivo es demasiado largo. Probá con una parte.',refused:'Claude no pudo procesar este contenido.',image_rejected:'La imagen no se pudo leer. Probá con otra.',empty_completion:'No llegó respuesta. Probá de nuevo.',upstream_error:'La IA estuvo saturada durante mucho rato y dejé de intentar. Probá de nuevo más tarde.',lib:'No se pudo cargar una parte de la app. Revisá la conexión.'};
 const errMsg=e=>ERR[e&&e.code]||'Algo falló. Probá de nuevo.';
 const loadCSS=href=>new Promise((ok,ko)=>{if(document.querySelector('link[href="'+href+'"]'))return ok();const l=document.createElement('link');l.rel='stylesheet';l.href=href;l.onload=ok;l.onerror=()=>ko({code:'lib'});document.head.appendChild(l)});
 const loadJS=src=>new Promise((ok,ko)=>{if(document.querySelector('script[src="'+src+'"]'))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko({code:'lib'});document.head.appendChild(s)});
@@ -1937,6 +1944,9 @@ document.addEventListener('click',e=>{
  else if(ds.del){t.gastos=t.gastos.filter(x=>String(x.id)!==ds.del);render()}
  else if(ds.clearex){t.gastos=t.gastos.filter(x=>!x.ex);render()}
 });
+// La IA reintenta sola: mostrar en la ventana abierta que sigue intentando
+document.addEventListener('go-ai-retry',e=>{const d=e.detail||{},st=[...document.querySelectorAll('#modal .status')].find(x=>!x.hidden);if(!st)return;
+ st.textContent=(d.code==='offline'||d.code==='ai_conn'?'Sin conexión con la IA.':'La IA está ocupada.')+' Vuelvo a probar en '+d.secs+' s (intento '+(d.n+1)+')… Podés esperar acá; si cerrás la ventana, se cancela.'});
 document.addEventListener('change',e=>{if(e.target.id==='fi-k'){const b=document.getElementById('fi-st');if(b)b.hidden=e.target.value!=='Transporte'}});
 document.addEventListener('change',e=>{if(e.target.id==='tr-f'){TRF=[...TRF,...e.target.files].slice(0,6);e.target.value='';trFiles()}});
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.fion!==undefined){const f=FI.list[+e.target.dataset.fion];if(f){f.on=e.target.checked;drawFI()}return}

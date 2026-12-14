@@ -23,3 +23,13 @@ begin
 end $$;
 revoke execute on function public.ai_bump(int) from public, anon;
 grant execute on function public.ai_bump(int) to authenticated;
+
+-- Devuelve una consulta al cupo cuando la IA falló (la app reintenta sola y los intentos fallidos no deben contar).
+-- Solo la puede usar la función de IA del servidor (service_role), no los usuarios.
+create or replace function public.ai_unbump(uid uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.ai_usage set n = greatest(n - 1, 0) where user_id = uid and day = current_date;
+end $$;
+revoke execute on function public.ai_unbump(uuid) from public, anon, authenticated;
+grant execute on function public.ai_unbump(uuid) to service_role;

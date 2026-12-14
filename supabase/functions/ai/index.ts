@@ -26,6 +26,8 @@ Deno.serve(async (req) => {
   if (!auth.startsWith('Bearer ')) return out({ code: 'session_expired' }, 401);
   const who = await fetch(SUPA + '/auth/v1/user', { headers: { authorization: auth, apikey } });
   if (!who.ok) return out({ code: 'session_expired' }, 401);
+  let uid = '';
+  try { uid = String((await who.json()).id || ''); } catch { /* sin id: no se devuelve cupo */ }
 
   // 2) Límite diario por persona (cuenta en la tabla ai_usage).
   const bump = await fetch(SUPA + '/rest/v1/rpc/ai_bump', {
@@ -72,14 +74,23 @@ Deno.serve(async (req) => {
       if (n === 0) await sleep(1200);
     }
   }
+  // Si Gemini no respondió bien, devolver la consulta al cupo diario (la app reintenta sola y no debe gastar el límite)
+  // Solo el servidor puede devolver cupo (clave de servicio que Supabase pone en la función; nunca llega al teléfono).
+  const SRV = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+  const giveBack = () => !SRV || !uid ? Promise.resolve(null) : fetch(SUPA + '/rest/v1/rpc/ai_unbump', {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + SRV, apikey: SRV, 'content-type': 'application/json' },
+    body: JSON.stringify({ uid }),
+  }).catch(() => null);
+  if (!res || !res.ok) await giveBack();
   if (!res) return out({ code: 'upstream_error' }, 502);
   if (res.status === 429) return out({ code: 'rate_limited' }, 429);
   if (res.status === 401 || res.status === 403) return out({ code: 'no_ai' }, 503);
   if (!res.ok) return out({ code: 'upstream_error' }, 502);
   const j = await res.json();
   const c = (j.candidates || [])[0];
-  if (!c) return out({ code: 'refused' }, 422);
+  if (!c) { await giveBack(); return out({ code: 'refused' }, 422); }
   const t = ((c.content && c.content.parts) || []).map((p: { text?: string }) => p.text || '').join('');
-  if (!t.trim()) return out({ code: 'empty_completion' }, 502);
+  if (!t.trim()) { await giveBack(); return out({ code: 'empty_completion' }, 502); }
   return out({ text: t, truncated: c.finishReason === 'MAX_TOKENS' });
 });
