@@ -128,7 +128,7 @@ nav.tabs button.on{color:var(--shu)}
 .mode{font-weight:700;font-size:12px;border-radius:6px;padding:2px 6px;color:#fff;background:var(--ai2);text-align:center;align-self:start}
 .mode.walk{background:var(--mute)}.mode.shink{background:var(--shu)}.mode.bus{background:#2f8a57}
 .saved{font-size:13px;color:var(--mute);margin-top:6px}
-.txs div{margin-top:2px}.opt .pick{width:100%;justify-content:center;margin-top:10px}.opt .pick.done{background:#2f8a57;border-color:#2f8a57;color:#fff}.opt.on{border-color:#2f8a57;box-shadow:0 0 0 1px #2f8a57 inset}.leg{display:flex;align-items:center;gap:8px;font-size:15px;margin:16px 0 0}.leg span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2f8a57;color:#fff;font-size:12px}
+.txs div{margin-top:2px}.deparr{font-size:14px;margin-top:2px}.opt .pick{width:100%;justify-content:center;margin-top:10px}.opt .pick.done{background:#2f8a57;border-color:#2f8a57;color:#fff}.opt.on{border-color:#2f8a57;box-shadow:0 0 0 1px #2f8a57 inset}.leg{display:flex;align-items:center;gap:8px;font-size:15px;margin:16px 0 0}.leg span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2f8a57;color:#fff;font-size:12px}
 textarea{width:100%;min-height:110px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit}
 .status{font-size:15px;background:var(--paper);border-radius:10px;padding:10px 12px}
 .near{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:var(--bg)}
@@ -876,32 +876,46 @@ function routeHTML(r){
  return optsHTML(r.options,r,3,'o')+(r.tip?`<div class="tip">${esc(r.tip)}</div>`:'')+routeNote(r);
 }
 const routeNote=r=>`<p class="note">Estimación de Claude${r.at?' del '+esc(r.at):''}: los tiempos y precios son aproximados. Confirmá horarios y tarifas en el mapa antes de salir.</p>`;
-function optsHTML(os,r,n,leg){return (os||[]).slice(0,n).map((o,k)=>`<div class="opt${r.picked&&r.picked[leg]===k?' on':''}"><div class="row"><b>${esc(o.title||'Opción')}</b><b class="nowrap">${num(o.minutes)} min</b></div>
+function optsHTML(os,r,n,leg){return (os||[]).slice(0,n).map((o,k)=>`<div class="opt${r.picked&&r.picked[leg]===k?' on':''}"><div class="row"><b>${esc(o.title||'Opción')}</b><b class="nowrap">${num(o.minutes)} min</b></div>${hhmm(o.depart)?`<div class="deparr">Salís <b>${hhmm(o.depart)}</b>${hhmm(o.arrive)?` · llegás <b>${hhmm(o.arrive)}</b>`:''}</div>`:''}
  <div class="row muted"><span>${o.jrpass?'JR Pass: '+esc(o.jrpass):''}</span><span class="nowrap">${fareTxt(o,r)}</span></div>
  <ol class="steps">${(Array.isArray(o.steps)?o.steps:[]).map(s=>`<li><span class="mode ${MODE(s.mode)}">${esc(s.mode||'')}</span><span><b>${esc(s.line||'')}</b><br><span class="muted">${esc(s.from||'')} → ${esc(s.to||'')}</span></span><span class="nowrap muted">${num(s.minutes)?num(s.minutes)+' min':''}</span></li>`).join('')}</ol><button type="button" class="btn pick${r.picked&&r.picked[leg]===k?' done':''}" data-pick="${leg}:${k}">${r.picked&&r.picked[leg]===k?'✓ Elegida · está en el día':'Elegir esta ruta'}</button></div>`).join('')}
 const hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 const frOf=h=>h===9999?'':h<360?'Madrugada':h<720?'Mañana':h<1140?'Tarde':'Noche';
 const stepName=s=>{const w=/pie|walk/.test(norm(s.mode||''));const ln=w?'':((s.mode&&s.line&&!norm(s.line).includes(norm(s.mode))?s.mode+' ':'')+(s.line||s.mode||'')).trim();return w?'A pie':ln||'Traslado'};
 // Convierte la opción elegida en paradas de Transporte, una por tramo, con hora aproximada y duración
+let PB={};
 function pickRoute(t,id,leg,k){
- const R=routeTarget(t,id);if(!R)return 0;const r=R.obj.route;if(!r)return 0;
- const o=(leg==='r'?r.ride:r.options||[])[k];if(!o)return 0;
- const steps=(Array.isArray(o.steps)?o.steps:[]).filter(s=>s&&(s.from||s.to||s.line||s.mode));if(!steps.length)return 0;
- const tot=num(o.minutes),sm=steps.reduce((a,s)=>a+num(s.minutes),0),gap=steps.length>1&&tot>sm?Math.round((tot-sm)/(steps.length-1)):0;
- const st=R.st&&mins(R.st)<9999?mins(R.st):null;
- // inicio: ruta común = llegar a la hora de la parada; aeropuerto o tren = salir a esa hora; tramo a la estación = llegar 15 min antes
- let t0=null;if(st!==null){const dur=sm+gap*(steps.length-1)||tot;t0=leg==='r'||(R.leave&&!R.tx)?st:st-(R.tx?15:0)-dur}
- const grp=String(id)+':'+leg,city=R.city||cityOf(t,R.d)[0],title=o.title||'Ruta';
- const keep=leg==='r'&&!String(id).startsWith('F')?R.obj:null;
+ const R=routeTarget(t,id);if(!R)return null;const r=R.obj.route;if(!r)return null;
+ const o=(leg==='r'?r.ride:r.options||[])[k];if(!o)return null;
+ const steps=(Array.isArray(o.steps)?o.steps:[]).filter(s=>s&&(s.from||s.to||s.line||s.mode));if(!steps.length)return null;
+ const grp=String(id)+':'+leg,city=R.city||cityOf(t,R.d)[0],title=o.title||'Ruta',isF=String(id).startsWith('F');
+ const keep=leg==='r'&&!isF?R.obj:null;
+ // si ya se había elegido otra opción, volver primero a los horarios de antes
+ // (solo mientras la ventana sigue abierta: si después cambiás horarios a mano, no se pisan)
+ if(PB[grp])t.items.forEach(x=>{const b=PB[grp][x.id];if(b)Object.assign(x,b)});
+ else{PB[grp]={};t.items.filter(x=>x.d===R.d&&x.rg!==grp).forEach(x=>{PB[grp][x.id]={t:x.t,fr:x.fr}})}
+ const R2=routeTarget(t,id);
+ const tot=num(o.minutes),sm=steps.reduce((a,s)=>a+num(s.minutes),0);
+ const st=R2.st&&mins(R2.st)<9999?mins(R2.st):null,dep=hhmm(o.depart)?mins(o.depart):null,arr=hhmm(o.arrive)?mins(o.arrive):null;
+ let span=tot||sm;if(dep!==null&&arr!==null){const d=(arr-dep+1440)%1440;if(d>0&&d<720)span=d}
+ // salida: la que recomienda la ruta; si no la trae, se calcula (llegar a la hora del lugar, o salir a la hora del tren/vuelo)
+ const t0=dep!==null?dep:st===null?null:leg==='r'||(R2.leave&&!R2.tx)?st:st-(R2.tx?15:0)-span;
+ const gap=steps.length>1&&span>sm?Math.round((span-sm)/(steps.length-1)):0;
  t.items=t.items.filter(i=>i.rg!==grp||i===keep);
  let cur=t0,n=0;const out=steps.map((s,j)=>{const m=num(s.minutes),a=cur,b=cur!==null?cur+(m||0):null;if(cur!==null)cur=b+gap;
   const nx=steps[j+1],pv=steps[j-1],nm=stepName(s);
   const tip=[steps.length>1?'Tramo '+(j+1)+' de '+steps.length+' · ruta «'+title+'»':'Ruta «'+title+'»',pv?'Venís de: '+stepName(pv)+(pv.to?' hasta '+pv.to:''):'',nx?'Después: '+(nm==='A pie'||stepName(nx)==='A pie'?'seguí con ':'combinás con ')+stepName(nx)+(s.to?' en '+s.to:''):'',j===steps.length-1&&num(o.fare||o.yen)?'Tarifa total aprox.: '+fareTxt(o,r):''].filter(Boolean).join(' · ');
   const x={d:R.d,t:a!==null?hm(a)+(m?' - '+hm(b):''):'',a:nm+': '+(s.from||'…')+' → '+(s.to||'…'),k:'Transporte',city,s1:s.from||'',s2:s.to||'',tr:nm+(m?' · '+m+' min':''),tip,rg:grp};x.fr=frOf(mins(x.t));return x});
  if(keep){if(keep.tip&&!keep.rg)out[0].tip+=' · '+keep.tip;Object.assign(keep,out[0]);delete keep.route;keep.route={...r};out.shift();n=1}
- out.forEach((x,j)=>{t.items.push({id:'rt'+Date.now()+'_'+leg+j,...x});n++});
+ const made=out.map((x,j)=>{const y={id:'rt'+Date.now()+'_'+leg+j,...x};t.items.push(y);n++;return y});
  if(keep){keep.route.picked={...(r.picked||{}),[leg]:k}}else{r.picked={...(r.picked||{}),[leg]:k}}
- save('trips',TRIPS);return n}
+ // llegada real: si pasa la hora del lugar (o del tren), se corre ese lugar conservando su duración y lo que sigue se acomoda
+ let moved=null,pushed=0;const last=made[made.length-1]||keep;
+ if(t0!==null){const end=Math.max(cur-gap,t0+span);
+  if(leg==='o'&&!isF){const g=R.obj,[a,z]=(g.t||'').split(' - '),gs=mins(a);
+   if(gs<9999&&end>gs){const ge=z?mins(z):9999,dur=ge<9999?((ge-gs)+1440)%1440:null;g.t=hm(end)+(dur!==null?' - '+hm(end+dur):'');g.fr=frOf(end%1440);moved=g;pushed=pushAfter(t,g)}}
+  else if(last&&last.t)pushed=pushAfter(t,last)}
+ save('trips',TRIPS);return{n,moved,pushed}}
 function txSaved(r){const a=r.options&&r.options[0],b=r.ride&&r.ride[0],ln=o=>(o.steps||[]).filter(s=>!/pie|walk/.test(norm(s.mode||''))).map(s=>((s.mode&&s.line&&!norm(s.line).includes(norm(s.mode))&&!/metro|bus/.test(norm(s.mode)))?s.mode+' ':'')+(s.line||s.mode||'')).filter(x=>x.trim()).join(' → ')||o.title||'';
  return `<div class="saved txs">${a?`<div><b>1.</b> A la estación${r.s1?' '+esc(r.s1):''}: ${esc(ln(a)||'a pie')}${num(a.minutes)?' · '+num(a.minutes)+' min':''}</div>`:''}${b?`<div><b>2.</b> Tomá ${esc(ln(b))}${r.s2?' hasta '+esc(r.s2):''}${num(b.minutes)?' · '+num(b.minutes)+' min':''}${num(b.fare||b.yen)?' · '+fareTxt(b,r):''}</div>`:''}</div>`}
 function routeTarget(t,id){
@@ -912,7 +926,7 @@ function routeTarget(t,id){
  if(isTx(it)){const [s1,s2]=txSt(it);return{...base,tx:true,leave:true,s1,s2,city:((hotelFor(t,addD(it.d,-1))||{}).city)||cityOf(t,it.d)[0],title:'Cómo llegar y qué tomar'}}
  return base;
 }
-function formRoute(t,id){
+function formRoute(t,id){PB={};
  const R=routeTarget(t,id);if(!R)return;const r=R.obj.route;
  modal(`<form id="fr"><h2 class="sec" style="margin-top:0">${R.title}</h2><input type="hidden" id="fr-id" value="${esc(id)}">
  ${R.tx?`${fld('fr-o','Desde dónde salís',(r&&r.from)||R.from,'placeholder="Hotel o lugar donde estás"')}${fld('fr-s1','Estación de salida',(r&&r.s1)||R.s1,'placeholder="Ej.: Tokio (si no sabés, dejalo vacío)"')}${fld('fr-s2','Estación de llegada',(r&&r.s2)||R.s2,'placeholder="Ej.: Kioto"')}`:`${fld('fr-o','Desde',(r&&r.from)||R.from,'required placeholder="Hotel, estación o lugar"')}${fld('fr-d','Hasta',(r&&r.to)||R.to,'required placeholder="Hotel o lugar de destino"')}`}
@@ -1769,8 +1783,8 @@ async function runRoute(t){
 Desde: ${from}
 Hasta: ${to}
 Fecha: ${R.d}${st?(R.leave?', saliendo cerca de las '+st+' (después de aterrizar)':', para llegar cerca de las '+st):''}${R.leave?'\nEs la llegada desde el aeropuerto con equipaje: incluí siempre una opción en taxi con su precio aproximado, y si hay tren o bus directo al centro (limusina, express), mencionalo.':''}
-Respondé SOLO con JSON: {"options":[{"title":"Recomendada|Más rápida|Más barata","minutes":0,"fare":0,${jp?'"jrpass":"cubre|no cubre|parcial",':''}"steps":[{"mode":"A pie|Metro|Tren|${jp?'Shinkansen':'Tren rápido'}|Bus|Ferry|Taxi","line":"nombre real de la línea o servicio","from":"estación o punto","to":"estación o punto","minutes":0}]}],"tip":"un consejo corto y práctico"}
-De 1 a 3 opciones distintas, la mejor primero. "fare" es la tarifa total aproximada por adulto en ${c.cur}; si no la conocés con razonable seguridad, poné 0. No inventes horarios ni números de andén. Textos en español y cortos.`;
+Respondé SOLO con JSON: {"options":[{"title":"Recomendada|Más rápida|Más barata","depart":"HH:MM","arrive":"HH:MM","minutes":0,"fare":0,${jp?'"jrpass":"cubre|no cubre|parcial",':''}"steps":[{"mode":"A pie|Metro|Tren|${jp?'Shinkansen':'Tren rápido'}|Bus|Ferry|Taxi","line":"nombre real de la línea o servicio","from":"estación o punto","to":"estación o punto","minutes":0}]}],"tip":"un consejo corto y práctico"}
+De 1 a 3 opciones distintas, la mejor primero. "depart" y "arrive": hora realista de salida y de llegada de esa opción según las frecuencias habituales (si no hay combinación que llegue justo a la hora pedida, está bien llegar unos minutos después: no adelantes la salida para forzarlo). "fare" es la tarifa total aproximada por adulto en ${c.cur}; si no la conocés con razonable seguridad, poné 0. No inventes horarios ni números de andén. Textos en español y cortos.`;
  go.disabled=true;rCtl=new AbortController();say('Buscando la mejor ruta…');
  try{const j=await sample.json(prompt,{signal:rCtl.signal});
   if(!j||!Array.isArray(j.options)||!j.options.length)throw{code:'invalid_json'};
@@ -1792,8 +1806,8 @@ Fecha: ${R.d}${R.st?', el traslado sale cerca de las '+R.st:''}
 Necesito dos partes:
 1) "options": cómo llegar desde donde sale hasta la estación de salida (a pie, metro, bus o taxi), para llegar con tiempo.
 2) "ride": en la estación de salida, qué línea o servicio tomar hasta la estación de llegada, con los transbordos si hay.
-Respondé SOLO con JSON: {"s1":"estación de salida","s2":"estación de llegada","options":[{"title":"Recomendada|Más rápida|Más barata","minutes":0,"fare":0,${jp?'"jrpass":"cubre|no cubre|parcial",':''}"steps":[${step}]}],"ride":[{"title":"Recomendada|Más rápida|Más barata","minutes":0,"fare":0,${jp?'"jrpass":"cubre|no cubre|parcial",':''}"steps":[${step}]}],"tip":"un consejo corto y práctico (por ejemplo, qué cartel seguir en la estación)"}
-De 1 a 2 opciones en cada parte, la mejor primero. "fare" es la tarifa aproximada por adulto en ${c.cur}; si no la conocés con razonable seguridad, poné 0. No inventes horarios ni números de andén. Textos en español y cortos.`;
+Respondé SOLO con JSON: {"s1":"estación de salida","s2":"estación de llegada","options":[{"title":"Recomendada|Más rápida|Más barata","depart":"HH:MM","arrive":"HH:MM","minutes":0,"fare":0,${jp?'"jrpass":"cubre|no cubre|parcial",':''}"steps":[${step}]}],"ride":[{"title":"Recomendada|Más rápida|Más barata","depart":"HH:MM","arrive":"HH:MM","minutes":0,"fare":0,${jp?'"jrpass":"cubre|no cubre|parcial",':''}"steps":[${step}]}],"tip":"un consejo corto y práctico (por ejemplo, qué cartel seguir en la estación)"}
+De 1 a 2 opciones en cada parte, la mejor primero. "depart" y "arrive": hora realista de salida y de llegada de cada opción (en "ride", la salida del tren o servicio; en "options", para llegar a la estación con tiempo). "fare" es la tarifa aproximada por adulto en ${c.cur}; si no la conocés con razonable seguridad, poné 0. No inventes horarios ni números de andén. Textos en español y cortos.`;
  go.disabled=true;rCtl=new AbortController();say('Buscando cómo llegar a la estación y qué tomar…');
  try{const j=await sample.json(prompt,{signal:rCtl.signal});
   if(!j||!Array.isArray(j.options)||!Array.isArray(j.ride)||!(j.options.length||j.ride.length))throw{code:'invalid_json'};
@@ -1906,8 +1920,8 @@ document.addEventListener('click',e=>{
  else if(ds.fimp){formFlightImport()}
  else if(ds.fiadd){let k=0;FI.list.filter(f=>f.on).forEach(f=>{const{dup,on,...g}=f;g.id='f'+Date.now()+(k++);if(!g.to.country)g.to.country=t.country;saveFlight(t,g,true)});closeM();S.tab='hoteles';render()}
  else if(ds.route){formRoute(t,ds.route)}
- else if(ds.pick){const [leg,k]=ds.pick.split(':'),id=val('fr-id'),n=pickRoute(t,id,leg,+k);const R=routeTarget(t,id),s=document.getElementById('fr-s');render();
-  if(R&&R.obj.route)document.getElementById('fr-r').innerHTML=routeHTML(R.obj.route);if(s){s.hidden=false;s.textContent=n?'✓ Listo: '+(n===1?'agregué el tramo':'agregué '+n+' tramos')+' al '+fmtD(R.d)+' como paradas de Transporte, con hora aproximada.':'Esta opción no trae tramos para agregar.'}}
+ else if(ds.pick){const [leg,k]=ds.pick.split(':'),id=val('fr-id'),res=pickRoute(t,id,leg,+k),n=res?res.n:0;const R=routeTarget(t,id),s=document.getElementById('fr-s');render();
+  if(R&&R.obj.route)document.getElementById('fr-r').innerHTML=routeHTML(R.obj.route);if(s){s.hidden=false;s.textContent=n?'✓ Listo: '+(n===1?'agregué el tramo':'agregué '+n+' tramos')+' al '+fmtD(R.d)+' como paradas de Transporte, con hora aproximada.'+(res.moved?' Como llegás más tarde, «'+res.moved.a.slice(0,40)+'» pasó a las '+res.moved.t.replace(' - ',' a ')+'.':'')+(res.pushed?' '+(res.pushed===1?'Se corrió 1 parada más.':'Se corrieron '+res.pushed+' paradas más.'):''):'Esta opción no trae tramos para agregar.'}}
  else if(ds.addhotel){formHotel(t,null)}
  else if(ds.edithotel){formHotel(t,t.hotels.find(x=>x.id===ds.edithotel))}
  else if(ds.delitem){t.items=t.items.filter(x=>x.id!==ds.delitem);closeM();render()}
