@@ -231,6 +231,8 @@ nav.tabs button.on{color:var(--shu)}
 .swdel{position:absolute;right:0;top:30px;bottom:18px;width:92px;border:0;border-radius:18px;background:#c62828;color:#fff;font:inherit;font-weight:700;font-size:14px;display:grid;place-content:center;justify-items:center;gap:4px;z-index:0;opacity:0;transition:opacity .15s}
 .swdel svg{width:22px;height:22px}
 .item.swiping .swdel,.item.swopen .swdel{opacity:1}
+body.dragmode,body.dragmode *{cursor:grabbing!important}
+@media (hover:hover){.list .item[data-iid]>div:last-child{cursor:grab}}
 .item.dragging{z-index:5;transition:none;pointer-events:none}
 .item.dragging>div:last-child{box-shadow:0 14px 34px rgba(25,50,110,.28);transform:scale(1.02)}
 .dropbadge{position:absolute;right:8px;top:-4px;z-index:3;background:var(--shu);color:#fff;font-weight:700;font-size:13px;padding:5px 10px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
@@ -889,8 +891,8 @@ function pickRoute(t,id,leg,k){
  const R=routeTarget(t,id);if(!R)return null;const r=R.obj.route;if(!r)return null;
  const o=(leg==='r'?r.ride:r.options||[])[k];if(!o)return null;
  const steps=(Array.isArray(o.steps)?o.steps:[]).filter(s=>s&&(s.from||s.to||s.line||s.mode));if(!steps.length)return null;
- const grp=String(id)+':'+leg,city=R.city||cityOf(t,R.d)[0],title=o.title||'Ruta',isF=/^[FH]/.test(String(id));
- const keep=leg==='r'&&!isF?R.obj:null;
+ const grp=String(id)+':'+leg,city=R.city||cityOf(t,R.d)[0],title=o.title||'Ruta',isF=/^[FHA]/.test(String(id));
+ const keep=leg==='r'&&!isF?R.obj:null;const toAir=/^A/.test(String(id));
  // si ya se había elegido otra opción, volver primero a los horarios de antes
  // (solo mientras la ventana sigue abierta: si después cambiás horarios a mano, no se pisan)
  // solo se deshace lo que cambió esa misma elección (y que nadie tocó después)
@@ -916,12 +918,21 @@ function pickRoute(t,id,leg,k){
  if(t0!==null){const end=Math.max(cur-gap,t0+span);
   if(leg==='o'&&!isF){const g=R.obj,[a,z]=(g.t||'').split(' - '),gs=mins(a);
    if(gs<9999&&end>gs){const ge=z?mins(z):9999,dur=ge<9999?((ge-gs)+1440)%1440:null;g.t=hm(end)+(dur!==null?' - '+hm(end+dur):'');g.fr=frOf(end%1440);moved=g;pushed=pushAfter(t,g)}}
-  else if(last&&last.t)pushed=pushAfter(t,last)}
+  else if(last&&last.t&&!toAir)pushed=pushAfter(t,last)}
  PB[grp]={};t.items.forEach(x=>{const b=pre[x.id];if(b&&x.t!==b.t&&x!==keep)PB[grp][x.id]={...b,after:x.t}});
  save('trips',TRIPS);return{n,moved,pushed}}
 function txSaved(r){const a=r.options&&r.options[0],b=r.ride&&r.ride[0],ln=o=>(o.steps||[]).filter(s=>!/pie|walk/.test(norm(s.mode||''))).map(s=>((s.mode&&s.line&&!norm(s.line).includes(norm(s.mode))&&!/metro|bus/.test(norm(s.mode)))?s.mode+' ':'')+(s.line||s.mode||'')).filter(x=>x.trim()).join(' → ')||o.title||'';
  return `<div class="saved txs">${a?`<div><b>1.</b> A la estación${r.s1?' '+esc(r.s1):''}: ${esc(ln(a)||'a pie')}${num(a.minutes)?' · '+num(a.minutes)+' min':''}</div>`:''}${b?`<div><b>2.</b> Tomá ${esc(ln(b))}${r.s2?' hasta '+esc(r.s2):''}${num(b.minutes)?' · '+num(b.minutes)+' min':''}${num(b.fare||b.yen)?' · '+fareTxt(b,r):''}</div>`:''}</div>`}
 function routeTarget(t,id){
+ if(/^A/.test(String(id))){const f=(t.flights||[]).find(x=>'A'+x.id===id);if(!f||!f.dep)return null;const d=fDate(f.dep),city=cityOf(t,d)[0];
+  // llegar con tiempo: 3 h antes si es internacional, 1 h 30 si es de cabotaje
+  const intl=!!(f.from.country&&f.to.country&&f.from.country!==f.to.country),lead=intl?180:90,dm=mins(fTime(f.dep));
+  const st=dm<9999?hm(Math.max(0,dm-lead)):'';
+  // desde la última parada antes del vuelo (o su estación de llegada si es un traslado); si no hay, desde el hotel de la noche anterior
+  const its=byDay(t,d).filter(i=>i.a&&mins((i.t||'').split(' - ')[0])<Math.max(0,dm-lead)),l=its[its.length-1],h=hotelFor(t,addD(d,-1))||hotelFor(t,d);let from='';
+  if(l){const s2=isTx(l)?txSt(l)[1]:'';from=s2?stQ(s2,{city:l.city||city}):(l.q||l.a.split(/[:(]/)[0].trim()+', '+(l.city||city))}else if(h)from=h.n+', '+(h.addr||h.city||'');
+  f.go=f.go||{};
+  return{obj:f.go,id,d,st,leave:false,air2:true,intl,lead,fdep:fTime(f.dep),from,to:(f.from.name||f.from.code||'Aeropuerto')+(f.tFrom?' Terminal '+f.tFrom:'')+(f.from.city?', '+f.from.city:''),country:f.from.country||dayCountry(t,d),title:'Cómo llegar al aeropuerto'}}
  if(/^H\d{4}-\d{2}-\d{2}$/.test(String(id))){const d=String(id).slice(1),h=hotelFor(t,d);if(!h)return null;const city=cityOf(t,d)[0];
   // desde la última parada del día (si es un traslado, desde su estación de llegada), saliendo cuando termina
   const its=byDay(t,d).filter(i=>i.a),l=its[its.length-1];let from='',st='';
@@ -940,7 +951,7 @@ function formRoute(t,id){PB={};
  const R=routeTarget(t,id);if(!R)return;const r=R.obj.route;
  modal(`<form id="fr"><h2 class="sec" style="margin-top:0">${R.title}</h2><input type="hidden" id="fr-id" value="${esc(id)}">
  ${R.tx?`${fld('fr-o','Desde dónde salís',(r&&r.from)||R.from,'placeholder="Hotel o lugar donde estás"')}${fld('fr-s1','Estación de salida',(r&&r.s1)||R.s1,'placeholder="Ej.: Tokio (si no sabés, dejalo vacío)"')}${fld('fr-s2','Estación de llegada',(r&&r.s2)||R.s2,'placeholder="Ej.: Kioto"')}`:`${fld('fr-o','Desde',(r&&r.from)||R.from,'required placeholder="Hotel, estación o lugar"')}${fld('fr-d','Hasta',(r&&r.to)||R.to,'required placeholder="Hotel o lugar de destino"')}`}
- <p class="muted" style="margin:0">${fmtD(R.d)}${R.st?(R.leave?', saliendo cerca de las ':', llegando cerca de las ')+esc(R.st):''}</p>
+ <p class="muted" style="margin:0">${fmtD(R.d)}${R.st?(R.leave?', saliendo cerca de las ':', llegando cerca de las ')+esc(R.st):''}${R.air2&&R.fdep?' · el vuelo despega a las '+esc(R.fdep)+' (llegás '+(R.intl?'3 h':'1 h 30')+' antes)':''}</p>
  <button class="btn main" id="fr-go" style="justify-content:center;min-height:48px">${r?'Volver a calcular':'Buscar ruta con Claude'}</button>
  <a class="btn" id="fr-maps" style="justify-content:center" target="_blank" rel="noopener" href="#">Abrir en el mapa</a>${R.tx?'<a class="btn" id="fr-maps2" style="justify-content:center" target="_blank" rel="noopener" href="#">Mapa del viaje entre estaciones</a>':''}
  <div class="status" id="fr-s" hidden></div><div id="fr-r">${routeHTML(r)}</div>
@@ -1384,8 +1395,9 @@ const fName=f=>[f.airline,f.num].filter(Boolean).join(' ');
 function fevHTML(t,e,WD){const f=e.f,dep=e.fev==='dep',w=WD&&WD.byFlight[f.id];
  return `<li class="item fev"><div class="time"><b>${esc(e.t||'—')}</b><em>${dep?'Despega':'Aterriza'}</em></div><div><div class="tc"><div class="thumb" style="--k:var(--shu)">${svgI('Vuelo')}</div><div><span class="kind">Vuelo</span><h3>${dep?`Vuelo a ${esc(f.to.city||f.to.code)}`:`Llegada a ${esc(f.to.name||f.to.code)}`}</h3></div></div>
  <div class="muted" style="font-size:14px">${esc(fName(f))} · ${esc(f.from.code||'')} → ${esc(f.to.code||'')}${dep&&f.tFrom?' · Terminal '+esc(f.tFrom):''}${!dep&&f.tTo?' · Terminal '+esc(f.tTo):''}${dep?' · Llegá al aeropuerto unas 3 h antes si es internacional.':''}</div>
+ ${dep&&f.go&&f.go.route&&f.go.route.options&&f.go.route.options[0]?`<div class="saved">Al aeropuerto: ${esc(f.go.route.options[0].title||'')} · ${num(f.go.route.options[0].minutes)} min${hhmm(f.go.route.options[0].depart)?' · salís '+hhmm(f.go.route.options[0].depart):''}</div>`:''}
  ${!dep&&f.route&&f.route.options&&f.route.options[0]?`<div class="saved">Al hotel: ${esc(f.route.options[0].title||'')} · ${num(f.route.options[0].minutes)} min · ${fareTxt(f.route.options[0],f.route)}</div>`:''}
- ${dep&&f.conf?`<div class="saved">Reserva ${esc(f.conf)}${f.seat?' · Asiento '+esc(f.seat):''}</div>`:''}<div class="btns">${dep&&w?`<button class="btn main" data-showw="${esc(w.id)}">Mostrar reserva</button>`:''}${dep?'':`<button class="btn main" data-route="F${esc(f.id)}">Cómo llegar al hotel</button>`}<button class="btn" data-flight="${esc(f.id)}">Ver vuelo</button></div></div></li>`}
+ ${dep&&f.conf?`<div class="saved">Reserva ${esc(f.conf)}${f.seat?' · Asiento '+esc(f.seat):''}</div>`:''}<div class="btns">${dep&&w?`<button class="btn main" data-showw="${esc(w.id)}">Mostrar reserva</button>`:''}${dep?`<button class="btn${w?'':' main'}" data-route="A${esc(f.id)}">Cómo llegar al aeropuerto</button>`:`<button class="btn main" data-route="F${esc(f.id)}">Cómo llegar al hotel</button>`}<button class="btn" data-flight="${esc(f.id)}">Ver vuelo</button></div></div></li>`}
 function flightsHTML(t){const fs=[...(t.flights||[])].sort((a,b)=>a.dep<b.dep?-1:1);
  return `<h2 class="sec">Vuelos</h2><div class="btns"><button class="btn dark" data-addflight="1">+ Agregar vuelo</button><button class="btn main" data-fimp="1">Importar pasajes</button></div>
  ${fs.map(f=>`<button class="fl" data-flight="${esc(f.id)}"><span class="row"><b>${esc(fName(f))||'Vuelo'}</b><span class="muted nowrap">${fmtD(fDate(f.dep))}</span></span>
@@ -1396,7 +1408,7 @@ function flightDetail(t,id){const f=(t.flights||[]).find(x=>x.id===id);if(!f)ret
  <div class="fl" style="border:0;padding:0"><span class="route2"><span class="ap" style="font-size:40px">${esc(f.from.code||'—')}<small>${esc(fTime(f.dep))}</small></span><span class="arrow">→</span><span class="ap" style="font-size:40px;text-align:right">${esc(f.to.code||'—')}<small>${esc(fTime(f.arr))}</small></span></span></div>
  ${f.conf?`<div><div class="muted">Código de reserva</div><div class="code">${esc(f.conf)}</div><div class="btns"><button class="btn" data-copy="${esc(f.conf)}">Copiar</button></div></div>`:''}
  <dl class="dl">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
- <div class="btns"><button class="btn main" data-route="F${esc(f.id)}">Cómo llegar al hotel</button><button class="btn" data-editflight="${esc(f.id)}">Editar</button></div></div>`)}
+ <div class="btns"><button class="btn main" data-route="A${esc(f.id)}">Cómo llegar al aeropuerto</button><button class="btn main" data-route="F${esc(f.id)}">Cómo llegar al hotel</button><button class="btn" data-editflight="${esc(f.id)}">Editar</button></div></div>`)}
 function formFlight(t,f){const x=f||{from:{},to:{country:t.country},dep:'',arr:''};
  modal(`<form id="ff"><h2 class="sec" style="margin-top:0">${f?'Editar vuelo':'Nuevo vuelo'}</h2><input type="hidden" id="ff-id" value="${esc(x.id||'')}">
  <div class="conv">${fld('ff-air','Aerolínea',x.airline,'placeholder="Ej.: ANA"')}${fld('ff-num','Número de vuelo',x.num,'placeholder="NH 7"')}</div>
@@ -1504,9 +1516,11 @@ const swClose=ex=>document.querySelectorAll('.item.swopen').forEach(li=>{if(li!=
 document.addEventListener('pointerdown',e=>{const li=e.target.closest('.list .item[data-iid]');if(!li||e.button>0)return;if(e.target.closest('.swdel'))return;
  if(!li.classList.contains('swopen'))swClose();
  SW={li,x:e.clientX,y:e.clientY,dx:0,mode:'',open:li.classList.contains('swopen'),id:e.pointerId};
- SW.t=setTimeout(()=>{if(!SW||SW.mode)return;SW.mode='drag';swClose();li.classList.remove('swopen');li.lastElementChild.style.transform='';
-  try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}const r=li.getBoundingClientRect();DG={li,id:li.dataset.iid,y0:e.clientY,top:r.top,tgt:null};li.classList.add('dragging');
-  const bd=document.createElement('span');bd.className='dropbadge';bd.textContent='Soltala sobre otra parada';li.appendChild(bd)},480)});
+ SW.mouse=e.pointerType==='mouse';SW.y0=e.clientY;
+ SW.t=setTimeout(()=>startDrag(li),480)});
+function startDrag(li){if(!SW||SW.mode)return;SW.mode='drag';swClose();li.classList.remove('swopen');li.lastElementChild.style.transform='';
+  try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}const r=li.getBoundingClientRect();DG={li,id:li.dataset.iid,y0:SW.y0,top:r.top,tgt:null};li.classList.add('dragging');
+  const bd=document.createElement('span');bd.className='dropbadge';bd.textContent='Soltala sobre otra parada';li.appendChild(bd);document.body.classList.add('dragmode')}
 document.addEventListener('pointermove',e=>{if(!SW)return;const dx=e.clientX-SW.x,dy=e.clientY-SW.y;
  if(SW.mode==='drag'&&DG){DG.li.style.transform='translateY('+(e.clientY-DG.y0)+'px)';
   if(e.clientY<90)scrollBy(0,-12);else if(e.clientY>innerHeight-120)scrollBy(0,12);
@@ -1514,17 +1528,21 @@ document.addEventListener('pointermove',e=>{if(!SW)return;const dx=e.clientX-SW.
   if(nt!==DG.tgt){if(DG.tgt)DG.tgt.classList.remove('droptgt');if(nt)nt.classList.add('droptgt');DG.tgt=nt;
    const t=T(),i=t&&t.items.find(x=>x.id===DG.id),mv=nt&&i&&movedTime(i,t.items.find(x=>x.id===nt.dataset.iid));let bd=DG.li.querySelector('.dropbadge');
    if(!bd){bd=document.createElement('span');bd.className='dropbadge';DG.li.appendChild(bd)}bd.textContent=nt?(mv?'Pasa a '+mv.t.replace(' - ',' a ')+' · lo demás se corre':'Sin horario ahí'):'Soltala sobre otra parada';}return}
- if(!SW.mode){if(Math.hypot(dx,dy)>8){clearTimeout(SW.t);SW.mode=Math.abs(dx)>Math.abs(dy)*1.2?'swipe':'scroll';if(SW.mode==='swipe')SW.li.classList.add('swiping')}}
+ // con el mouse (PC) se arrastra de una: mover hacia arriba o abajo con el click apretado; de costado abre «Borrar»
+ if(!SW.mode){if(Math.hypot(dx,dy)>8){clearTimeout(SW.t);const h=Math.abs(dx)>Math.abs(dy)*1.2;
+  if(!h&&SW.mouse){startDrag(SW.li);return}SW.mode=h?'swipe':'scroll';if(SW.mode==='swipe')SW.li.classList.add('swiping')}}
  if(SW.mode==='swipe'){SW.dx=Math.max(-130,Math.min(0,dx+(SW.open?-100:0)));SW.li.lastElementChild.style.transform='translateX('+SW.dx+'px)'}});
 // mientras se arrastra, que la pantalla no se desplace con el dedo
 document.addEventListener('touchmove',e=>{if(DG||(SW&&SW.mode==='swipe'))e.preventDefault()},{passive:false});
 function gestEnd(e,cancel){if(!SW)return;clearTimeout(SW.t);const s=SW;SW=null;
  if(s.mode==='swipe'){s.li.classList.remove('swiping');noClick=true;const open=s.dx<-60;s.li.classList.toggle('swopen',open);s.li.lastElementChild.style.transform=open?'translateX(-100px)':''}
- if(s.mode==='drag'&&DG){noClick=true;const d=DG;DG=null;d.li.classList.remove('dragging');d.li.style.transform='';const bd=d.li.querySelector('.dropbadge');if(bd)bd.remove();if(d.tgt)d.tgt.classList.remove('droptgt');
+ if(s.mode==='drag'&&DG){noClick=true;const d=DG;DG=null;d.li.classList.remove('dragging');d.li.style.transform='';document.body.classList.remove('dragmode');const bd=d.li.querySelector('.dropbadge');if(bd)bd.remove();if(d.tgt)d.tgt.classList.remove('droptgt');
   const t=T();if(!cancel&&d.tgt&&t)moveItemTo(t,d.id,d.tgt.dataset.iid)}
  if(noClick)setTimeout(()=>{noClick=false},120)}
 document.addEventListener('pointerup',e=>gestEnd(e,false));document.addEventListener('pointercancel',e=>gestEnd(e,!(SW&&SW.mode==='drag')));
-document.addEventListener('contextmenu',e=>{if(e.target.closest('.list .item[data-iid]'))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{const li=e.target.closest('.list .item[data-iid]');if(!li)return;e.preventDefault();
+ // en la PC, click derecho = borrar (pregunta antes); en el teléfono el mantener apretado es para arrastrar
+ if(!DG&&!(SW&&SW.mode)&&matchMedia('(hover:hover)').matches){const t=T();if(t){if(SW){clearTimeout(SW.t);SW=null}askDelItem(t,li.dataset.iid)}}});
 document.addEventListener('click',e=>{if(noClick&&e.target.closest('.list .item')&&!e.target.closest('.swdel')){e.stopPropagation();e.preventDefault();noClick=false;return}
  if(!e.target.closest('.item.swopen'))swClose()},true);
 let lpT=null,lpFired=false,lpXY=null,lpEl=null;
@@ -1792,7 +1810,7 @@ async function runRoute(t){
  const prompt=`Sos experto en transporte público de ${c.name} (trenes, metro, buses, ferries${jp?', Shinkansen y JR':''}). Recomendá cómo ir en transporte público:
 Desde: ${from}
 Hasta: ${to}
-Fecha: ${R.d}${st?(R.leave?', saliendo cerca de las '+st+(R.air?' (después de aterrizar)':''):', para llegar cerca de las '+st):''}${R.night?'\nEs la vuelta al hotel al final del día: incluí también una opción en taxi con su precio aproximado.':''}${R.air?'\nEs la llegada desde el aeropuerto con equipaje: incluí siempre una opción en taxi con su precio aproximado, y si hay tren o bus directo al centro (limusina, express), mencionalo.':''}
+Fecha: ${R.d}${st?(R.leave?', saliendo cerca de las '+st+(R.air?' (después de aterrizar)':''):', para llegar cerca de las '+st):''}${R.air2?'\nEs para ir al aeropuerto a tomar un vuelo '+(R.intl?'internacional':'de cabotaje')+', con equipaje: llegá con '+(R.intl?'3 horas':'1 hora y media')+' de anticipación. Incluí el tren o bus directo al aeropuerto si existe, y también una opción en taxi con su precio aproximado.':''}${R.night?'\nEs la vuelta al hotel al final del día: incluí también una opción en taxi con su precio aproximado.':''}${R.air?'\nEs la llegada desde el aeropuerto con equipaje: incluí siempre una opción en taxi con su precio aproximado, y si hay tren o bus directo al centro (limusina, express), mencionalo.':''}
 Respondé SOLO con JSON: {"options":[{"title":"Recomendada|Más rápida|Más barata","depart":"HH:MM","arrive":"HH:MM","minutes":0,"fare":0,${jp?'"jrpass":"cubre|no cubre|parcial",':''}"steps":[{"mode":"A pie|Metro|Tren|${jp?'Shinkansen':'Tren rápido'}|Bus|Ferry|Taxi","line":"nombre real de la línea o servicio","from":"estación o punto","to":"estación o punto","minutes":0}]}],"tip":"un consejo corto y práctico"}
 De 1 a 3 opciones distintas, la mejor primero. "depart" y "arrive": hora realista de salida y de llegada de esa opción según las frecuencias habituales (si no hay combinación que llegue justo a la hora pedida, está bien llegar unos minutos después: no adelantes la salida para forzarlo). "fare" es la tarifa total aproximada por adulto en ${c.cur}; si no la conocés con razonable seguridad, poné 0. No inventes horarios ni números de andén. Textos en español y cortos.`;
  go.disabled=true;rCtl=new AbortController();say('Buscando la mejor ruta…');
