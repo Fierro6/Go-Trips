@@ -224,6 +224,20 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;padding:10px 12
 .wx{display:flex;justify-content:space-between;gap:6px;text-align:center}
 .wx div{flex:1;font-size:13px}.wx b{display:block;font-size:16px}
 nav.tabs button.on{color:var(--shu)}
+.list .item[data-iid]{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.item>div:last-child{position:relative;z-index:1;transition:transform .18s ease}
+.item.swiping>div:last-child{transition:none}
+.swdel{position:absolute;right:0;top:30px;bottom:18px;width:92px;border:0;border-radius:18px;background:#c62828;color:#fff;font:inherit;font-weight:700;font-size:14px;display:grid;place-content:center;justify-items:center;gap:4px;z-index:0;opacity:0;transition:opacity .15s}
+.swdel svg{width:22px;height:22px}
+.item.swiping .swdel,.item.swopen .swdel{opacity:1}
+.item.dragging{z-index:5;transition:none;pointer-events:none}
+.item.dragging>div:last-child{box-shadow:0 14px 34px rgba(25,50,110,.28);transform:scale(1.02)}
+.dropbadge{position:absolute;right:8px;top:-4px;z-index:3;background:var(--shu);color:#fff;font-weight:700;font-size:13px;padding:5px 10px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.item.droptgt>div:last-child{outline:3px dashed var(--shu);outline-offset:2px}
+.item.droptgt .time b{color:var(--shu)}
+.lifting>div:last-child{transform:scale(.98)}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:#1d2740;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px}
+#toast button{background:none;border:0;color:#ffb38a;font:inherit;font-weight:700;padding:6px}
 .item .btns{gap:6px}.item .btn{padding:6px 11px;min-height:36px;font-size:13px}
 .welcome{position:fixed;inset:0;z-index:20;overflow:auto;background:#f9f5ea;color:#1b2a4a;display:flex;flex-direction:column}
 .wtop{background:linear-gradient(#c6e2ed,#d6e8e8);padding:calc(env(safe-area-inset-top,0px) + 34px) 0 0;text-align:center}
@@ -694,7 +708,7 @@ function vHoy(t,D){
  const hev=[...hotelEvents(t,t.day),...flightEvents(t,t.day)],WD=walletFor(t,t.day);
  const list=mergeEv(its,hev).map(i=>{if(i.hev)return hevHTML(i,WD);if(i.fev)return fevHTML(t,i,WD);const [a,z]=(i.t||'').split(' - ');const q=encodeURIComponent(i.q||(i.a+' '+cityOf(t,i.d)[0]));
   const sx=isTx(i)?txSt(i):['',''];const f=[['Sale de',sx[0]],['Llega a',sx[1]],[isTx(i)?'Línea':'Cómo llegar',i.tr],['Costo',i.c],['Comer',i.f],['Si llueve',i.b],['Valijas',i.v]].filter(r=>r[1]);const kk=guessKind(i),st=i.memo&&i.memo.stars;
-  return `<li class="item"><div class="time"><b>${esc(a||'—')}</b><span>${esc(z||'')}</span><em>${esc(i.fr||'')}</em></div><div>
+  return `<li class="item" data-iid="${esc(i.id)}"><button type="button" class="swdel" data-askdel="${esc(i.id)}" tabindex="-1" aria-label="Borrar ${esc(i.a)}">${svgI('trash')}Borrar</button><div class="time"><b>${esc(a||'—')}</b><span>${esc(z||'')}</span><em>${esc(i.fr||'')}</em></div><div>
   <div class="tc">${thumbHTML(i,kk)}<div><span class="kind" style="--k:${TCOL[kk]||'#6b7489'}">${esc(kk)}</span>${i.rev?'<span class="rev">Revisar</span>':''}<h3>${esc(i.a)}</h3>${st?`<div class="mini-stars">${'★'.repeat(st)}${'☆'.repeat(5-st)}</div>`:''}</div></div>${tChips(i)}
   <dl class="facts">${f.map(r=>`<div><dt>${r[0]}</dt><dd style="margin:0">${esc(r[1])}</dd></div>`).join('')}</dl>
   ${i.tip?`<div class="tip">${esc(i.tip)}</div>`:''}
@@ -1294,7 +1308,7 @@ async function dayMap(t,d){
  num=0;document.getElementById('dm-l').innerHTML=pts.map((p,n)=>{if(!p.h)num++;return `<li><span class="mk ${p.h?'h':''}" style="width:26px;height:26px;line-height:20px;font-size:12px">${p.h?'H':num}</span><span><b>${esc(p.label)}</b>${p.time?` <span class="muted">${esc(p.time)}</span>`:''}${p.lat?(p.aprox?' <span class="muted" style="font-size:12px">(ubicación aproximada)</span>':''):' <span class="rev">Sin ubicar</span>'}</span>${n?`<a class="btn" href="${legURL(k,pts[n-1],p)}" target="_blank" rel="noopener" style="min-height:34px;padding:5px 10px;font-size:13px">Cómo ir</a>`:'<span class="muted" style="font-size:13px">Salida</span>'}</li>`}).join('');
  say(miss?miss+(miss===1?' lugar no se pudo ubicar en el mapa.':' lugares no se pudieron ubicar en el mapa.'):'');
 }
-const IC={share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',down:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',Atracción:'<path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6z"/>',Restaurante:'<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10"/>',Café:'<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a3 3 0 0 1 0 6h-2M8 3v3M12 3v3"/>',Compras:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>',Transporte:'<rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 11h14M8 16l-2 5M16 16l2 5"/>',Otro:'<path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',Hotel:'<path d="M3 18V7M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/>',Vuelo:'<path d="M2 16l20-8-6 12-3-5-5 3z"/>',walk:'<circle cx="13" cy="4" r="2"/><path d="M9 21l3-7 3 3v5M7 12l3-4 4 1 3 4"/>',bus:'<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M7 21v-3M17 21v-3"/>',taxi:'<path d="M3 16v-4l2-5h14l2 5v4zM7 16v3M17 16v3"/>',ship:'<path d="M3 17l2 4h14l2-4zM6 17V9h12v8M12 3v6"/>',ticket:'<path d="M3 8a2 2 0 0 0 0 4v5h18v-5a2 2 0 0 0 0-4V5H3zM13 5v14"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',list:'<path d="M9 6h12M9 12h12M9 18h12M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',money:'<circle cx="12" cy="12" r="9"/><path d="M15 9a3 3 0 0 0-3-1c-2 0-3 1-3 2s1 2 3 2 3 1 3 2-1 2-3 2a3 3 0 0 1-3-1M12 6v2M12 16v2"/>',spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
+const IC={share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',down:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',Atracción:'<path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6z"/>',Restaurante:'<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10"/>',Café:'<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a3 3 0 0 1 0 6h-2M8 3v3M12 3v3"/>',Compras:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>',Transporte:'<rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 11h14M8 16l-2 5M16 16l2 5"/>',Otro:'<path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',Hotel:'<path d="M3 18V7M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/>',Vuelo:'<path d="M2 16l20-8-6 12-3-5-5 3z"/>',walk:'<circle cx="13" cy="4" r="2"/><path d="M9 21l3-7 3 3v5M7 12l3-4 4 1 3 4"/>',bus:'<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M7 21v-3M17 21v-3"/>',taxi:'<path d="M3 16v-4l2-5h14l2 5v4zM7 16v3M17 16v3"/>',ship:'<path d="M3 17l2 4h14l2-4zM6 17V9h12v8M12 3v6"/>',ticket:'<path d="M3 8a2 2 0 0 0 0 4v5h18v-5a2 2 0 0 0 0-4V5H3zM13 5v14"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',list:'<path d="M9 6h12M9 12h12M9 18h12M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',money:'<circle cx="12" cy="12" r="9"/><path d="M15 9a3 3 0 0 0-3-1c-2 0-3 1-3 2s1 2 3 2 3 1 3 2-1 2-3 2a3 3 0 0 1-3-1M12 6v2M12 16v2"/>',spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
 const svgI=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.Otro}</svg>`;
 function guessKind(i){if(i.k)return i.k;const s=norm(i.a);return /ramen|sushi|cena|almuerzo|restaur|izakaya|comida|yatai|mercado|market/.test(s)?'Restaurante':/cafe|coffee/.test(s)?'Café':/compra|shopping|donki|akihabara|mandarake|pokemoncenter/.test(s)?'Compras':/vuelo|tren|shinkansen|traslado|regreso|llegada|viaje/.test(s)?'Transporte':'Atracción'}
 function tChips(i){const s=norm((i.tr||'')),out=[];const add=(re,l,k)=>{if(re.test(s)&&!out.some(x=>x[0]===l))out.push([l,k])};
@@ -1524,6 +1538,50 @@ function trimCard(t){const x=extraDays(t);if(!x)return '';
 function askTrim(t){const x=extraDays(t);if(!x)return false;
  modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin-top:0">¿Ajusto el viaje a tus reservas?</h2><p style="margin:0">El viaje va del ${fmtY(t.start)} al ${fmtY(t.end)}, pero tus hoteles van del ${fmtY(x.ns)} al ${fmtY(x.ne)}. Sobran ${trimText(x)}.</p>${x.lost?`<p class="muted" style="margin:0">${x.lost} ${x.lost===1?'parada queda':'paradas quedan'} fuera de las fechas. No se borran: reaparecen si volvés a ampliar el viaje.</p>`:''}
  <div class="btns"><button class="btn main" data-trim="1">Sí, quitar los días de más</button><button class="btn" data-trimok="1">No, dejarlo así</button></div></div>`);return true}
+// ── Paradas del día: deslizar a la izquierda para borrar, mantener apretado y arrastrar para cambiar de horario ──
+let TOAST=null;
+function toast(msg,undo){clearTimeout(TOAST&&TOAST.h);let el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast';el.setAttribute('role','status');document.body.appendChild(el)}
+ el.innerHTML=`<span>${esc(msg)}</span>${undo?'<button type="button" data-undo="1">Deshacer</button>':''}`;el.hidden=false;TOAST={undo,h:setTimeout(()=>{el.hidden=true;TOAST=null},6000)}}
+function askDelItem(t,id){const i=t.items.find(x=>x.id===id);if(!i)return;const [a,z]=(i.t||'').split(' - ');
+ modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin-top:0">¿Borrar esta parada?</h2>
+ <div class="opt" style="margin:0"><b>${esc(i.a)}</b><div class="muted">${fmtD(i.d)}${a?' · '+esc(a.trim())+(z?' a '+esc(z.trim()):''):''}</div></div>
+ <p style="margin:0">Se borra del día con su ruta y su recuerdo. Las demás paradas <b>no cambian de horario</b>.</p>
+ <div class="btns"><button class="btn danger" data-delitemok="${esc(id)}" style="flex:1;justify-content:center;min-height:48px">Sí, borrar</button><button class="btn" data-close="1" style="flex:1;justify-content:center;min-height:48px">Cancelar</button></div></div>`,1)}
+// Mover una parada al lugar de otra: toma la hora de inicio de esa otra y conserva su propia duración. Las demás no se tocan.
+function movedTime(i,g){const ts=mins(((g&&g.t)||'').split(' - ')[0]);if(ts===9999)return null;
+ const [a,z]=(i.t||'').split(' - '),s0=mins(a),e0=z?mins(z):9999,dur=s0<9999&&e0<9999?((e0-s0)+1440)%1440:null;return{ts,t:hm(ts)+(dur?' - '+hm(ts+dur):'')}}
+function moveItemTo(t,id,tid){const i=t.items.find(x=>x.id===id),g=t.items.find(x=>x.id===tid);if(!i||!g||i===g)return;
+ const mv=movedTime(i,g);if(!mv){toast('Esa parada no tiene horario: no sé a qué hora ponerla.');return}
+ const old={t:i.t,fr:i.fr,d:i.d};i.t=mv.t;i.fr=frOf(mv.ts);i.d=g.d;
+ render();toast('«'+i.a.slice(0,40)+'» pasó a las '+i.t.replace(' - ',' a '),()=>{Object.assign(i,old);render()})}
+let SW=null,DG=null,noClick=false;
+const swClose=ex=>document.querySelectorAll('.item.swopen').forEach(li=>{if(li!==ex){li.classList.remove('swopen');li.lastElementChild.style.transform=''}});
+document.addEventListener('pointerdown',e=>{const li=e.target.closest('.list .item[data-iid]');if(!li||e.button>0)return;if(e.target.closest('.swdel'))return;
+ if(!li.classList.contains('swopen'))swClose();
+ SW={li,x:e.clientX,y:e.clientY,dx:0,mode:'',open:li.classList.contains('swopen'),id:e.pointerId};
+ SW.t=setTimeout(()=>{if(!SW||SW.mode)return;SW.mode='drag';swClose();li.classList.remove('swopen');li.lastElementChild.style.transform='';
+  try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}const r=li.getBoundingClientRect();DG={li,id:li.dataset.iid,y0:e.clientY,top:r.top,tgt:null};li.classList.add('dragging');
+  const bd=document.createElement('span');bd.className='dropbadge';bd.textContent='Soltala sobre otra parada';li.appendChild(bd)},480)});
+document.addEventListener('pointermove',e=>{if(!SW)return;const dx=e.clientX-SW.x,dy=e.clientY-SW.y;
+ if(SW.mode==='drag'&&DG){DG.li.style.transform='translateY('+(e.clientY-DG.y0)+'px)';
+  if(e.clientY<90)scrollBy(0,-12);else if(e.clientY>innerHeight-120)scrollBy(0,12);
+  const el=document.elementFromPoint(e.clientX,e.clientY),tg=el&&el.closest('.list .item[data-iid]');const nt=tg&&tg!==DG.li?tg:null;
+  if(nt!==DG.tgt){if(DG.tgt)DG.tgt.classList.remove('droptgt');if(nt)nt.classList.add('droptgt');DG.tgt=nt;
+   const t=T(),i=t&&t.items.find(x=>x.id===DG.id),mv=nt&&i&&movedTime(i,t.items.find(x=>x.id===nt.dataset.iid));let bd=DG.li.querySelector('.dropbadge');
+   if(!bd){bd=document.createElement('span');bd.className='dropbadge';DG.li.appendChild(bd)}bd.textContent=nt?(mv?'Pasa a '+mv.t.replace(' - ',' a '):'Sin horario ahí'):'Soltala sobre otra parada';}return}
+ if(!SW.mode){if(Math.hypot(dx,dy)>8){clearTimeout(SW.t);SW.mode=Math.abs(dx)>Math.abs(dy)*1.2?'swipe':'scroll';if(SW.mode==='swipe')SW.li.classList.add('swiping')}}
+ if(SW.mode==='swipe'){SW.dx=Math.max(-130,Math.min(0,dx+(SW.open?-100:0)));SW.li.lastElementChild.style.transform='translateX('+SW.dx+'px)'}});
+// mientras se arrastra, que la pantalla no se desplace con el dedo
+document.addEventListener('touchmove',e=>{if(DG||(SW&&SW.mode==='swipe'))e.preventDefault()},{passive:false});
+function gestEnd(e,cancel){if(!SW)return;clearTimeout(SW.t);const s=SW;SW=null;
+ if(s.mode==='swipe'){s.li.classList.remove('swiping');noClick=true;const open=s.dx<-60;s.li.classList.toggle('swopen',open);s.li.lastElementChild.style.transform=open?'translateX(-100px)':''}
+ if(s.mode==='drag'&&DG){noClick=true;const d=DG;DG=null;d.li.classList.remove('dragging');d.li.style.transform='';const bd=d.li.querySelector('.dropbadge');if(bd)bd.remove();if(d.tgt)d.tgt.classList.remove('droptgt');
+  const t=T();if(!cancel&&d.tgt&&t)moveItemTo(t,d.id,d.tgt.dataset.iid)}
+ if(noClick)setTimeout(()=>{noClick=false},120)}
+document.addEventListener('pointerup',e=>gestEnd(e,false));document.addEventListener('pointercancel',e=>gestEnd(e,!(SW&&SW.mode==='drag')));
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.list .item[data-iid]'))e.preventDefault()});
+document.addEventListener('click',e=>{if(noClick&&e.target.closest('.list .item')&&!e.target.closest('.swdel')){e.stopPropagation();e.preventDefault();noClick=false;return}
+ if(!e.target.closest('.item.swopen'))swClose()},true);
 let lpT=null,lpFired=false,lpXY=null,lpEl=null;
 function askDelTrip(id){const t=TRIPS.find(x=>x.id===id);if(!t)return;
  modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin-top:0">¿Borrar «${esc(t.name)}»?</h2><p style="margin:0">Se borran sus ${t.items.length} paradas, ${t.hotels.length} hoteles, gastos, reservas de la billetera y recuerdos del diario. No se puede deshacer.</p>${t.example?'<p class="muted" style="margin:0">Es el viaje de ejemplo: lo podés volver a cargar cuando quieras.</p>':''}
@@ -1932,6 +1990,9 @@ document.addEventListener('click',e=>{
  else if(ds.addhotel){formHotel(t,null)}
  else if(ds.edithotel){formHotel(t,t.hotels.find(x=>x.id===ds.edithotel))}
  else if(ds.delitem){t.items=t.items.filter(x=>x.id!==ds.delitem);closeM();render()}
+ else if(ds.askdel){askDelItem(t,ds.askdel)}
+ else if(ds.delitemok){const i=t.items.find(x=>x.id===ds.delitemok),k=t.items.indexOf(i);if(i){t.items=t.items.filter(x=>x!==i);closeM();render();toast('Borraste «'+i.a.slice(0,40)+'»',()=>{t.items.splice(Math.min(k,t.items.length),0,i);render()})}}
+ else if(ds.undo){const u=TOAST&&TOAST.undo;const el=document.getElementById('toast');if(el)el.hidden=true;TOAST=null;if(u)u()}
  else if(ds.delhotel){t.hotels=t.hotels.filter(x=>x.id!==ds.delhotel);closeM();render()}
  else if(ds.deltodo){e.preventDefault();t.todo=t.todo.filter(x=>x.id!==ds.deltodo);render()}
  else if(ds.reset){const n=exampleTrip(null);Object.assign(t,{items:n.items,hotels:n.hotels,todo:n.todo,start:n.start,end:n.end});render()}
