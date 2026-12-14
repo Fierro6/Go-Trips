@@ -6,7 +6,7 @@ const {chromium}=require('playwright');const {mock}=require('./mock2.js');
  await p.click('[data-wgo]');await p.click('[data-open="ejemplo"]');await p.waitForTimeout(200);
  // un día con tres paradas de horarios conocidos
  const ids=await p.evaluate(()=>{const t=window.__go.T.find(x=>x.id==='ejemplo'),d=t.start;t.items=t.items.filter(i=>i.d!==d);
-  t.items.push({id:'A',d,t:'13:00 - 14:00',a:'Almuerzo'},{id:'B',d,t:'15:00 - 16:00',a:'Tren a Kioto',k:'Transporte'},{id:'C',d,t:'17:15 - 18:00',a:'Templo'});t.day=d;window.__go.S.tab='hoy';window.__go.render();return d});
+  t.items.push({id:'A',d,t:'13:00 - 14:00',a:'Almuerzo'},{id:'B',d,t:'15:00 - 16:00',a:'Tren a Kioto',k:'Transporte'},{id:'C',d,t:'17:15 - 18:00',a:'Templo'},{id:'D',d,t:'18:30 - 19:30',a:'Cena'},{id:'E',d,t:'21:00 - 22:00',a:'Bar'});t.day=d;window.__go.S.tab='hoy';window.__go.render();return d});
  await p.waitForTimeout(200);
  const day=()=>p.evaluate(d=>window.__go.T.find(x=>x.id==='ejemplo').items.filter(i=>i.d===d).sort((a,b)=>a.t<b.t?-1:1).map(i=>i.id+' '+i.t).join(' | '),ids);
  const box=async id=>(await p.locator(`li[data-iid="${id}"] > div:last-child`).boundingBox());
