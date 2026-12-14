@@ -1,0 +1,17 @@
+const {chromium}=require('playwright');const {mock}=require('./mock2.js');
+(async()=>{const b=await chromium.launch();const errs=[];const p=await (await b.newContext({viewport:{width:400,height:860}})).newPage();p.on('pageerror',e=>errs.push(e.message));await mock(p);
+ let prompt='';await p.route('https://affosxbpirgxlmodptrv.supabase.co/functions/v1/**',async r=>{const bd=JSON.parse(r.request().postData());prompt=bd.text;const ids=[...bd.text.matchAll(/^(\S+) \| (\d{4}-\d{2}-\d{2}) \|/gm)].map(m=>m[1]);
+  r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({text:JSON.stringify({reply:'Corregí 2 traslados.',actions:[{type:'update',id:ids[0],tr:'Keisei Access Express 10:12 desde Narita T1, ¥1.370, sin transbordo',t:'10:12'},{type:'update',id:ids[1],tr:'Metro Ginza directo, 25 min'},{type:'add',d:'2027-04-07',t:'08:00',a:'Traslado a Shibuya',k:'Transporte',tr:'Ginza Line'}]})})})});
+ await p.goto('file://'+process.argv[2]);await p.waitForTimeout(300);
+ await p.fill('#sbw-e','matias@x.com');await p.click('[data-wauth=in]');await p.fill('#sbw-p','secreto1');await p.click('#fsbw .wgo');await p.waitForTimeout(1200);
+ await p.click('[data-wgo]');await p.click('[data-open="ejemplo"]');await p.waitForTimeout(200);await p.evaluate(()=>{window.__go.S.tab='viaje';window.__go.render()});await p.waitForTimeout(200);
+ await p.screenshot({path:'tr0.png',fullPage:true});await p.click('[data-trmodal]');await p.waitForTimeout(200);console.log('go disabled before:',await p.isDisabled('#tr-go'));const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('label[for=tr-f]')]);await fc.setFiles(require('path').join(__dirname,'traslados.txt'));await p.waitForTimeout(200);
+ console.log('attached:',await p.textContent('#tr-fl'));await p.screenshot({path:'tr1.png',fullPage:true});
+ await p.fill('#tr-n','solo abril');await p.click('#tr-go');await p.waitForTimeout(800);
+ console.log('prompt has file:',prompt.includes('Keisei Access Express 10:12'),'has tr col:',prompt.includes('| cómo llegar'));
+ console.log('proposal:',(await p.textContent('#modal')).replace(/\s+/g,' ').slice(0,400));
+ await p.screenshot({path:'tr2.png',fullPage:true});
+ await p.uncheck('[data-chk="2"]');await p.click('[data-trapply]');await p.waitForTimeout(300);
+ const r=await p.evaluate(()=>{const t=window.__go.T.find(x=>x.id==='ejemplo');return [t.items.filter(i=>/Keisei|Ginza/.test(i.tr||'')).map(i=>i.a+' | '+i.t+' | '+i.tr),t.items.some(i=>i.a==='Traslado a Shibuya')]});console.log('applied:',r);
+ console.log('after:',(await p.textContent('#modal')).replace(/\s+/g,' ').slice(0,200));
+ console.log('errors',errs);await b.close()})();
