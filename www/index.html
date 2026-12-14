@@ -128,6 +128,7 @@ nav.tabs button.on{color:var(--shu)}
 .mode{font-weight:700;font-size:12px;border-radius:6px;padding:2px 6px;color:#fff;background:var(--ai2);text-align:center;align-self:start}
 .mode.walk{background:var(--mute)}.mode.shink{background:var(--shu)}.mode.bus{background:#2f8a57}
 .saved{font-size:13px;color:var(--mute);margin-top:6px}
+.txs div{margin-top:2px}.leg{display:flex;align-items:center;gap:8px;font-size:15px;margin:16px 0 0}.leg span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2f8a57;color:#fff;font-size:12px}
 textarea{width:100%;min-height:110px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit}
 .status{font-size:15px;background:var(--paper);border-radius:10px;padding:10px 12px}
 .near{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:var(--bg)}
@@ -680,12 +681,12 @@ function vHoy(t,D){
  const its=byDay(t,t.day);
  const hev=[...hotelEvents(t,t.day),...flightEvents(t,t.day)],WD=walletFor(t,t.day);
  const list=mergeEv(its,hev).map(i=>{if(i.hev)return hevHTML(i,WD);if(i.fev)return fevHTML(t,i,WD);const [a,z]=(i.t||'').split(' - ');const q=encodeURIComponent(i.q||(i.a+' '+cityOf(t,i.d)[0]));
-  const f=[['Cómo llegar',i.tr],['Costo',i.c],['Comer',i.f],['Si llueve',i.b],['Valijas',i.v]].filter(r=>r[1]);const kk=guessKind(i),st=i.memo&&i.memo.stars;
+  const sx=isTx(i)?txSt(i):['',''];const f=[['Sale de',sx[0]],['Llega a',sx[1]],[isTx(i)?'Línea':'Cómo llegar',i.tr],['Costo',i.c],['Comer',i.f],['Si llueve',i.b],['Valijas',i.v]].filter(r=>r[1]);const kk=guessKind(i),st=i.memo&&i.memo.stars;
   return `<li class="item"><div class="time"><b>${esc(a||'—')}</b><span>${esc(z||'')}</span><em>${esc(i.fr||'')}</em></div><div>
   <div class="tc">${thumbHTML(i,kk)}<div><span class="kind" style="--k:${TCOL[kk]||'#6b7489'}">${esc(kk)}</span>${i.rev?'<span class="rev">Revisar</span>':''}<h3>${esc(i.a)}</h3>${st?`<div class="mini-stars">${'★'.repeat(st)}${'☆'.repeat(5-st)}</div>`:''}</div></div>${tChips(i)}
   <dl class="facts">${f.map(r=>`<div><dt>${r[0]}</dt><dd style="margin:0">${esc(r[1])}</dd></div>`).join('')}</dl>
   ${i.tip?`<div class="tip">${esc(i.tip)}</div>`:''}
-  <div class="btns">${WD.byItem[i.id]?`<button class="btn main" data-showw="${esc(WD.byItem[i.id].id)}">Mostrar ${WD.byItem[i.id].photo?"QR":"entrada"}</button>`:""}<button class="btn" data-route="${esc(i.id)}">Cómo llegar</button><a class="btn" href="${mapLinks(dayCountry(t,i.d),decodeURIComponent(q))[0][1]}" target="_blank" rel="noopener">Mapa</a><button class="btn" data-memo="${esc(i.id)}">${i.memo&&(i.memo.stars||i.memo.note||(i.memo.photos||[]).length)?"Mi recuerdo":"+ Recuerdo"}</button><button class="btn" data-more="${esc(i.id)}" aria-label="Más opciones">Más</button></div>${memoLine(i)}${i.route&&i.route.options&&i.route.options[0]?`<div class="saved">Ruta guardada: ${esc(i.route.options[0].title||"")} · ${num(i.route.options[0].minutes)} min${num(i.route.options[0].fare||i.route.options[0].yen)?" · "+fareTxt(i.route.options[0],i.route):""}</div>`:""}</div></li>`}).join('');
+  <div class="btns">${WD.byItem[i.id]?`<button class="btn main" data-showw="${esc(WD.byItem[i.id].id)}">Mostrar ${WD.byItem[i.id].photo?"QR":"entrada"}</button>`:""}<button class="btn" data-route="${esc(i.id)}">Cómo llegar</button><a class="btn" href="${mapLinks(dayCountry(t,i.d),decodeURIComponent(q))[0][1]}" target="_blank" rel="noopener">Mapa</a><button class="btn" data-memo="${esc(i.id)}">${i.memo&&(i.memo.stars||i.memo.note||(i.memo.photos||[]).length)?"Mi recuerdo":"+ Recuerdo"}</button><button class="btn" data-more="${esc(i.id)}" aria-label="Más opciones">Más</button></div>${memoLine(i)}${i.route&&Array.isArray(i.route.ride)?txSaved(i.route):i.route&&i.route.options&&i.route.options[0]?`<div class="saved">Ruta guardada: ${esc(i.route.options[0].title||"")} · ${num(i.route.options[0].minutes)} min${num(i.route.options[0].fare||i.route.options[0].yen)?" · "+fareTxt(i.route.options[0],i.route):""}</div>`:""}</div></li>`}).join('');
  const empty=`<div class="empty"><b>Este día está vacío</b><span class="muted">Tocá «+ Agregar» para sumar atracciones, restaurantes, cafés o ideas cerca.${t.hotels.length?'':' Conviene empezar cargando los hoteles: así cada día sabe en qué ciudad estás.'}</span>${t.hotels.length?'':'<div class="btns" style="justify-content:center"><button class="btn dark" data-addhotel="1">+ Agregar hotel</button></div>'}</div>`;
  const h=hotelFor(t,t.day),done=t.done.includes(t.day);
  return `<div class="pad"><div class="strip">${strip}</div>
@@ -812,6 +813,7 @@ function formItem(t,it,kind){
  <div class="field"><label for="fi-ph">Foto del lugar (opcional)</label><input type="file" id="fi-ph" accept="image/*"></div><div id="fi-pv"></div><div class="status" id="fi-ps" hidden></div>
  <div class="field"><label for="fi-d">Día</label><select id="fi-d">${daysOf(t).map(d=>`<option value="${d}" ${d===x.d?'selected':''}>${fmtD(d)} · ${esc(cityOf(t,d)[0])}</option>`).join('')}</select></div>
  <div class="conv">${fld('fi-t1','Desde',(a||'').trim(),'type="time"')}${fld('fi-t2','Hasta',(z||'').trim(),'type="time"')}</div>
+ <div class="conv" id="fi-st" ${x.k==='Transporte'?'':'hidden'}>${fld('fi-s1','Estación de salida',x.s1,'placeholder="Ej.: Tokio"')}${fld('fi-s2','Estación de llegada',x.s2,'placeholder="Ej.: Kioto"')}</div>
  ${fld('fi-q','Dirección para Maps',x.q,'placeholder="Opcional"')}${fld('fi-tr','Cómo llegar',x.tr,'placeholder="Ej.: Metro Ginza Line"')}
  <div class="conv">${fld('fi-c','Costo',x.c,`placeholder="${C(dayCountry(t,x.d||t.day)).sym}1200"`)}${fld('fi-f','Comer cerca',x.f)}</div>${fld('fi-tip','Nota',x.tip)}
  ${btnsF(it?'Borrar parada':'',`data-delitem="${esc(x.id||'')}"`)}</form>`,1);
@@ -888,7 +890,7 @@ async function runImport(){
  text=text.slice(0,180000);
  if(images.length){const lim=await sample.limits().catch(()=>null);if(!lim||!lim.images){go.disabled=false;return say('Esta vista no puede leer imágenes. Pegá el texto del itinerario.')}images=images.slice(0,lim.images.maxCount)}
  const prompt=`Convertí este itinerario de viaje en datos para una app. Respondé SOLO con un objeto JSON con esta forma exacta:
-{"name":"nombre corto del viaje","country":"código ISO de 2 letras del país principal","start":"YYYY-MM-DD","end":"YYYY-MM-DD","hotels":[{"n":"nombre","city":"ciudad","country":"código ISO de 2 letras","addr":"dirección","ci":"YYYY-MM-DD","co":"YYYY-MM-DD","usd":0,"note":""}],"items":[{"d":"YYYY-MM-DD","t":"HH:MM - HH:MM","a":"actividad o lugar","k":"Atracción|Restaurante|Café|Compras|Transporte|Otro","city":"ciudad","country":"código ISO de 2 letras","tr":"cómo llegar","c":"costo","f":"dónde comer","b":"plan si llueve","tip":"nota"}],"todo":[{"n":"reserva o entrada pendiente","c":"costo","w":"cuándo reservar"}]}
+{"name":"nombre corto del viaje","country":"código ISO de 2 letras del país principal","start":"YYYY-MM-DD","end":"YYYY-MM-DD","hotels":[{"n":"nombre","city":"ciudad","country":"código ISO de 2 letras","addr":"dirección","ci":"YYYY-MM-DD","co":"YYYY-MM-DD","usd":0,"note":""}],"items":[{"d":"YYYY-MM-DD","t":"HH:MM - HH:MM","a":"actividad o lugar","k":"Atracción|Restaurante|Café|Compras|Transporte|Otro","city":"ciudad","country":"código ISO de 2 letras","tr":"cómo llegar","s1":"si es Transporte: estación de salida","s2":"si es Transporte: estación de llegada","c":"costo","f":"dónde comer","b":"plan si llueve","tip":"nota"}],"todo":[{"n":"reserva o entrada pendiente","c":"costo","w":"cuándo reservar"}]}
 Reglas: usá solo lo que dice el documento y no inventes datos; un campo que falta va como "" (o 0 en usd). "t" puede ser "HH:MM - HH:MM", "HH:MM" o "". Un ítem por actividad, en orden. Si las fechas no tienen año, usá ${year}. "usd" es el precio total del hotel en dólares (convertí si está en otra moneda, o 0). Textos en español y cortos. Máximo 250 ítems.
 ${images.length?'El itinerario está en las imágenes adjuntas.':''}
 ITINERARIO:
@@ -907,7 +909,7 @@ function buildTrip(j){
  const cc=v=>{const k=String(v||'').toUpperCase();return COUNTRIES[k]?k:''},main=cc(j&&j.country)||'JP';
  const okD=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);const S_=v=>v==null?'':String(v).slice(0,300);
  const items=(Array.isArray(j.items)?j.items:[]).filter(i=>i&&okD(i.d)&&i.a).map((i,n)=>{const k=TYPES.some(x=>x[0]===i.k)?i.k:'';const h=mins(i.t);
-  return{id:'i'+Date.now()+n,d:i.d,t:S_(i.t),a:S_(i.a),k,city:S_(i.city),country:cc(i.country),tr:S_(i.tr),c:S_(i.c),f:S_(i.f),b:S_(i.b),tip:S_(i.tip),fr:h===9999?'':h<360?'Madrugada':h<720?'Mañana':h<1140?'Tarde':'Noche'}});
+  return{id:'i'+Date.now()+n,d:i.d,t:S_(i.t),a:S_(i.a),k,city:S_(i.city),country:cc(i.country),tr:S_(i.tr),s1:S_(i.s1),s2:S_(i.s2),c:S_(i.c),f:S_(i.f),b:S_(i.b),tip:S_(i.tip),fr:h===9999?'':h<360?'Madrugada':h<720?'Mañana':h<1140?'Tarde':'Noche'}});
  const hotels=(Array.isArray(j.hotels)?j.hotels:[]).filter(h=>h&&h.n&&okD(h.ci)&&okD(h.co)&&h.co>h.ci).map((h,n)=>({id:'h'+Date.now()+n,n:S_(h.n),city:S_(h.city),country:cc(h.country),addr:S_(h.addr),ja:'',jaAddr:'',ci:h.ci,co:h.co,usd:num(h.usd),note:S_(h.note)}));
  const todo=(Array.isArray(j.todo)?j.todo:[]).filter(x=>x&&x.n).map((x,n)=>({id:'r'+Date.now()+n,n:S_(x.n),c:S_(x.c),w:S_(x.w),ok:false}));
  const ds=[...items.map(i=>i.d),...hotels.flatMap(h=>[h.ci,h.co])].sort();
@@ -922,32 +924,48 @@ function originFor(t,it){
  for(let k=i-1;k>=0;k--){const p=day[k];if(p.a)return p.q||(p.a+', '+cityOf(t,p.d)[0])}
  const h=hotelFor(t,addD(it.d,-1))||hotelFor(t,it.d);return h?(h.n+', '+(h.addr||h.city||'')):'';
 }
+function isTx(i){return guessKind(i)==='Transporte'&&!/vuelo|flight/.test(norm(i.a+' '+(i.tr||'')))}
+function guessSt(i){const cl=x=>String(x||'').replace(/^\s*(?:de|desde|el|la)\s+/i,'').replace(/[.,;:]+$/,'').trim();
+ for(const src of [i.a,i.tr]){const s=String(src||'');let m=s.match(/desde\s+(.+?)\s+(?:a|hasta|hacia)\s+([^,.;+(]+(?:\([^)]*\))?)/i);if(m)return[cl(m[1]),cl(m[2])];
+  m=s.match(/([^:,+(]+?)\s*(?:→|->|⇒)\s*([^,.;+()]+)/);if(m){const a=cl(m[1].replace(/^.*?\b(?:tren|shinkansen|bus|traslado|metro|ferry|viaje)\s+(?:[A-Z][\w-]*\s+)?/i,''));return[a,cl(m[2])]}}
+ return['','']}
+function txSt(i){const g=guessSt(i);return[i.s1||g[0],i.s2||g[1]]}
 const MODE=m=>{const s=norm(m);return s.includes('pie')||s.includes('walk')?'walk':s.includes('shinkansen')?'shink':s.includes('bus')?'bus':''};
 function fareTxt(o,r){const v=num(o.fare||o.yen),cur=r.cur||'JPY',sym=C(Object.keys(COUNTRIES).find(k=>COUNTRIES[k][1]===cur)||'JP').sym,u=toUSD(v,cur);return v?'~'+sym+money(v)+(u!=null?' · ~$'+money(u):''):'Precio sin dato'}
 function routeHTML(r){
  if(!r||!Array.isArray(r.options))return '';
- return r.options.slice(0,3).map(o=>`<div class="opt"><div class="row"><b>${esc(o.title||'Opción')}</b><b class="nowrap">${num(o.minutes)} min</b></div>
- <div class="row muted"><span>${o.jrpass?'JR Pass: '+esc(o.jrpass):''}</span><span class="nowrap">${fareTxt(o,r)}</span></div>
- <ol class="steps">${(Array.isArray(o.steps)?o.steps:[]).map(s=>`<li><span class="mode ${MODE(s.mode)}">${esc(s.mode||'')}</span><span><b>${esc(s.line||'')}</b><br><span class="muted">${esc(s.from||'')} → ${esc(s.to||'')}</span></span><span class="nowrap muted">${num(s.minutes)?num(s.minutes)+' min':''}</span></li>`).join('')}</ol></div>`).join('')+(r.tip?`<div class="tip">${esc(r.tip)}</div>`:'')+`<p class="note">Estimación de Claude${r.at?' del '+esc(r.at):''}: los tiempos y precios son aproximados. Confirmá horarios y tarifas en el mapa antes de salir.</p>`;
+ if(Array.isArray(r.ride))return `<h3 class="leg"><span>1</span>Cómo llegar a la estación${r.s1?' '+esc(r.s1):''}</h3>`+optsHTML(r.options,r,2)+`<h3 class="leg"><span>2</span>${r.s1?'En '+esc(r.s1)+': qué':'Qué'} tomar${r.s2?' hasta '+esc(r.s2):''}</h3>`+optsHTML(r.ride,r,2)+(r.tip?`<div class="tip">${esc(r.tip)}</div>`:'')+routeNote(r);
+ return optsHTML(r.options,r,3)+(r.tip?`<div class="tip">${esc(r.tip)}</div>`:'')+routeNote(r);
 }
+const routeNote=r=>`<p class="note">Estimación de Claude${r.at?' del '+esc(r.at):''}: los tiempos y precios son aproximados. Confirmá horarios y tarifas en el mapa antes de salir.</p>`;
+function optsHTML(os,r,n){return (os||[]).slice(0,n).map(o=>`<div class="opt"><div class="row"><b>${esc(o.title||'Opción')}</b><b class="nowrap">${num(o.minutes)} min</b></div>
+ <div class="row muted"><span>${o.jrpass?'JR Pass: '+esc(o.jrpass):''}</span><span class="nowrap">${fareTxt(o,r)}</span></div>
+ <ol class="steps">${(Array.isArray(o.steps)?o.steps:[]).map(s=>`<li><span class="mode ${MODE(s.mode)}">${esc(s.mode||'')}</span><span><b>${esc(s.line||'')}</b><br><span class="muted">${esc(s.from||'')} → ${esc(s.to||'')}</span></span><span class="nowrap muted">${num(s.minutes)?num(s.minutes)+' min':''}</span></li>`).join('')}</ol></div>`).join('')}
+function txSaved(r){const a=r.options&&r.options[0],b=r.ride&&r.ride[0],ln=o=>(o.steps||[]).filter(s=>!/pie|walk/.test(norm(s.mode||''))).map(s=>((s.mode&&s.line&&!norm(s.line).includes(norm(s.mode))&&!/metro|bus/.test(norm(s.mode)))?s.mode+' ':'')+(s.line||s.mode||'')).filter(x=>x.trim()).join(' → ')||o.title||'';
+ return `<div class="saved txs">${a?`<div><b>1.</b> A la estación${r.s1?' '+esc(r.s1):''}: ${esc(ln(a)||'a pie')}${num(a.minutes)?' · '+num(a.minutes)+' min':''}</div>`:''}${b?`<div><b>2.</b> Tomá ${esc(ln(b))}${r.s2?' hasta '+esc(r.s2):''}${num(b.minutes)?' · '+num(b.minutes)+' min':''}${num(b.fare||b.yen)?' · '+fareTxt(b,r):''}</div>`:''}</div>`}
 function routeTarget(t,id){
  if(String(id).startsWith('F')){const f=(t.flights||[]).find(x=>'F'+x.id===id);if(!f)return null;const d=f.arr.slice(0,10),h=t.hotels.find(x=>x.ci===d)||hotelFor(t,d);
   return{obj:f,id,d,st:f.arr.slice(11,16),leave:true,from:(f.to.name||f.to.code)+(f.tTo?' Terminal '+f.tTo:'')+(f.to.city?', '+f.to.city:''),to:h?h.n+', '+(h.addr||h.city||''):'',country:f.to.country||dayCountry(t,d),title:'Del aeropuerto al hotel'}}
  const it=t.items.find(x=>x.id===id);if(!it)return null;
- return{obj:it,id,d:it.d,st:it.t?(it.t.split(' - ')[0]||'').trim():'',leave:false,from:originFor(t,it),to:it.q||(it.a+', '+cityOf(t,it.d)[0]),country:dayCountry(t,it.d),title:'Cómo llegar'};
+ const base={obj:it,id,d:it.d,st:it.t?(it.t.split(' - ')[0]||'').trim():'',leave:false,from:originFor(t,it),to:it.q||(it.a+', '+cityOf(t,it.d)[0]),country:dayCountry(t,it.d),title:'Cómo llegar'};
+ if(isTx(it)){const [s1,s2]=txSt(it);return{...base,tx:true,leave:true,s1,s2,city:((hotelFor(t,addD(it.d,-1))||{}).city)||cityOf(t,it.d)[0],title:'Cómo llegar y qué tomar'}}
+ return base;
 }
 function formRoute(t,id){
  const R=routeTarget(t,id);if(!R)return;const r=R.obj.route;
  modal(`<form id="fr"><h2 class="sec" style="margin-top:0">${R.title}</h2><input type="hidden" id="fr-id" value="${esc(id)}">
- ${fld('fr-o','Desde',(r&&r.from)||R.from,'required placeholder="Hotel, estación o lugar"')}${fld('fr-d','Hasta',(r&&r.to)||R.to,'required placeholder="Hotel o lugar de destino"')}
+ ${R.tx?`${fld('fr-o','Desde dónde salís',(r&&r.from)||R.from,'placeholder="Hotel o lugar donde estás"')}${fld('fr-s1','Estación de salida',(r&&r.s1)||R.s1,'placeholder="Ej.: Tokio (si no sabés, dejalo vacío)"')}${fld('fr-s2','Estación de llegada',(r&&r.s2)||R.s2,'placeholder="Ej.: Kioto"')}`:`${fld('fr-o','Desde',(r&&r.from)||R.from,'required placeholder="Hotel, estación o lugar"')}${fld('fr-d','Hasta',(r&&r.to)||R.to,'required placeholder="Hotel o lugar de destino"')}`}
  <p class="muted" style="margin:0">${fmtD(R.d)}${R.st?(R.leave?', saliendo cerca de las ':', llegando cerca de las ')+esc(R.st):''}</p>
  <button class="btn main" id="fr-go" style="justify-content:center;min-height:48px">${r?'Volver a calcular':'Buscar ruta con Claude'}</button>
- <a class="btn" id="fr-maps" style="justify-content:center" target="_blank" rel="noopener" href="#">Abrir en el mapa</a>
+ <a class="btn" id="fr-maps" style="justify-content:center" target="_blank" rel="noopener" href="#">Abrir en el mapa</a>${R.tx?'<a class="btn" id="fr-maps2" style="justify-content:center" target="_blank" rel="noopener" href="#">Mapa del viaje entre estaciones</a>':''}
  <div class="status" id="fr-s" hidden></div><div id="fr-r">${routeHTML(r)}</div>
  <button type="button" class="btn" data-close="1" style="justify-content:center">Cerrar</button></form>`,1);
  setMaps();
 }
-function setMaps(){const a=document.getElementById('fr-maps'),t=T();if(a&&t){const R=routeTarget(t,val('fr-id')),k=R?R.country:'JP';a.href=dirURL(k,val('fr-o'),val('fr-d'));a.textContent=C(k).maps==='amap'?'Abrir en Apple Maps (transporte público)':'Abrir en Google Maps (transporte público)'}}
+const stQ=(s,R)=>s?(/estaci|station|駅|站/i.test(s)?s:'Estación '+s)+(R.city&&!norm(s).includes(norm(R.city))?', '+R.city:''):'';
+function setMaps(){const a=document.getElementById('fr-maps'),t=T();if(a&&t){const R=routeTarget(t,val('fr-id')),k=R?R.country:'JP',app=C(k).maps==='amap'?'Apple Maps':'Google Maps';
+ if(R&&R.tx){const s1=val('fr-s1'),s2=val('fr-s2'),b=document.getElementById('fr-maps2');a.href=dirURL(k,val('fr-o'),stQ(s1,R)||R.to);a.textContent='Cómo llegar a la estación en '+app;if(b){b.hidden=!(s1&&s2);b.href=dirURL(k,stQ(s1,R),s2)}return}
+ a.href=dirURL(k,val('fr-o'),val('fr-d'));a.textContent='Abrir en '+app+' (transporte público)'}}
 let rCtl=null;
 function nowNextHTML(t){if(t.day!==today)return '';const n=new Date(),cur=n.getHours()*60+n.getMinutes();
  const its=byDay(t,today).filter(i=>mins(i.t)<9999).map(i=>{const [a,b]=(i.t||'').split(' - ');const s=mins(a),e=b?mins(b):s+60;return{i,s,e,a}});
@@ -1111,7 +1129,7 @@ ${its||'(vacío)'}
 ${hist?'Conversación previa:\n'+hist:''}
 Usuario: ${msg}${ftxt?'\nContenido del archivo que adjuntó el usuario:\n'+ftxt:''}${fimgs.length?'\nTambién adjuntó '+fimgs.length+' imagen(es): leelas.':''}${files.length?`
 Con el archivo: compará cada traslado o reserva con el plan actual. Si un traslado (tren, metro, bus, ferry, vuelo interno, transbordos) corresponde a una parada existente, usá "update" con ese id y poné en "tr" la ruta exacta del archivo (línea, estaciones, andén, transbordos, horarios de salida y llegada, precio). Corregí también "t" o "d" si el archivo trae otro horario o fecha. Agregá con "add" (k "Transporte") solo los traslados que no encajan en ninguna parada existente. No borres nada salvo que el archivo lo pida claramente. En "reply" resumí qué cambiaste.`:''}
-Respondé SOLO JSON: {"reply":"respuesta breve en español rioplatense","actions":[{"type":"add","d":"YYYY-MM-DD","t":"HH:MM - HH:MM","a":"lugar o actividad","k":"Atracción|Restaurante|Café|Compras|Transporte|Otro","city":"ciudad","tr":"cómo llegar","c":"costo aproximado","tip":"nota corta"},{"type":"update","id":"id existente","d":"","t":"","a":"","tip":""},{"type":"delete","id":"id existente"},{"type":"dates","start":"YYYY-MM-DD","end":"YYYY-MM-DD"}]}
+Respondé SOLO JSON: {"reply":"respuesta breve en español rioplatense","actions":[{"type":"add","d":"YYYY-MM-DD","t":"HH:MM - HH:MM","a":"lugar o actividad","k":"Atracción|Restaurante|Café|Compras|Transporte|Otro","city":"ciudad","tr":"cómo llegar","s1":"si es Transporte: estación de salida","s2":"si es Transporte: estación de llegada","c":"costo aproximado","tip":"nota corta"},{"type":"update","id":"id existente","d":"","t":"","a":"","tip":""},{"type":"delete","id":"id existente"},{"type":"dates","start":"YYYY-MM-DD","end":"YYYY-MM-DD"}]}
 Usá actions solo si el usuario pide cambiar el plan (si solo pregunta, actions vacío). En update incluí solo los campos que cambian. Respetá las fechas del viaje salvo que pida cambiarlas. Lugares reales, horarios lógicos y cercanos entre sí.`,{cache:false,...(fimgs.length?{images:fimgs}:{})});
   const S_=v=>v==null?'':String(v).slice(0,600),ok=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''));
   const acts=(j&&Array.isArray(j.actions)?j.actions:[]).filter(a=>a&&((a.type==='add'&&ok(a.d)&&a.a)||(a.type==='update'&&t.items.some(i=>i.id===a.id))||(a.type==='delete'&&t.items.some(i=>i.id===a.id))||(a.type==='dates'&&ok(a.start)&&ok(a.end)&&a.end>=a.start))).slice(0,90).map(a=>{const o={};Object.keys(a).forEach(k=>o[k]=S_(a[k]));return o});
@@ -1147,7 +1165,7 @@ ${its||'(vacío)'}
 ${note?'Aclaración del usuario: '+note+'\n':''}Contenido del archivo:
 ${ftxt||'(ver imágenes adjuntas)'}
 Reglas: compará cada traslado del archivo con el plan. Si corresponde a una parada existente (el traslado que lleva hasta ese lugar), usá "update" con ese id y poné en "tr" la ruta exacta del archivo: línea, estaciones, andén, transbordos, horario de salida y llegada, precio. Si el archivo trae otra hora o fecha para esa parada, corregí "t" o "d". Agregá con "add" (k "Transporte") solo los traslados que no encajan en ninguna parada (por ejemplo un shinkansen entre ciudades o un bus nocturno). No borres nada. No inventes datos que no estén en el archivo.
-Respondé SOLO JSON: {"reply":"resumen breve en español rioplatense","actions":[{"type":"update","id":"id existente","t":"HH:MM - HH:MM","d":"YYYY-MM-DD","tr":"ruta exacta"},{"type":"add","d":"YYYY-MM-DD","t":"HH:MM - HH:MM","a":"Traslado: origen → destino","k":"Transporte","city":"ciudad","tr":"ruta exacta","c":"precio"}]}`,{cache:false,...(fimgs.length?{images:fimgs}:{})});
+Respondé SOLO JSON: {"reply":"resumen breve en español rioplatense","actions":[{"type":"update","id":"id existente","t":"HH:MM - HH:MM","d":"YYYY-MM-DD","tr":"ruta exacta"},{"type":"add","d":"YYYY-MM-DD","t":"HH:MM - HH:MM","a":"Traslado: origen → destino","k":"Transporte","city":"ciudad","s1":"estación de salida","s2":"estación de llegada","tr":"ruta exacta","c":"precio"}]}`,{cache:false,...(fimgs.length?{images:fimgs}:{})});
   const S_=v=>v==null?'':String(v).slice(0,600),ok=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''));
   TRP=(j&&Array.isArray(j.actions)?j.actions:[]).filter(a=>a&&((a.type==='add'&&ok(a.d)&&a.a)||(a.type==='update'&&t.items.some(i=>i.id===a.id)))).slice(0,120).map(a=>{const o={};Object.keys(a).forEach(k=>o[k]=S_(a[k]));return o});
   if(!TRP.length){TRP=null;g.disabled=false;return say((j&&j.reply?S_(j.reply)+' ':'')+'No encontré traslados para cambiar en tu viaje.')}
@@ -1155,8 +1173,8 @@ Respondé SOLO JSON: {"reply":"resumen breve en español rioplatense","actions":
  catch(e){g.disabled=false;say(errMsg(e))}}
 function applyChat(t){if(!CHP)return;const off=new Set([...document.querySelectorAll('#ch-a [data-chk]')].filter(x=>!x.checked).map(x=>+x.dataset.chk));const n=applyActs(t,CHP.filter((a,k)=>!off.has(k)));
  CHP=null;t.chat=[...(t.chat||[]),{r:'a',x:'✓ Apliqué '+n+(n===1?' cambio.':' cambios.')}].slice(-20);save('trips',TRIPS);render();chatModal(t)}
-function applyActs(t,acts){let n=0;const f=['d','t','a','k','tr','c','tip','f'];
- acts.forEach((a,k)=>{if(a.type==='add'){const h=mins(a.t);t.items.push({id:'c'+Date.now()+k,d:a.d,t:hhmm((a.t||'').split(' - ')[0])?a.t:'',a:a.a,k:TYPES.some(x=>x[0]===a.k)?a.k:'',city:a.city,tr:a.tr,c:a.c,tip:a.tip,fr:h===9999?'':h<360?'Madrugada':h<720?'Mañana':h<1140?'Tarde':'Noche'});n++}
+function applyActs(t,acts){let n=0;const f=['d','t','a','k','tr','s1','s2','c','tip','f'];
+ acts.forEach((a,k)=>{if(a.type==='add'){const h=mins(a.t);t.items.push({id:'c'+Date.now()+k,d:a.d,t:hhmm((a.t||'').split(' - ')[0])?a.t:'',a:a.a,k:TYPES.some(x=>x[0]===a.k)?a.k:'',city:a.city,tr:a.tr,s1:a.s1||'',s2:a.s2||'',c:a.c,tip:a.tip,fr:h===9999?'':h<360?'Madrugada':h<720?'Mañana':h<1140?'Tarde':'Noche'});n++}
   else if(a.type==='update'){const it=t.items.find(i=>i.id===a.id);if(it){f.forEach(x=>{if(a[x])it[x]=a[x]});n++}}
   else if(a.type==='delete'){t.items=t.items.filter(i=>i.id!==a.id);n++}
   else if(a.type==='dates'){t.start=a.start;t.end=a.end;n++}});
@@ -1731,8 +1749,8 @@ async function runRoute(t){
  const R=routeTarget(t,val('fr-id'));if(!R)return;const it=R.obj;
  const s=document.getElementById('fr-s'),go=document.getElementById('fr-go'),say=m=>{s.hidden=false;s.textContent=m};
  const sample=await getSample();if(!sample)return say('Las rutas con Claude no están disponibles en esta vista. Usá el botón de Google Maps.');
+ const c=C(R.country),jp=c.code==='JP';if(R.tx)return runTx(t,R,c,jp,sample,say,go);
  const from=val('fr-o'),to=val('fr-d'),st=R.st;if(!to)return say('Escribí a dónde vas (por ejemplo, el nombre del hotel).');
- const c=C(R.country),jp=c.code==='JP';
  const prompt=`Sos experto en transporte público de ${c.name} (trenes, metro, buses, ferries${jp?', Shinkansen y JR':''}). Recomendá cómo ir en transporte público:
 Desde: ${from}
 Hasta: ${to}
@@ -1744,6 +1762,32 @@ De 1 a 3 opciones distintas, la mejor primero. "fare" es la tarifa total aproxim
   if(!j||!Array.isArray(j.options)||!j.options.length)throw{code:'invalid_json'};
   it.route={cur:c.cur,options:j.options.slice(0,3),tip:typeof j.tip==='string'?j.tip:'',from,to,at:fmtD(today)};
   save('trips',TRIPS);render();s.hidden=true;document.getElementById('fr-r').innerHTML=routeHTML(it.route);go.textContent='Volver a calcular';
+ }catch(e){say(e&&e.code==='cancelled'?'Búsqueda detenida.':errMsg(e))}finally{go.disabled=false}
+}
+
+async function runTx(t,R,c,jp,sample,say,go){
+ const it=R.obj,from=val('fr-o'),s1=val('fr-s1'),s2=val('fr-s2');
+ if(!s1&&!s2&&!it.a)return say('Escribí la estación de salida y la de llegada.');
+ const step=`{"mode":"A pie|Metro|Tren|${jp?'Shinkansen':'Tren rápido'}|Bus|Ferry|Taxi","line":"nombre real de la línea o servicio","from":"estación o punto","to":"estación o punto","minutes":0}`;
+ const prompt=`Sos experto en transporte público de ${c.name} (trenes, metro, buses, ferries${jp?', Shinkansen y JR':''}). El viajero tiene este traslado en su itinerario:
+Traslado: ${it.a}${it.tr?'\nLo que anotó: '+it.tr:''}
+Estación de salida: ${s1||'(no la indicó: elegí la más lógica para este traslado)'}
+Estación de llegada: ${s2||'(no la indicó: elegí la más lógica para este traslado)'}
+Sale desde: ${from||'(no se sabe; suponé el centro de '+(R.city||c.name)+')'}
+Fecha: ${R.d}${R.st?', el traslado sale cerca de las '+R.st:''}
+Necesito dos partes:
+1) "options": cómo llegar desde donde sale hasta la estación de salida (a pie, metro, bus o taxi), para llegar con tiempo.
+2) "ride": en la estación de salida, qué línea o servicio tomar hasta la estación de llegada, con los transbordos si hay.
+Respondé SOLO con JSON: {"s1":"estación de salida","s2":"estación de llegada","options":[{"title":"Recomendada|Más rápida|Más barata","minutes":0,"fare":0,${jp?'"jrpass":"cubre|no cubre|parcial",':''}"steps":[${step}]}],"ride":[{"title":"Recomendada|Más rápida|Más barata","minutes":0,"fare":0,${jp?'"jrpass":"cubre|no cubre|parcial",':''}"steps":[${step}]}],"tip":"un consejo corto y práctico (por ejemplo, qué cartel seguir en la estación)"}
+De 1 a 2 opciones en cada parte, la mejor primero. "fare" es la tarifa aproximada por adulto en ${c.cur}; si no la conocés con razonable seguridad, poné 0. No inventes horarios ni números de andén. Textos en español y cortos.`;
+ go.disabled=true;rCtl=new AbortController();say('Buscando cómo llegar a la estación y qué tomar…');
+ try{const j=await sample.json(prompt,{signal:rCtl.signal});
+  if(!j||!Array.isArray(j.options)||!Array.isArray(j.ride)||!(j.options.length||j.ride.length))throw{code:'invalid_json'};
+  const S_=v=>typeof v==='string'?v.slice(0,120):'';
+  it.route={cur:c.cur,options:j.options.slice(0,2),ride:j.ride.slice(0,2),tip:typeof j.tip==='string'?j.tip:'',from,s1:s1||S_(j.s1),s2:s2||S_(j.s2),at:fmtD(today)};
+  if(!it.s1&&it.route.s1)it.s1=it.route.s1;if(!it.s2&&it.route.s2)it.s2=it.route.s2;
+  save('trips',TRIPS);render();document.getElementById('fr-s').hidden=true;document.getElementById('fr-r').innerHTML=routeHTML(it.route);go.textContent='Volver a calcular';
+  ['fr-s1','fr-s2'].forEach((x,k)=>{const e=document.getElementById(x);if(e&&!e.value)e.value=it.route[k?'s2':'s1']});setMaps();
  }catch(e){say(e&&e.code==='cancelled'?'Búsqueda detenida.':errMsg(e))}finally{go.disabled=false}
 }
 
@@ -1863,6 +1907,7 @@ document.addEventListener('click',e=>{
  else if(ds.del){t.gastos=t.gastos.filter(x=>String(x.id)!==ds.del);render()}
  else if(ds.clearex){t.gastos=t.gastos.filter(x=>!x.ex);render()}
 });
+document.addEventListener('change',e=>{if(e.target.id==='fi-k'){const b=document.getElementById('fi-st');if(b)b.hidden=e.target.value!=='Transporte'}});
 document.addEventListener('change',e=>{if(e.target.id==='tr-f'){TRF=[...TRF,...e.target.files].slice(0,6);e.target.value='';trFiles()}});
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.fion!==undefined){const f=FI.list[+e.target.dataset.fion];if(f){f.on=e.target.checked;drawFI()}return}
  if(e.target.id==='hp-f'&&e.target.files[0]&&T()){setHotelPhoto(T(),e.target.dataset.hid,e.target.files[0]);return}
@@ -1870,7 +1915,7 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.fio
  const id=e.target.dataset&&e.target.dataset.todo,t=T();if(id&&t){const x=t.todo.find(y=>y.id===id);if(x){x.ok=e.target.checked;render()}}});
 document.addEventListener('input',e=>{
  const id=e.target.id,num=v=>parseFloat(String(v).replace(',','.'))||0,t=T();
- if(id==='fr-o'||id==='fr-d')setMaps();
+ if(id==='fr-o'||id==='fr-d'||id==='fr-s1'||id==='fr-s2')setMaps();
  if(id==='fn-a'&&T())showCachedNear(T());
  const rt=document.getElementById('rate'),cr=rt&&rt.dataset.cur,R0=cr?rateOf(cr):0;
  if(id==='usd'&&R0)document.getElementById('loc').value=Math.round(num(e.target.value)*R0*100)/100;
@@ -1921,7 +1966,7 @@ document.addEventListener('submit',e=>{
  if(!t)return;
  if(f==='fi'){
   const id=val('fi-id'),old=t.items.find(x=>x.id===id)||{},t1=val('fi-t1'),t2=val('fi-t2'),h=t1?+t1.split(':')[0]:-1;
-  const it={...old,id:id||'u'+Date.now(),d:val('fi-d'),k:val('fi-k'),a:val('fi-a'),t:t1?(t2?t1+' - '+t2:t1):'',q:val('fi-q'),tr:val('fi-tr'),c:val('fi-c'),f:val('fi-f'),tip:val('fi-tip'),photo:IPH||null,rev:false};
+  const it={...old,id:id||'u'+Date.now(),d:val('fi-d'),k:val('fi-k'),a:val('fi-a'),t:t1?(t2?t1+' - '+t2:t1):'',q:val('fi-q'),tr:val('fi-tr'),s1:val('fi-s1'),s2:val('fi-s2'),c:val('fi-c'),f:val('fi-f'),tip:val('fi-tip'),photo:IPH||null,rev:false};
   if(!id||!old.fr||old.t!==it.t)it.fr=h<0?'':h<6?'Madrugada':h<12?'Mañana':h<19?'Tarde':'Noche';
   t.items=id?t.items.map(x=>x.id===id?it:x):[...t.items,it];t.day=it.d;closeM();render()}
  else if(f==='fh'){
