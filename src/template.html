@@ -892,8 +892,9 @@ function pickRoute(t,id,leg,k){
  const keep=leg==='r'&&!isF?R.obj:null;
  // si ya se había elegido otra opción, volver primero a los horarios de antes
  // (solo mientras la ventana sigue abierta: si después cambiás horarios a mano, no se pisan)
- if(PB[grp])t.items.forEach(x=>{const b=PB[grp][x.id];if(b)Object.assign(x,b)});
- else{PB[grp]={};t.items.filter(x=>x.d===R.d&&x.rg!==grp).forEach(x=>{PB[grp][x.id]={t:x.t,fr:x.fr}})}
+ // solo se deshace lo que cambió esa misma elección (y que nadie tocó después)
+ if(PB[grp])t.items.forEach(x=>{const b=PB[grp][x.id];if(b&&x.t===b.after){x.t=b.t;x.fr=b.fr}});
+ const pre={};t.items.filter(x=>x.d===R.d&&x.rg!==grp).forEach(x=>{pre[x.id]={t:x.t,fr:x.fr}});
  const R2=routeTarget(t,id);
  const tot=num(o.minutes),sm=steps.reduce((a,s)=>a+num(s.minutes),0);
  const st=R2.st&&mins(R2.st)<9999?mins(R2.st):null,dep=hhmm(o.depart)?mins(o.depart):null,arr=hhmm(o.arrive)?mins(o.arrive):null;
@@ -915,6 +916,7 @@ function pickRoute(t,id,leg,k){
   if(leg==='o'&&!isF){const g=R.obj,[a,z]=(g.t||'').split(' - '),gs=mins(a);
    if(gs<9999&&end>gs){const ge=z?mins(z):9999,dur=ge<9999?((ge-gs)+1440)%1440:null;g.t=hm(end)+(dur!==null?' - '+hm(end+dur):'');g.fr=frOf(end%1440);moved=g;pushed=pushAfter(t,g)}}
   else if(last&&last.t)pushed=pushAfter(t,last)}
+ PB[grp]={};t.items.forEach(x=>{const b=pre[x.id];if(b&&x.t!==b.t&&x!==keep)PB[grp][x.id]={...b,after:x.t}});
  save('trips',TRIPS);return{n,moved,pushed}}
 function txSaved(r){const a=r.options&&r.options[0],b=r.ride&&r.ride[0],ln=o=>(o.steps||[]).filter(s=>!/pie|walk/.test(norm(s.mode||''))).map(s=>((s.mode&&s.line&&!norm(s.line).includes(norm(s.mode))&&!/metro|bus/.test(norm(s.mode)))?s.mode+' ':'')+(s.line||s.mode||'')).filter(x=>x.trim()).join(' → ')||o.title||'';
  return `<div class="saved txs">${a?`<div><b>1.</b> A la estación${r.s1?' '+esc(r.s1):''}: ${esc(ln(a)||'a pie')}${num(a.minutes)?' · '+num(a.minutes)+' min':''}</div>`:''}${b?`<div><b>2.</b> Tomá ${esc(ln(b))}${r.s2?' hasta '+esc(r.s2):''}${num(b.minutes)?' · '+num(b.minutes)+' min':''}${num(b.fare||b.yen)?' · '+fareTxt(b,r):''}</div>`:''}</div>`}
