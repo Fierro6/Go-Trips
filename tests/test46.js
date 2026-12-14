@@ -13,8 +13,14 @@ const {chromium}=require('playwright');const {mock}=require('./mock2.js');
  await p.click('#fr-go');await p.waitForTimeout(800);
  console.log('prompt ok:',prompt.includes('"ride"')&&prompt.includes('Estación de salida: Shin-Osaka'));
  console.log('modal:',(await p.textContent('#fr-r')).replace(/\s+/g,' ').slice(0,300));
- await p.screenshot({path:'tx1.png',fullPage:true});await p.click('[data-close]');await p.waitForTimeout(200);
- console.log('saved:',(await p.textContent(`li:has([data-route="${g}"]) .txs`)).replace(/\s+/g,' '));
+ await p.screenshot({path:'tx1.png',fullPage:true});
+ // elegir la ruta a la estación y la del tren: cada tramo queda como parada de Transporte
+ await p.click('[data-pick="o:0"]');await p.waitForTimeout(200);console.log('pick status:',await p.textContent('#fr-s'));
+ await p.click('[data-pick="r:0"]');await p.waitForTimeout(200);await p.click('[data-pick="o:0"]');await p.waitForTimeout(200);
+ const day=await p.evaluate(id=>{const t=window.__go.T.find(x=>x.id==='ejemplo'),d=t.items.find(x=>x.id===id).d;return t.items.filter(i=>i.d===d).sort((a,b)=>(a.t||'99')<(b.t||'99')?-1:1).map(i=>(i.t||'-')+' | '+i.a+' | '+(i.tip||'').slice(0,90))},g);
+ console.log('day:\n  '+day.join('\n  '));console.log('picked btn:',await p.textContent('[data-pick="r:0"]'));
+ await p.screenshot({path:'tx3.png',fullPage:true});await p.click('[data-close]');await p.waitForTimeout(200);
+ console.log('saved:',(await p.textContent(`li:has([data-route="${g}"])`)).replace(/\s+/g,' ').slice(0,200));
  // nueva parada de transporte: campos de estación
  await p.click('[data-fab]');await p.waitForTimeout(150);await p.click('[data-add="Atracción"]');await p.waitForTimeout(150);
  console.log('hidden for Atracción:',await p.isHidden('#fi-st'));await p.selectOption('#fi-k','Transporte');console.log('visible for Transporte:',await p.isVisible('#fi-s1'));

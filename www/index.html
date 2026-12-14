@@ -128,7 +128,7 @@ nav.tabs button.on{color:var(--shu)}
 .mode{font-weight:700;font-size:12px;border-radius:6px;padding:2px 6px;color:#fff;background:var(--ai2);text-align:center;align-self:start}
 .mode.walk{background:var(--mute)}.mode.shink{background:var(--shu)}.mode.bus{background:#2f8a57}
 .saved{font-size:13px;color:var(--mute);margin-top:6px}
-.txs div{margin-top:2px}.leg{display:flex;align-items:center;gap:8px;font-size:15px;margin:16px 0 0}.leg span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2f8a57;color:#fff;font-size:12px}
+.txs div{margin-top:2px}.opt .pick{width:100%;justify-content:center;margin-top:10px}.opt .pick.done{background:#2f8a57;border-color:#2f8a57;color:#fff}.opt.on{border-color:#2f8a57;box-shadow:0 0 0 1px #2f8a57 inset}.leg{display:flex;align-items:center;gap:8px;font-size:15px;margin:16px 0 0}.leg span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2f8a57;color:#fff;font-size:12px}
 textarea{width:100%;min-height:110px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit}
 .status{font-size:15px;background:var(--paper);border-radius:10px;padding:10px 12px}
 .near{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:var(--bg)}
@@ -934,13 +934,36 @@ const MODE=m=>{const s=norm(m);return s.includes('pie')||s.includes('walk')?'wal
 function fareTxt(o,r){const v=num(o.fare||o.yen),cur=r.cur||'JPY',sym=C(Object.keys(COUNTRIES).find(k=>COUNTRIES[k][1]===cur)||'JP').sym,u=toUSD(v,cur);return v?'~'+sym+money(v)+(u!=null?' · ~$'+money(u):''):'Precio sin dato'}
 function routeHTML(r){
  if(!r||!Array.isArray(r.options))return '';
- if(Array.isArray(r.ride))return `<h3 class="leg"><span>1</span>Cómo llegar a la estación${r.s1?' '+esc(r.s1):''}</h3>`+optsHTML(r.options,r,2)+`<h3 class="leg"><span>2</span>${r.s1?'En '+esc(r.s1)+': qué':'Qué'} tomar${r.s2?' hasta '+esc(r.s2):''}</h3>`+optsHTML(r.ride,r,2)+(r.tip?`<div class="tip">${esc(r.tip)}</div>`:'')+routeNote(r);
- return optsHTML(r.options,r,3)+(r.tip?`<div class="tip">${esc(r.tip)}</div>`:'')+routeNote(r);
+ if(Array.isArray(r.ride))return `<h3 class="leg"><span>1</span>Cómo llegar a la estación${r.s1?' '+esc(r.s1):''}</h3>`+optsHTML(r.options,r,2,'o')+`<h3 class="leg"><span>2</span>${r.s1?'En '+esc(r.s1)+': qué':'Qué'} tomar${r.s2?' hasta '+esc(r.s2):''}</h3>`+optsHTML(r.ride,r,2,'r')+(r.tip?`<div class="tip">${esc(r.tip)}</div>`:'')+routeNote(r);
+ return optsHTML(r.options,r,3,'o')+(r.tip?`<div class="tip">${esc(r.tip)}</div>`:'')+routeNote(r);
 }
 const routeNote=r=>`<p class="note">Estimación de Claude${r.at?' del '+esc(r.at):''}: los tiempos y precios son aproximados. Confirmá horarios y tarifas en el mapa antes de salir.</p>`;
-function optsHTML(os,r,n){return (os||[]).slice(0,n).map(o=>`<div class="opt"><div class="row"><b>${esc(o.title||'Opción')}</b><b class="nowrap">${num(o.minutes)} min</b></div>
+function optsHTML(os,r,n,leg){return (os||[]).slice(0,n).map((o,k)=>`<div class="opt${r.picked&&r.picked[leg]===k?' on':''}"><div class="row"><b>${esc(o.title||'Opción')}</b><b class="nowrap">${num(o.minutes)} min</b></div>
  <div class="row muted"><span>${o.jrpass?'JR Pass: '+esc(o.jrpass):''}</span><span class="nowrap">${fareTxt(o,r)}</span></div>
- <ol class="steps">${(Array.isArray(o.steps)?o.steps:[]).map(s=>`<li><span class="mode ${MODE(s.mode)}">${esc(s.mode||'')}</span><span><b>${esc(s.line||'')}</b><br><span class="muted">${esc(s.from||'')} → ${esc(s.to||'')}</span></span><span class="nowrap muted">${num(s.minutes)?num(s.minutes)+' min':''}</span></li>`).join('')}</ol></div>`).join('')}
+ <ol class="steps">${(Array.isArray(o.steps)?o.steps:[]).map(s=>`<li><span class="mode ${MODE(s.mode)}">${esc(s.mode||'')}</span><span><b>${esc(s.line||'')}</b><br><span class="muted">${esc(s.from||'')} → ${esc(s.to||'')}</span></span><span class="nowrap muted">${num(s.minutes)?num(s.minutes)+' min':''}</span></li>`).join('')}</ol><button type="button" class="btn pick${r.picked&&r.picked[leg]===k?' done':''}" data-pick="${leg}:${k}">${r.picked&&r.picked[leg]===k?'✓ Elegida · está en el día':'Elegir esta ruta'}</button></div>`).join('')}
+const hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const frOf=h=>h===9999?'':h<360?'Madrugada':h<720?'Mañana':h<1140?'Tarde':'Noche';
+const stepName=s=>{const w=/pie|walk/.test(norm(s.mode||''));const ln=w?'':((s.mode&&s.line&&!norm(s.line).includes(norm(s.mode))?s.mode+' ':'')+(s.line||s.mode||'')).trim();return w?'A pie':ln||'Traslado'};
+// Convierte la opción elegida en paradas de Transporte, una por tramo, con hora aproximada y duración
+function pickRoute(t,id,leg,k){
+ const R=routeTarget(t,id);if(!R)return 0;const r=R.obj.route;if(!r)return 0;
+ const o=(leg==='r'?r.ride:r.options||[])[k];if(!o)return 0;
+ const steps=(Array.isArray(o.steps)?o.steps:[]).filter(s=>s&&(s.from||s.to||s.line||s.mode));if(!steps.length)return 0;
+ const tot=num(o.minutes),sm=steps.reduce((a,s)=>a+num(s.minutes),0),gap=steps.length>1&&tot>sm?Math.round((tot-sm)/(steps.length-1)):0;
+ const st=R.st&&mins(R.st)<9999?mins(R.st):null;
+ // inicio: ruta común = llegar a la hora de la parada; aeropuerto o tren = salir a esa hora; tramo a la estación = llegar 15 min antes
+ let t0=null;if(st!==null){const dur=sm+gap*(steps.length-1)||tot;t0=leg==='r'||(R.leave&&!R.tx)?st:st-(R.tx?15:0)-dur}
+ const grp=String(id)+':'+leg,city=R.city||cityOf(t,R.d)[0],title=o.title||'Ruta';
+ const keep=leg==='r'&&!String(id).startsWith('F')?R.obj:null;
+ t.items=t.items.filter(i=>i.rg!==grp||i===keep);
+ let cur=t0,n=0;const out=steps.map((s,j)=>{const m=num(s.minutes),a=cur,b=cur!==null?cur+(m||0):null;if(cur!==null)cur=b+gap;
+  const nx=steps[j+1],pv=steps[j-1],nm=stepName(s);
+  const tip=[steps.length>1?'Tramo '+(j+1)+' de '+steps.length+' · ruta «'+title+'»':'Ruta «'+title+'»',pv?'Venís de: '+stepName(pv)+(pv.to?' hasta '+pv.to:''):'',nx?'Después: '+(nm==='A pie'||stepName(nx)==='A pie'?'seguí con ':'combinás con ')+stepName(nx)+(s.to?' en '+s.to:''):'',j===steps.length-1&&num(o.fare||o.yen)?'Tarifa total aprox.: '+fareTxt(o,r):''].filter(Boolean).join(' · ');
+  const x={d:R.d,t:a!==null?hm(a)+(m?' - '+hm(b):''):'',a:nm+': '+(s.from||'…')+' → '+(s.to||'…'),k:'Transporte',city,s1:s.from||'',s2:s.to||'',tr:nm+(m?' · '+m+' min':''),tip,rg:grp};x.fr=frOf(mins(x.t));return x});
+ if(keep){if(keep.tip&&!keep.rg)out[0].tip+=' · '+keep.tip;Object.assign(keep,out[0]);delete keep.route;keep.route={...r};out.shift();n=1}
+ out.forEach((x,j)=>{t.items.push({id:'rt'+Date.now()+'_'+leg+j,...x});n++});
+ if(keep){keep.route.picked={...(r.picked||{}),[leg]:k}}else{r.picked={...(r.picked||{}),[leg]:k}}
+ save('trips',TRIPS);return n}
 function txSaved(r){const a=r.options&&r.options[0],b=r.ride&&r.ride[0],ln=o=>(o.steps||[]).filter(s=>!/pie|walk/.test(norm(s.mode||''))).map(s=>((s.mode&&s.line&&!norm(s.line).includes(norm(s.mode))&&!/metro|bus/.test(norm(s.mode)))?s.mode+' ':'')+(s.line||s.mode||'')).filter(x=>x.trim()).join(' → ')||o.title||'';
  return `<div class="saved txs">${a?`<div><b>1.</b> A la estación${r.s1?' '+esc(r.s1):''}: ${esc(ln(a)||'a pie')}${num(a.minutes)?' · '+num(a.minutes)+' min':''}</div>`:''}${b?`<div><b>2.</b> Tomá ${esc(ln(b))}${r.s2?' hasta '+esc(r.s2):''}${num(b.minutes)?' · '+num(b.minutes)+' min':''}${num(b.fare||b.yen)?' · '+fareTxt(b,r):''}</div>`:''}</div>`}
 function routeTarget(t,id){
@@ -1892,6 +1915,8 @@ document.addEventListener('click',e=>{
  else if(ds.fimp){formFlightImport()}
  else if(ds.fiadd){let k=0;FI.list.filter(f=>f.on).forEach(f=>{const{dup,on,...g}=f;g.id='f'+Date.now()+(k++);if(!g.to.country)g.to.country=t.country;saveFlight(t,g,true)});closeM();S.tab='hoteles';render()}
  else if(ds.route){formRoute(t,ds.route)}
+ else if(ds.pick){const [leg,k]=ds.pick.split(':'),id=val('fr-id'),n=pickRoute(t,id,leg,+k);const R=routeTarget(t,id),s=document.getElementById('fr-s');render();
+  if(R&&R.obj.route)document.getElementById('fr-r').innerHTML=routeHTML(R.obj.route);if(s){s.hidden=false;s.textContent=n?'✓ Listo: '+(n===1?'agregué el tramo':'agregué '+n+' tramos')+' al '+fmtD(R.d)+' como paradas de Transporte, con hora aproximada.':'Esta opción no trae tramos para agregar.'}}
  else if(ds.addhotel){formHotel(t,null)}
  else if(ds.edithotel){formHotel(t,t.hotels.find(x=>x.id===ds.edithotel))}
  else if(ds.delitem){t.items=t.items.filter(x=>x.id!==ds.delitem);closeM();render()}
