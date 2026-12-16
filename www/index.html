@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#c6e2ed"><style>body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}:root{padding:env(safe-area-inset-top) 0 0}</style></head><body><title>Go-Trips</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Roboto:wght@500;700;900&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday travel companion, calm and quick to read on the street
    IDEA an eki-stamp notebook: every day of the trip is a page that earns a red hanko
@@ -294,6 +294,110 @@ button.thumb .addph{position:absolute;right:3px;bottom:3px;width:20px;height:20p
 .bub.ai{align-self:flex-start;background:var(--paper);border:1px solid var(--line);border-bottom-left-radius:4px}
 .acts{background:var(--soft);border-radius:12px;padding:10px;font-size:14px;display:grid;gap:4px}
 .prep h3{font-size:15px;margin:14px 0 4px;color:var(--mute)}
+/* ── Diseño nuevo: fondo gris claro, tarjetas blancas muy redondeadas, títulos gruesos,
+   íconos en círculos de color, botón principal en píldora. El color de acento sale del país del viaje. ── */
+:root{--bg:#f4f6fa;--paper:#ffffff;--soft:#eef1f6;--ink:#1d1f24;--mute:#6b7280;--line:#e4e7ee;
+ --shu:#1a8cff;--shu2:#36b4ff;--ai:#0b6bd3;--ai2:#1a8cff;--shusoft:color-mix(in srgb,var(--shu) 12%,var(--paper));
+ --grad:linear-gradient(180deg,color-mix(in srgb,var(--shu) 10%,var(--bg)) 0%,var(--bg) 100%);--r:22px;--sh:0 1px 2px rgba(16,24,40,.05),0 4px 16px rgba(16,24,40,.04);
+ --hf:"Roboto",system-ui,sans-serif}
+:root[data-look=dark]{color-scheme:dark;--bg:#0f1115;--paper:#1a1d23;--soft:#23272f;--ink:#eef0f4;--mute:#9aa1ad;--line:#2c313a;--sh:none}
+body{font-family:"Nunito","Zen Kaku Gothic New",system-ui,sans-serif;background:var(--bg)}
+h1,h2,h3,.sec,.card h2,.brand,.dayhead h1,.time b,.big,.modal .req,.modal .addr{font-family:var(--hf);letter-spacing:-.01em}
+.card h2,.sec{font-weight:900}
+.card{border-radius:var(--r);padding:18px;box-shadow:var(--sh);border:0}
+.btn{border-radius:14px;background:var(--paper);border:1px solid var(--line);font-weight:700;min-height:42px}
+.btn.main,.btn.soft{background:linear-gradient(90deg,var(--shu2),var(--shu));border:0;color:#fff;border-radius:999px;box-shadow:0 6px 16px color-mix(in srgb,var(--shu) 28%,transparent)}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:var(--bg);border-radius:999px}
+.btn:disabled{opacity:.45;box-shadow:none}
+.field label{font-size:14px;color:var(--mute)}
+.field input,.field select,textarea{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:13px 14px;color:var(--ink)}
+.field input:focus,.field select:focus,textarea:focus{outline:2px solid color-mix(in srgb,var(--shu) 45%,transparent);border-color:transparent}
+.band{background:var(--grad)}
+.arrows button,.switch{background:var(--paper);box-shadow:var(--sh);border-radius:16px}
+.switch{border-radius:999px}
+.chip{background:var(--paper);border:0;border-radius:16px;box-shadow:var(--sh)}
+.chip.on{background:linear-gradient(180deg,var(--shu2),var(--shu));color:#fff}
+.item>div:last-child{border-radius:var(--r);box-shadow:var(--sh)}
+.kind{border-radius:999px;padding:1px 10px}
+.trip{border:0;border-radius:var(--r);box-shadow:var(--sh);padding:16px}
+.opt,.near{background:var(--paper);border-radius:18px}
+.tip,.status{background:var(--soft);border-radius:14px}
+.cats button{background:var(--paper);border:0;box-shadow:var(--sh)}
+.cats button.on{background:var(--shu);color:#fff}
+nav.tabs{background:var(--paper);border-top:1px solid var(--line)}
+nav.tabs button{font-weight:600;color:var(--mute)}
+nav.tabs button.on{color:var(--shu)}
+.modal{background:var(--bg)}
+.hanko{background:var(--paper)}
+@media(min-width:700px){body{background:color-mix(in srgb,var(--bg) 88%,#8a94a6)}}
+/* encabezado de sección con ícono en círculo de color (como «Tu presupuesto») */
+.ttl{display:flex;align-items:center;gap:14px;margin:8px 0 10px}
+.ttl .ic2{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--c,var(--shu));flex:0 0 auto}
+.ttl .ic2 svg{width:26px;height:26px}
+.ttl h2{margin:0;font:900 clamp(26px,7vw,32px)/1.1 var(--hf)}
+.lead{color:var(--mute);font-size:17px;line-height:1.5;margin:0 0 18px}
+/* filas de menú con flecha (como el Perfil) */
+.mrow{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;width:100%;background:var(--paper);border:0;border-radius:var(--r);padding:18px;margin-top:12px;text-align:left;font-size:17px;box-shadow:var(--sh);color:var(--ink)}
+.mrow svg{width:24px;height:24px}
+.mrow .chev{color:var(--ink);opacity:.8}
+.grp{color:var(--mute);font-size:22px;font-weight:600;margin:24px 0 4px 4px}
+/* control segmentado (Predeterminado / Claro / Oscuro) */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--paper);border-radius:var(--r);padding:8px;gap:4px;box-shadow:var(--sh)}
+.seg button{border:0;background:none;border-radius:16px;padding:14px 6px;font:700 17px var(--hf);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg button.on{background:color-mix(in srgb,var(--mute) 45%,var(--paper));color:#fff}
+/* asistente de viaje nuevo */
+.wz{display:flex;flex-direction:column;min-height:100%;gap:0}
+.wz-top{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;margin-bottom:22px}
+.wz-back{width:56px;height:56px;border-radius:50%;border:0;background:var(--paper);box-shadow:var(--sh);display:grid;place-items:center;color:var(--ink)}
+.wz-back svg{width:26px;height:26px}
+.wz-prog{display:grid;gap:8px;justify-items:end}
+.wz-prog b{color:var(--shu);font:700 18px var(--hf)}
+.wz-bar{width:100%;height:14px;border-radius:99px;background:var(--line);overflow:hidden}
+.wz-bar i{display:block;height:100%;border-radius:99px;background:var(--shu);transition:width .3s}
+.wz-body{flex:1}
+.wz-foot{display:grid;justify-items:center;gap:14px;padding-top:16px;position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%)}
+.wz-next{min-width:62%;min-height:64px;border:0;border-radius:22px;background:var(--shu);color:#fff;font:700 22px var(--hf)}
+.wz-next:disabled{background:var(--line);color:#fff}
+.wz-gen{width:88%;min-height:70px;border:0;border-radius:22px;background:linear-gradient(90deg,var(--shu2),var(--shu));color:#fff;font:700 21px var(--hf);display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 10px 24px color-mix(in srgb,var(--shu) 30%,transparent)}
+.wz-gen svg{width:26px;height:26px}
+.wz-link{border:0;background:none;color:var(--shu);font:700 20px var(--hf);padding:8px}
+.stepper{display:grid;grid-template-columns:auto 1fr auto;align-items:center;background:var(--paper);border-radius:var(--r);padding:10px;box-shadow:var(--sh)}
+.stepper button{width:56px;height:56px;border-radius:16px;border:0;background:var(--soft);font-size:30px;line-height:1;color:var(--ink)}
+.stepper button:disabled{opacity:.5}
+.stepper b{text-align:center;font:700 22px var(--hf)}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:12px}
+.pick2{background:var(--paper);border:2px solid transparent;border-radius:var(--r);padding:20px 6px;display:grid;justify-items:center;gap:12px;font-size:17px;box-shadow:var(--sh);color:var(--ink)}
+.pick2 .ico{width:48px;height:48px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:#ff9a3c}
+.pick2 .ico svg{width:26px;height:26px}
+.pick2.on{border-color:var(--shu);background:color-mix(in srgb,var(--shu) 8%,var(--paper))}
+.srch{display:flex;align-items:center;gap:12px;border-bottom:2px solid var(--line);padding:10px 4px 12px 16px;margin-bottom:8px}
+.srch svg{width:24px;height:24px;color:var(--mute);flex:0 0 auto}
+.srch input{flex:1;border:0;background:none;font-size:19px;outline:0;color:var(--ink)}
+.cities h3{font:700 21px var(--hf);margin:14px 0 4px}
+.city{display:flex;align-items:center;gap:14px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:16px 4px;font-size:18px;text-align:left;color:var(--ink)}
+.city .flg{font-size:22px;width:28px;text-align:center}
+.city .ck{margin-left:auto;color:var(--shu);font-weight:900}
+.city.on{color:var(--shu);font-weight:700}
+.cal{margin-top:8px}
+.cal-h{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font-size:19px;margin-bottom:10px}
+.cal-h button{border:0;background:none;color:var(--shu);font-size:20px;height:44px}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);row-gap:8px;text-align:center}
+.cal-g span{color:var(--mute);font-size:15px;padding:8px 0}
+.cal-g button{border:0;background:none;font:700 19px var(--hf);height:48px;border-radius:50%;color:var(--ink);aspect-ratio:1;justify-self:center}
+.cal-g button.out{color:var(--mute);opacity:.45;font-weight:500}
+.cal-g button.in{background:color-mix(in srgb,var(--shu) 14%,transparent);border-radius:12px}
+.cal-g button.on{background:var(--shu);color:#fff;border-radius:50%}
+.cal-g button:disabled{opacity:.25}
+.ints{display:grid;gap:22px}
+.int .row{align-items:center}
+.int b{display:flex;align-items:center;gap:10px;font:700 19px var(--hf)}
+.int b svg{width:24px;height:24px;color:var(--shu)}
+.int input{width:100%;accent-color:var(--shu);height:30px;margin-top:6px}
+.fab{background:linear-gradient(90deg,var(--shu2),var(--shu));font-family:var(--hf);font-weight:700;box-shadow:0 8px 20px color-mix(in srgb,var(--shu) 35%,transparent)}
+.bub.me{background:linear-gradient(135deg,var(--shu2),var(--shu))}
+.wz-wait{display:grid;justify-items:center;gap:16px;text-align:center;padding-top:12vh}
+.spin{width:64px;height:64px;border-radius:50%;border:6px solid var(--line);border-top-color:var(--shu);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
 </style>
 
 <div class="welcome" id="welcome"></div>
@@ -675,10 +779,113 @@ function cloudCard(){if(!window.GO_NATIVE)return '';
   <div class="btns"><button class="btn main" data-syncnow="1">Sincronizar ahora</button><button class="btn" data-logout="1" data-confirm="1">Cerrar sesión</button></div></div>`;
  return `<div class="card"><b>Cuenta y sincronización</b><p class="muted" style="margin:4px 0 8px">Entrá con tu mail y tus viajes quedan iguales en el teléfono y en la compu, con fotos incluidas.</p>
  <form id="fsb1" style="display:grid;gap:10px">${fld('sb-e','Tu mail','','type="email" required autocomplete="email" placeholder="vos@mail.com"')}${fld('sb-p','Contraseña','','type="password" required minlength="6" autocomplete="current-password"')}<div class="btns"><button class="btn main" value="in">Entrar</button><button class="btn" value="new">Crear cuenta</button></div><p class="muted" style="margin:0;font-size:12px">Usá el mismo mail y contraseña en el teléfono y en la compu. <button type="button" class="linkbtn" data-sbforgot="s" style="border:0;background:none;padding:0;color:var(--ai);text-decoration:underline;font:inherit">Me olvidé la contraseña</button></p></form><div class="status" id="sb-s" hidden></div></div>`}
-function settingsModal(){modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin:0">Configuración</h2>${cloudCard()}${backupCard()}${notifCard()}${window.GO_NATIVE?settingsCard():''}
- <div class="card"><b>Viaje de ejemplo</b><p class="muted" style="margin:4px 0 8px">Un viaje a Japón cargado de muestra para ver cómo funciona la app.</p><div class="btns">${TRIPS.some(t=>t.example)?'<span class="muted">Ya está en tus viajes.</span>':'<button class="btn" data-loadex="1">Cargar viaje de ejemplo</button>'}</div></div>
- <div class="card"><b>Pantalla de inicio</b><div class="btns"><button class="btn" data-showwelcome="1">Ver pantalla de inicio</button></div></div></div>`)}
+// ── Colores según el país del viaje: [principal, secundario] tomados de su bandera ──
+const CPAL={JP:['#d93a4a','#2a5aa8'],CN:['#d8342a','#e0a100'],MN:['#c4272f','#015197'],KR:['#2a5bd7','#cd2e3a'],TW:['#2846a8','#d33a2c'],HK:['#d9363e','#7a1f2b'],TH:['#3a3785','#a51931'],VN:['#d6302a','#e2a400'],SG:['#e0383e','#9b1c22'],IN:['#f08019','#138808'],RU:['#2b55b5','#d52b1e'],TR:['#e03a3e','#a31d22'],IT:['#0c8c4c','#ce2b37'],ES:['#d0202e','#e8a800'],FR:['#2259b5','#e2413a'],DE:['#d9302a','#e0a800'],PT:['#0f7a3a','#d6302a'],IE:['#169b62','#ff883e'],HU:['#cd2a3e','#3e7b4f'],GB:['#1f3f8a','#c8102e'],EG:['#c8102e','#b8952b'],MA:['#c1272d','#006233'],US:['#2b4ba8','#c0392b'],MX:['#00805a','#ce1126'],AR:['#3d97d6','#e9a90e'],BR:['#119a48','#e6b800'],PE:['#d91023','#9b0c19'],CL:['#d52b1e','#0039a6'],AU:['#1f3f8a','#e4002b'],AE:['#00843d','#c8102e']};
+let THEMEK='';
+function applyTheme(k){const c=CPAL[k]||['#1a8cff','#0b6bd3'];if(THEMEK===(k||'-'))return;THEMEK=k||'-';const r=document.documentElement.style;
+ r.setProperty('--shu',c[0]);r.setProperty('--shu2','color-mix(in srgb,'+c[0]+' 62%,#ffffff)');r.setProperty('--ai',c[1]);r.setProperty('--ai2',c[1]);
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content=c[0]}
+// ── Apariencia: predeterminado (la del teléfono), claro u oscuro ──
+const LOOKK='gotrips-look';const getLook=()=>{try{return localStorage.getItem(LOOKK)||'auto'}catch(e){return 'auto'}};
+function applyLook(){const l=getLook(),dark=l==='dark'||(l==='auto'&&matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.look=dark?'dark':'light'}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyLook)}catch(e){}
+applyLook();
+const flag=k=>k&&k.length===2?String.fromCodePoint(...[...k.toUpperCase()].map(c=>127397+c.charCodeAt(0))):'🌍';
+const chev='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+const SV=(d,w)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w||2.2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICW={cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M7 14h4M7 17h7"/>',pin:'<path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+ ppl:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0zM16 5a3 3 0 0 1 0 6M17.5 14a5 5 0 0 1 4 6h-3"/>',sl:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/>',
+ coins:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v4c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 10v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4M5 14v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4"/>',back:'<path d="M15 5l-7 7 7 7"/>',
+ solo:'<circle cx="12" cy="5" r="2.5"/><path d="M9 21v-6H7.5l1.5-6h6l1.5 6H15v6z"/>',pair:'<circle cx="7.5" cy="5" r="2.2"/><circle cx="16.5" cy="5" r="2.2"/><path d="M5 20v-5H4l1.5-6h4L11 15h-1v5M14 20v-5h-1l1.5-6h4L20 15h-1v5"/>',
+ fam:'<circle cx="7" cy="5" r="2.3"/><circle cx="17" cy="5" r="2.3"/><circle cx="12" cy="11" r="1.8"/><path d="M4 20v-6l1-5h4l1 5M20 20v-6l-1-5h-4l-1 5M10 20v-4h4v4"/>',friends:'<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.8"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0zM15.5 20h6a5 5 0 0 0-7-4.6"/>',
+ eco:'<path d="M16 7a4 3 0 0 0-4-2c-2.5 0-4 1.3-4 3s1.5 2.5 4 3 4 1.3 4 3-1.5 3-4 3a4 3 0 0 1-4-2M12 3v18"/>',mid:'<circle cx="12" cy="12" r="8"/><path d="M14.5 9.5a2.5 2 0 0 0-2.5-1.5c-1.6 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.9 2.5 2-1 2-2.5 2a2.5 2 0 0 1-2.5-1.5M12 6.5v11"/>',lux:'<path d="M9 4h6l-2 3h-2zM8 8h8c3 3 5 6 5 9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4c0-3 2-6 5-9z"/><path d="M13.5 12a1.5 1.2 0 0 0-1.5-.8c-1 0-1.6.5-1.6 1.2s.6 1 1.6 1.2 1.6.6 1.6 1.2-.6 1.2-1.6 1.2a1.6 1.2 0 0 1-1.5-.8M12 10v8"/>',
+ star:'<path d="M12 4l2.2 5 5.3.5-4 3.6 1.2 5.3L12 15.6 7.3 18.4l1.2-5.3-4-3.6 5.3-.5z"/><path d="M19 2v4M17 4h4"/>',
+ hist:'<path d="M3 21h18M5 21V10M19 21V10M9 21v-8M15 21v-8M2 10l10-6 10 6z"/>',art:'<path d="M4 20l6-6M14 4l6 6M3 3l18 18M17 3l4 4-3 3-4-4z"/>',nat:'<path d="M2 20l7-11 5 7 3-4 5 8z"/><circle cx="18" cy="6" r="2"/>',ent:'<path d="M5 8h14l-1.5 13h-11zM8 8V6a4 4 0 0 1 8 0v2M9 12v6M15 12v6"/>',
+ shop:'<path d="M4 9h16v11H4zM3 5h18l-1 4H4zM9 14h6"/>',sport:'<circle cx="16" cy="4" r="2"/><path d="M4 20l16-6M8 18l2-6 4-1 2 4M10 12l-3-3"/>',adv:'<circle cx="12" cy="4" r="2"/><path d="M8 22l2-7-2-3 2-5h3l3 4h3M13 15l2 7M6 12l2-5"/>',food:'<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10"/>',night:'<path d="M20 15A8 8 0 1 1 9 4a6.5 6.5 0 0 0 11 11z"/>'};
+// Ciudades populares por país (para buscar el destino)
+const CITIES=[['Tokio','JP'],['Kioto','JP'],['Osaka','JP'],['Hiroshima','JP'],['Sapporo','JP'],['Okinawa','JP'],['Pekín','CN'],['Shanghái','CN'],['Xi\'an','CN'],['Chengdu','CN'],['Ulán Bator','MN'],['Seúl','KR'],['Busan','KR'],['Taipéi','TW'],['Hong Kong','HK'],['Bangkok','TH'],['Phuket','TH'],['Chiang Mai','TH'],['Hanói','VN'],['Ho Chi Minh','VN'],['Singapur','SG'],['Nueva Delhi','IN'],['Bombay','IN'],['Moscú','RU'],['San Petersburgo','RU'],['Estambul','TR'],['Antalya','TR'],['Capadocia','TR'],['Roma','IT'],['Milán','IT'],['Florencia','IT'],['Venecia','IT'],['Madrid','ES'],['Barcelona','ES'],['Sevilla','ES'],['París','FR'],['Niza','FR'],['Berlín','DE'],['Múnich','DE'],['Lisboa','PT'],['Oporto','PT'],['Dublín','IE'],['Budapest','HU'],['Londres','GB'],['Edimburgo','GB'],['El Cairo','EG'],['Marrakech','MA'],['Nueva York','US'],['Miami','US'],['Orlando','US'],['Los Ángeles','US'],['Las Vegas','US'],['Ciudad de México','MX'],['Cancún','MX'],['Buenos Aires','AR'],['Bariloche','AR'],['Mendoza','AR'],['Ushuaia','AR'],['Río de Janeiro','BR'],['Florianópolis','BR'],['San Pablo','BR'],['Cusco','PE'],['Lima','PE'],['Santiago','CL'],['Sídney','AU'],['Melbourne','AU'],['Dubái','AE'],['Abu Dabi','AE']];
+// ── Perfil ──
+function settingsModal(){const l=getLook(),acc=window.GO_NATIVE&&typeof SB!=='undefined'&&SB&&SB.user?String(SB.user.email||'').split('@')[0]:'';
+ modal(`<div class="show" style="align-content:start;gap:0"><h2 class="sec" style="margin:0 0 6px;text-align:center;font-size:24px">Perfil</h2>
+ <div class="ttl" style="margin:10px 0 4px"><span class="ic2" style="width:72px;height:72px">${SV(ICW.ppl)}</span><div><h2 style="font-size:28px">Hola${acc?', '+esc(acc):''}</h2><div class="muted">${TRIPS.length} ${TRIPS.length===1?'viaje guardado':'viajes guardados'}</div></div></div>
+ <div class="grp">Apariencia</div><div class="seg">${[['auto','Predeterminado'],['light','Claro'],['dark','Oscuro']].map(([k,n])=>`<button data-look="${k}" class="${l===k?'on':''}">${n}</button>`).join('')}</div>
+ <div class="grp">Cuenta y datos</div>${cloudCard()}${backupCard()}${notifCard()}${window.GO_NATIVE?settingsCard():''}
+ <div class="grp">Más</div>
+ ${TRIPS.some(t=>t.example)?'':`<button class="mrow" data-loadex="1">${SV(ICW.pin)}<span>Cargar viaje de ejemplo (Japón)</span>${chev}</button>`}
+ <button class="mrow" data-showwelcome="1">${SV(ICW.star)}<span>Ver pantalla de inicio</span>${chev}</button></div>`)}
+// ── Asistente de viaje nuevo (6 pasos) ──
+let WZ=null;
+const WZ_INTS=[['hist','Histórico'],['art','Arte y cultura'],['nat','Naturaleza'],['food','Gastronomía'],['ent','Entretenimiento'],['shop','Compras'],['night','Vida nocturna'],['sport','Deportes'],['adv','Aventura']];
+const WZ_LV=['Nada','Poco','Interesado','Mucho','Me encanta'];
+const WZ_WHO=[['solo','Solo','solo'],['pareja','Pareja','pair'],['familia','Familia','fam'],['amigos','Amigos','friends']];
+const WZ_BUD=[['eco','Economía','eco',50],['normal','Normal','mid',110],['lujo','Lujo','lux',280]];
+function tripWizard(){const n=new Date();WZ={step:1,days:0,dest:null,q:'',start:'',month:[n.getFullYear(),n.getMonth()],who:'',ints:Object.fromEntries(WZ_INTS.map(([k])=>[k,2])),bud:''};drawWZ()}
+const wzOk=()=>({1:WZ.days>0,2:!!WZ.dest,3:!!WZ.start,4:!!WZ.who,5:true,6:!!WZ.bud})[WZ.step];
+function wzHead(){return `<div class="wz-top"><button type="button" class="wz-back" data-wz="back" aria-label="Volver">${SV(ICW.back,2.6)}</button><div class="wz-prog"><b>Paso ${WZ.step}/6</b><div class="wz-bar"><i style="width:${WZ.step/6*100}%"></i></div></div></div>`}
+const wzT=(ic,c,t,p)=>`<div class="ttl"><span class="ic2" style="--c:${c}">${SV(ICW[ic])}</span><h2>${t}</h2></div><p class="lead">${p}</p>`;
+function wzCities(){const q=norm(WZ.q.trim());const cs=CITIES.filter(([n,k])=>!q||norm(n).includes(q)||norm(C(k).name).includes(q));
+ const ks=Object.keys(COUNTRIES).filter(k=>q&&norm(C(k).name).includes(q));
+ const row=(n,k,lab)=>{const on=WZ.dest&&WZ.dest.n===n&&WZ.dest.k===k;return `<button type="button" class="city${on?' on':''}" data-wzcity="${esc(n)}|${k}"><span class="flg">${flag(k)}</span><span>${esc(lab)}</span>${on?'<span class="ck">✓</span>':''}</button>`};
+ return `<h3>${q?'Resultados':'Ciudades más populares'}</h3>${cs.slice(0,q?40:14).map(([n,k])=>row(n,k,n+', '+C(k).name)).join('')}${ks.map(k=>row(C(k).name,k,C(k).name+' (todo el país)')).join('')}
+ ${q&&!cs.length&&!ks.length?`<p class="muted">No la encuentro en la lista. Elegí el país y escribí la ciudad después:</p>${Object.keys(COUNTRIES).map(k=>row(WZ.q.trim(),k,WZ.q.trim()+', '+C(k).name)).join('')}`:''}`}
+function wzCal(){const [y,m]=WZ.month,first=new Date(y,m,1),off=first.getDay(),days=new Date(y,m+1,0).getDate(),prevD=new Date(y,m,0).getDate(),MES2=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+ const iso=(yy,mm,dd)=>{const d=new Date(yy,mm,dd);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ const end=WZ.start?addD(WZ.start,WZ.days-1):'';let cells='';
+ for(let i=0;i<42;i++){const dd=i-off+1,ds=iso(y,m,dd),out=dd<1||dd>days,lab=dd<1?prevD+dd:dd>days?dd-days:dd;
+  if(i>=35&&dd>days)break;const cl=[out?'out':'',ds===WZ.start?'on':'',WZ.start&&ds>WZ.start&&ds<=end?'in':''].join(' ');
+  cells+=`<button type="button" class="${cl}" data-wzday="${ds}" ${ds<today?'disabled':''}>${lab}</button>`}
+ return `<div class="cal"><div class="cal-h"><button type="button" data-wzmon="-1" aria-label="Mes anterior">◀</button><span>${MES2[m]} ${y}</span><button type="button" data-wzmon="1" aria-label="Mes siguiente">▶</button></div>
+ <div class="cal-g">${['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].map(d=>`<span>${d}</span>`).join('')}${cells}</div></div>${WZ.start?`<p class="muted" style="text-align:center;margin-top:14px">Del ${fmtY(WZ.start)} al ${fmtY(end)} · ${WZ.days} ${WZ.days===1?'día':'días'}</p>`:''}`}
+function drawWZ(msg){const s=WZ.step;let body='',foot='';
+ if(WZ.wait){modal(`<div class="wz"><div class="wz-wait"><div class="spin"></div><h2 class="sec" style="margin:0">Armando tu itinerario…</h2><p class="lead" style="margin:0">${esc(WZ.dest.n)} · ${WZ.days} ${WZ.days===1?'día':'días'}. Puede tardar uno o dos minutos.</p><div class="status" id="wz-s">${esc(msg||'La IA está pensando tu viaje día por día.')}</div><button type="button" class="wz-link" data-wz="stopgen">Cancelar</button></div></div>`,1);return}
+ if(s===1)body=wzT('cal','#ff9a3c','Duración del viaje','Ingresá la cantidad de días de tu viaje.')+`<div class="stepper"><button type="button" data-wzdays="-1" ${WZ.days<=0?'disabled':''} aria-label="Menos">−</button><b>${WZ.days} ${WZ.days===1?'día':'días'}</b><button type="button" data-wzdays="1" aria-label="Más">+</button></div>`;
+ if(s===2)body=wzT('pin','#3dbb8f','¿A dónde vas?','Buscá la ciudad o el país de tu viaje.')+`<div class="srch">${SV(ICW.pin)}<input id="wz-q" placeholder="Buscar…" value="${esc(WZ.q)}" autocomplete="off"></div><div class="cities" id="wz-c">${wzCities()}</div>`;
+ if(s===3)body=wzT('cal','#f06b8a','Fecha de inicio','Elegí la fecha de inicio de tu viaje en el calendario.')+wzCal();
+ if(s===4)body=wzT('ppl','#1f9488','Compañeros de viaje','Elegí con quién viajás.')+`<div class="picks">${WZ_WHO.map(([k,n,ic])=>`<button type="button" class="pick2${WZ.who===k?' on':''}" data-wzwho="${k}"><span class="ico">${SV(ICW[ic])}</span>${n}</button>`).join('')}</div>`;
+ if(s===5)body=wzT('sl','#9b87f5','Tus intereses','Mové cada barra para indicar cuánto te interesa.')+`<div class="ints">${WZ_INTS.map(([k,n])=>`<div class="int"><div class="row"><b>${SV(ICW[k])}${n}</b><span class="muted" id="wzl-${k}">${WZ_LV[WZ.ints[k]]}</span></div><input type="range" min="0" max="4" step="1" value="${WZ.ints[k]}" data-wzint="${k}" aria-label="${n}"></div>`).join('')}</div>`;
+ if(s===6)body=wzT('coins','#f5b800','Tu presupuesto','Elegí tu tipo de presupuesto. Así la IA te recomienda alojamientos, actividades y comidas acordes a lo que querés gastar.')+`<div class="picks">${WZ_BUD.map(([k,n,ic])=>`<button type="button" class="pick2${WZ.bud===k?' on':''}" data-wzbud="${k}"><span class="ico">${SV(ICW[ic])}</span>${n}</button>`).join('')}</div>${msg?`<div class="status" style="margin-top:16px">${esc(msg)}</div>`:''}`;
+ foot=s<6?`<button type="button" class="wz-next" data-wz="next" ${wzOk()?'':'disabled'}>Siguiente</button>`:`<button type="button" class="wz-gen" data-wz="gen" ${wzOk()?'':'disabled'}>Generar itinerario con IA ${SV(ICW.star)}</button><button type="button" class="wz-link" data-wz="manual" ${wzOk()?'':'disabled'}>Quiero planificar manualmente</button>`;
+ modal(`<div class="wz">${wzHead()}<div class="wz-body">${body}</div><div class="wz-foot">${foot}</div></div>`,1);
+ if(s===2){const q=document.getElementById('wz-q');if(q&&!WZ.dest)q.focus()}}
+function wzTrip(){const d=WZ.dest,b=WZ_BUD.find(x=>x[0]===WZ.bud)||WZ_BUD[1],end=addD(WZ.start,WZ.days-1);
+ return{id:'t'+Date.now(),name:'Viaje a '+d.n,country:d.k,wallet:[],flights:[],start:WZ.start,end,budget:b[3],day:WZ.start,items:[],hotels:[],gastos:[],done:[],todo:[],
+  prefs:{city:d.n,who:WZ.who,ints:{...WZ.ints},bud:WZ.bud}}}
+function wzManual(){const n=wzTrip();TRIPS.push(n);S.tripId=n.id;S.tab='hoy';WZ=null;closeM();render();scrollTo(0,0)}
+let wzCtl=null;
+async function wzGen(){const sample=await getSample();if(!sample){drawWZ('La IA no está disponible en esta vista. Podés planificar manualmente.');return}
+ const base=wzTrip(),d=WZ.dest,who=(WZ_WHO.find(x=>x[0]===WZ.who)||[])[1],bud=(WZ_BUD.find(x=>x[0]===WZ.bud)||[])[1];
+ const ints=WZ_INTS.map(([k,n])=>n+': '+WZ_LV[WZ.ints[k]]).join(', ');
+ WZ.wait=true;drawWZ();wzCtl=new AbortController();
+ const prompt=`Sos un planificador de viajes experto. Armá un itinerario completo, realista y bien ordenado para este viaje:
+Destino: ${d.n}, ${C(d.k).name}
+Fechas: del ${base.start} al ${base.end} (${WZ.days} ${WZ.days===1?'día':'días'})
+Viajan: ${who}
+Intereses (de Nada a Me encanta): ${ints}
+Presupuesto: ${bud}
+Respondé SOLO con un objeto JSON con esta forma exacta:
+{"name":"nombre corto del viaje","country":"${d.k}","start":"${base.start}","end":"${base.end}","hotels":[{"n":"hotel sugerido","city":"ciudad","country":"código ISO","addr":"dirección","ci":"YYYY-MM-DD","co":"YYYY-MM-DD","usd":0,"note":"Sugerido por la IA: reservalo vos"}],"items":[{"d":"YYYY-MM-DD","t":"HH:MM - HH:MM","a":"actividad o lugar","k":"Atracción|Restaurante|Café|Compras|Transporte|Otro","city":"ciudad","country":"código ISO","tr":"cómo llegar","s1":"si es Transporte: estación de salida","s2":"si es Transporte: estación de llegada","c":"costo aproximado","f":"dónde comer cerca","b":"plan si llueve","tip":"consejo corto"}],"todo":[{"n":"reserva o entrada para sacar antes","c":"costo","w":"cuándo reservarla"}]}
+Reglas: de 3 a 6 ítems por día con horarios que no se pisen, incluí comidas acordes al presupuesto, agrupá lo cercano para no perder tiempo, y si conviene dormir en otra ciudad agregá el traslado (k "Transporte") y el hotel de esa ciudad. Los hoteles son sugerencias acordes al presupuesto ("usd" es el precio total aproximado de la estadía). Priorizá lo que más le interesa. Textos en español rioplatense y cortos. No inventes horarios exactos de trenes.`;
+ try{const j=await sample.json(prompt,{signal:wzCtl.signal});const tr=buildTrip(j);if(!tr)throw{code:'invalid_json'};
+  Object.assign(tr,{start:base.start,end:base.end,day:base.start,country:base.country,budget:base.budget,prefs:base.prefs,name:tr.name||base.name,imported:false,aiPlan:true});
+  TRIPS.push(tr);S.tripId=tr.id;S.tab='hoy';WZ=null;closeM();render();scrollTo(0,0)}
+ catch(e){if(!WZ)return;WZ.wait=false;drawWZ(e&&e.code==='cancelled'?'Generación cancelada.':errMsg(e)+' Podés reintentar o planificar manualmente.')}}
+function wzClick(el){const ds=el.dataset;if(!WZ)return false;
+ if(ds.wz==='back'){if(WZ.wait)return true;if(WZ.step>1){WZ.step--;drawWZ()}else{WZ=null;closeM();render()}return true}
+ if(ds.wz==='next'){if(wzOk()){WZ.step++;drawWZ();scrollTo(0,0);document.getElementById('modal').scrollTop=0}return true}
+ if(ds.wz==='manual'){if(wzOk())wzManual();return true}
+ if(ds.wz==='gen'){if(wzOk())wzGen();return true}
+ if(ds.wz==='stopgen'){if(wzCtl)wzCtl.abort();return true}
+ if(ds.wzdays){WZ.days=Math.max(0,Math.min(365,WZ.days+ +ds.wzdays));drawWZ();return true}
+ if(ds.wzcity){const [n,k]=ds.wzcity.split('|');WZ.dest={n,k};applyTheme(k);drawWZ();return true}
+ if(ds.wzmon){let [y,m]=WZ.month;m+= +ds.wzmon;if(m<0){m=11;y--}if(m>11){m=0;y++}WZ.month=[y,m];drawWZ();return true}
+ if(ds.wzday){WZ.start=ds.wzday;drawWZ();return true}
+ if(ds.wzwho){WZ.who=ds.wzwho;drawWZ();return true}
+ if(ds.wzbud){WZ.bud=ds.wzbud;drawWZ();return true}
+ return false}
+document.addEventListener('input',e=>{if(!WZ)return;if(e.target.id==='wz-q'){WZ.q=e.target.value;const c=document.getElementById('wz-c');if(c)c.innerHTML=wzCities()}
+ if(e.target.dataset&&e.target.dataset.wzint){const k=e.target.dataset.wzint;WZ.ints[k]=+e.target.value;const l=document.getElementById('wzl-'+k);if(l)l.textContent=WZ_LV[WZ.ints[k]]}});
 function render(){
+ {const t0=T();let k='';if(t0){try{k=(t0.day&&dayCountry(t0,t0.day))||t0.country}catch(e){k=t0.country}}applyTheme(k||'')}
  renderWelcome();scheduleNotifs();scheduleSync();setTimeout(armBack,0);
  const t=T();saveAll();
  const nav=document.getElementById('nav'),b=document.getElementById('band'),v=document.getElementById('view');
@@ -819,7 +1026,7 @@ async function genPack(k){
 }
 const fld=(id,l,v,ex='')=>`<div class="field"><label for="${id}">${l}</label><input id="${id}" value="${esc(v??'')}" ${ex}></div>`;
 const val=id=>document.getElementById(id).value.trim();
-const closeM=()=>{document.getElementById('modal').hidden=true};
+const closeM=()=>{document.getElementById('modal').hidden=true;if(typeof WZ!=='undefined'&&WZ&&!WZ.wait)WZ=null};
 const btnsF=(del,delAttr)=>`<p class="muted" id="ferr" hidden style="color:var(--shu);margin:0"></p><button class="btn main" style="justify-content:center;min-height:48px">Guardar</button>${del?`<button type="button" class="btn" ${delAttr} data-confirm="1" style="justify-content:center">${del}</button>`:''}<button type="button" class="btn" data-close="1" style="justify-content:center">Cancelar</button>`;
 const ferr=m=>{const e=document.getElementById('ferr');e.textContent=m;e.hidden=false};
 function modal(html,form){setTimeout(armBack,0);const m=document.getElementById('modal');m.innerHTML=form?html:html+`<button class="btn dark" data-close="1" style="justify-content:center;min-height:52px">Cerrar</button>`;m.hidden=false;m.scrollTop=0}
@@ -1938,11 +2145,13 @@ De 1 a 2 opciones en cada parte, la mejor primero. "depart" y "arrive": hora rea
 document.addEventListener('click',e=>{
  const el=e.target.closest('button');if(!el)return;const ds=el.dataset,t=T();
  if(ds.confirm&&!ds.armed){e.preventDefault();ds.armed=1;el.textContent='Tocá otra vez para confirmar';el.classList.add('main');return}
+ if(WZ&&wzClick(el))return;
  if(ds.close){closeM();return}
  if(ds.open&&lpFired){lpFired=false;return}
- if(ds.wgo){S.welcome=false;S.tripId=null;render();scrollTo(0,0);if(!TRIPS.length)formTrip(null);return}
- if(ds.wimport){S.welcome=false;S.tripId=null;render();if(TRIPS.length)formTrip(null);else formImport();return}
+ if(ds.wgo){S.welcome=false;S.tripId=null;render();scrollTo(0,0);if(!TRIPS.length)tripWizard();return}
+ if(ds.wimport){S.welcome=false;S.tripId=null;render();if(TRIPS.length)tripWizard();else formImport();return}
  if(ds.settings){settingsModal();return}
+ if(ds.look){try{localStorage.setItem(LOOKK,ds.look)}catch(x){}applyLook();settingsModal();return}
  if(ds.showwelcome){closeM();S.welcome=true;render();return}
  if(ds.syncnow){const s=document.getElementById('sy-s');if(s)s.textContent='Sincronizando…';syncNow();return}
  if(ds.logout){sbLogout().then(()=>{closeM();S.welcome=true;WAUTH='in';render();scrollTo(0,0)});return}
@@ -1962,7 +2171,7 @@ document.addEventListener('click',e=>{
  if(ds.deltripid){markDel(ds.deltripid);TRIPS=TRIPS.filter(x=>x.id!==ds.deltripid);if(S.tripId===ds.deltripid)S.tripId=null;closeM();render();return}
  if(ds.trips){S.tripId=null;render();scrollTo(0,0)}
  else if(ds.open){S.tripId=ds.open;S.tab='hoy';render();scrollTo(0,0)}
- else if(ds.newtrip){formTrip(null)}
+ else if(ds.newtrip){tripWizard()}
  else if(ds.import){formImport()}
  else if(ds.loadex){TRIPS.push(exampleTrip(null));closeM();render()}
  else if(ds.edittrip){formTrip(t)}
