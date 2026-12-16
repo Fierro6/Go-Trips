@@ -395,6 +395,24 @@ nav.tabs button.on{color:var(--shu)}
 .int input{width:100%;accent-color:var(--shu);height:30px;margin-top:6px}
 .fab{background:linear-gradient(90deg,var(--shu2),var(--shu));font-family:var(--hf);font-weight:700;box-shadow:0 8px 20px color-mix(in srgb,var(--shu) 35%,transparent)}
 .bub.me{background:linear-gradient(135deg,var(--shu2),var(--shu))}
+.band.mapband{padding-top:0;background:var(--bg)}
+.dmapwrap{position:relative;height:calc(env(safe-area-inset-top,0px) + 200px);margin:0 -16px}
+.dmap{position:absolute;inset:0;overflow:hidden;display:block;background:linear-gradient(160deg,color-mix(in srgb,var(--shu) 16%,var(--soft)),var(--soft));text-decoration:none}
+.dmap img{position:absolute;width:256px;height:256px;max-width:none;user-select:none;-webkit-user-drag:none;opacity:0;transition:opacity .3s}
+.dmap.on img{opacity:1}
+.dpin{position:absolute;width:22px;height:22px;margin:-22px 0 0 -11px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--shu);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.dpin.h{background:var(--ai2)}
+.dmap-go{position:absolute;left:12px;bottom:66px;display:flex;align-items:center;gap:6px;background:var(--paper);color:var(--ink);font:700 13px var(--hf);padding:7px 12px;border-radius:99px;box-shadow:0 2px 10px rgba(0,0,0,.15);z-index:2}
+.dmap-go svg{width:16px;height:16px;color:var(--shu)}
+.dmap-attr{position:absolute;right:8px;bottom:62px;font-size:10px;color:#333;background:rgba(255,255,255,.75);padding:1px 6px;border-radius:6px;z-index:2}
+.dmaptop{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:3;pointer-events:none}
+.dmaptop .brand>*{pointer-events:auto}
+.dmaptop .brand span{background:var(--paper);padding:6px 14px;border-radius:99px;box-shadow:0 2px 10px rgba(0,0,0,.12);font-size:16px}
+.daycard{position:relative;z-index:4;margin-top:-56px;background:var(--paper);border-radius:var(--r);box-shadow:0 6px 24px rgba(16,24,40,.12);padding:16px 18px}
+.daycard h1{font-size:clamp(24px,6.4vw,30px)!important;line-height:1.1}
+.daycard p{font-size:14px;color:var(--mute);opacity:1}
+.daycard .stampbox{box-shadow:none;padding:0;background:none}
+.daycard .stamp{width:66px;height:66px}
 .wz-wait{display:grid;justify-items:center;gap:16px;text-align:center;padding-top:12vh}
 .spin{width:64px;height:64px;border-radius:50%;border:6px solid var(--line);border-top-color:var(--shu);animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -581,6 +599,8 @@ function renderWelcome(){const w=document.getElementById('welcome');if(!S.welcom
 const SUPA_URL='https://affosxbpirgxlmodptrv.supabase.co',SUPA_KEY='sb_publishable_A9LK9YApK0HKlz4d75SJpw_gWwiXyyS';
 let SB=load('sb',null),SBMAIL='',WAUTH='new',WMAIL='';
 const cloudOn=()=>!!(window.GO_NATIVE&&SB&&SB.user);
+// con la sesión iniciada, la app abre directo en «Mis viajes» (sin la pantalla de bienvenida)
+if(cloudOn()){S.welcome=false;S.tripId=null}
 const sbH=()=>({apikey:SUPA_KEY,'content-type':'application/json'});
 function setSession(j){SB={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user:{id:j.user.id,email:j.user.email}};save('sb',SB)}
 async function sbRefresh(force){if(!SB)throw{code:'auth'};if(!force&&SB.expires_at*1000>Date.now()+60e3)return;
@@ -796,6 +816,23 @@ function wzClick(el){const ds=el.dataset;if(!WZ)return false;
  return false}
 document.addEventListener('input',e=>{if(!WZ)return;if(e.target.id==='wz-q'){WZ.q=e.target.value;const c=document.getElementById('wz-c');if(c)c.innerHTML=wzCities()}
  if(e.target.dataset&&e.target.dataset.wzint){const k=e.target.dataset.wzint;WZ.ints[k]=+e.target.value;const l=document.getElementById('wzl-'+k);if(l)l.textContent=WZ_LV[WZ.ints[k]]}});
+// ── Mapa de fondo del día: mosaico de baldosas de mapa centrado en el hotel, las paradas o la ciudad ──
+const GEOC=load('geoc',{});const geoBusy={};
+function dayCoords(t,d,cn){const h=hotelFor(t,d)||hotelFor(t,addD(d,-1)),pts=byDay(t,d).filter(i=>isFinite(i.lat)&&isFinite(i.lng)&&i.lat!==null).map(i=>[+i.lat,+i.lng]);
+ if(h&&isFinite(h.lat)&&h.lat!==null)return{c:[+h.lat,+h.lng],pts,h:[+h.lat,+h.lng],z:13};
+ if(pts.length)return{c:[pts.reduce((a,p)=>a+p[0],0)/pts.length,pts.reduce((a,p)=>a+p[1],0)/pts.length],pts,z:13};
+ const k=norm(cn+'|'+dayCountry(t,d)),g=GEOC[k];return g&&g.length?{c:g,pts:[],z:12}:(g?null:undefined)}
+function paintDayMap(t,d,cn){const el=document.getElementById('dmapbg');if(!el)return;let co=dayCoords(t,d,cn);
+ if(co===undefined){const k=norm(cn+'|'+dayCountry(t,d));if(!geoBusy[k]&&navigator.onLine!==false){geoBusy[k]=1;nomi(cn+', '+C(dayCountry(t,d)).name).then(r=>{GEOC[k]=r||[];save('geoc',GEOC);delete geoBusy[k];if(T()===t&&t.day===d)paintDayMap(t,d,cn)})}return}
+ if(!co)return;const W=el.clientWidth||400,H=el.clientHeight||220,z=co.z,n=2**z,dark=document.documentElement.dataset.look==='dark';
+ const tx=(lng)=>(lng+180)/360*n*256,ty=lat=>{const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n*256};
+ const cx=tx(co.c[1]),cy=ty(co.c[0])+H*0.18,ox=cx-W/2,oy=cy-H/2;let html='';
+ for(let x=Math.floor(ox/256);x<=Math.floor((ox+W)/256);x++)for(let y=Math.floor(oy/256);y<=Math.floor((oy+H)/256);y++){if(y<0||y>=n)continue;const xx=((x%n)+n)%n;
+  html+=`<img alt="" draggable="false" loading="lazy" src="https://${'abcd'[(xx+y)%4]}.basemaps.cartocdn.com/${dark?'dark_all':'rastertiles/voyager'}/${z}/${xx}/${y}@2x.png" data-alt="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${xx}" style="left:${Math.round(x*256-ox)}px;top:${Math.round(y*256-oy)}px">`}
+ const pin=(p,cls)=>{const px=tx(p[1])-ox,py=ty(p[0])-oy;return px>-20&&px<W+20&&py>-30&&py<H?`<i class="dpin ${cls}" style="left:${Math.round(px)}px;top:${Math.round(py)}px"></i>`:''};
+ html+=co.pts.map(p=>pin(p,'')).join('')+(co.h?pin(co.h,'h'):'')+(!co.pts.length&&!co.h?pin(co.c,''):'');
+ el.querySelectorAll('img,.dpin').forEach(x=>x.remove());el.insertAdjacentHTML('afterbegin',html);
+ el.querySelectorAll('img').forEach(im=>im.addEventListener('error',()=>{if(im.dataset.alt){im.src=im.dataset.alt;im.dataset.alt=''}},{once:false}));el.classList.add('on')}
 function render(){
  {const t0=T();let k='';if(t0){try{k=(t0.day&&dayCountry(t0,t0.day))||t0.country}catch(e){k=t0.country}}applyTheme(k||'')}
  renderWelcome();scheduleNotifs();scheduleSync();setTimeout(armBack,0);
@@ -808,9 +845,12 @@ function render(){
  document.title=brandOf(t);const top=`<div class="brand"><span>${esc(brandOf(t))}</span><button class="switch" data-trips="1">${esc(t.name)} ▾</button></div>`;
  if(S.tab==='hoy'){
   const x=pd(t.day),[cn,kj]=cityOf(t,t.day),n=D.indexOf(t.day)+1;
-  b.innerHTML=top+`<div class="dayhead"><div><h1>${DIA[x.getDay()]} ${x.getDate()} ${MES[x.getMonth()]}</h1><p>Día ${n} de ${D.length} · ${esc(cn)}${tripCountries(t).length>1?', '+esc(C(dayCountry(t,t.day)).name):''} · ${pill(t)}</p></div><div id="hkw" class="stampbox">${stampSVG(dayCountry(t,t.day),kj,stampDate(t.day),t.done.includes(t.day)?'':'off')}</div></div>
+  const mq=cn+', '+C(dayCountry(t,t.day)).name,ml=mapLinks(dayCountry(t,t.day),mq)[0];b.classList.add('mapband');
+  b.innerHTML=`<div class="dmapwrap"><a class="dmap" id="dmapbg" href="${ml[1]}" target="_blank" rel="noopener" aria-label="Ver ${esc(cn)} en ${esc(ml[0]==='Ver en Maps'?'Google Maps':ml[0])}"><span class="dmap-go">${svgI('map')}Abrir en ${esc(ml[0]==='Ver en Maps'?'Google Maps':ml[0])}</span><span class="dmap-attr">© OpenStreetMap · © CARTO</span></a><div class="dmaptop">${top}</div></div>
+  <div class="dayhead daycard"><div><h1>${DIA[x.getDay()]} ${x.getDate()} ${MES[x.getMonth()]}</h1><p>Día ${n} de ${D.length} · ${esc(cn)}${tripCountries(t).length>1?', '+esc(C(dayCountry(t,t.day)).name):''} · ${pill(t)}</p></div><div id="hkw" class="stampbox">${stampSVG(dayCountry(t,t.day),kj,stampDate(t.day),t.done.includes(t.day)?'':'off')}</div></div>
   <div class="arrows"><button data-step="-1" ${n===1?'disabled':''}>‹ Día anterior</button><button data-step="1" ${n===D.length?'disabled':''}>Día siguiente ›</button></div>`;
- }else{
+  requestAnimationFrame(()=>paintDayMap(t,t.day,cn));
+ }else{b.classList.remove('mapband');
   const h={viaje:['Mi viaje',D.length+' días · '+pill(t)],hoteles:['Reservas',(t.flights||[]).length+' '+((t.flights||[]).length===1?'vuelo':'vuelos')+' · '+t.hotels.length+' '+(t.hotels.length===1?'hotel':'hoteles')],gastos:['Gastos','Conversor y control diario'],frases:['Traducir','Foto de un menú o cartel, o frases útiles']}[S.tab];
   b.innerHTML=top+`<div class="dayhead"><div><h1>${esc(h[0])}</h1><p>${esc(h[1])}</p></div></div>`;
  }

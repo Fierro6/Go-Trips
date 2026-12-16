@@ -10,6 +10,7 @@ const {chromium}=require('playwright');const {mock}=require('./mock2.js');
  await p.waitForTimeout(200);
  const day=()=>p.evaluate(d=>window.__go.T.find(x=>x.id==='ejemplo').items.filter(i=>i.d===d).sort((a,b)=>a.t<b.t?-1:1).map(i=>i.id+' '+i.t).join(' | '),ids);
  const box=async id=>(await p.locator(`li[data-iid="${id}"] > div:last-child`).boundingBox());
+ await p.evaluate(()=>scrollTo(0,document.querySelector('li[data-iid="A"]').getBoundingClientRect().top+scrollY-120));await p.waitForTimeout(100);
  // 1) arrastrar A sobre C
  let a=await box('A'),c=await box('C');await p.mouse.move(a.x+a.width/2,a.y+40);await p.mouse.down();await p.waitForTimeout(650);
  for(let k=1;k<=10;k++){await p.mouse.move(a.x+a.width/2,a.y+40+(c.y-a.y)*k/10);await p.waitForTimeout(20)}
