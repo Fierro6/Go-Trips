@@ -7,15 +7,16 @@ const {chromium}=require('playwright');const {mock}=require('./mock2.js');const 
  await p.goto('file://'+process.argv[2]);await p.waitForTimeout(1600);
  await p.fill('#sbw-e','matias@x.com');await p.click('[data-wauth=in]');await p.fill('#sbw-p','secreto1');await p.click('#fsbw .wgo');await p.waitForTimeout(1200);
  await p.click('[data-wgo]');await p.click('[data-open="ejemplo"]');await p.waitForTimeout(400);
- // 1) Mi viaje → accesos rápidos → Reservas con la pestaña correcta
+ // 1) Mi viaje sin accesos rápidos; Reservas con pestañas por encima de nada (las ventanas tapan la barra)
  await p.click('[data-tab=viaje]');await p.waitForTimeout(300);
- const qa=await p.evaluate(()=>[...document.querySelectorAll('.qa')].map(x=>x.dataset.rtab+':'+x.querySelector('b').textContent+'/'+x.querySelector('small').textContent));
- const walletInViaje=await p.evaluate(()=>!!document.getElementById('walletsec'));
- await p.screenshot({path:'/tmp/claude-0/s/527891256346/scratchpad/t57a.png'});
- const seen={};for(const k of ['vuelos','hoteles','entradas']){await p.click('[data-tab=viaje]');await p.waitForTimeout(200);await p.click(`.qa[data-rtab=${k}]`);await p.waitForTimeout(300);
-  seen[k]=await p.evaluate(()=>({tab:document.querySelector('#tabs .on').dataset.tab,on:document.querySelector('.rtabs .on').dataset.rtab,h:[...document.querySelectorAll('.rpad h2.sec')].map(x=>x.textContent.split(' ')[0]).join(',')}));
-  if(k==='hoteles')await p.screenshot({path:'/tmp/claude-0/s/527891256346/scratchpad/t57b.png'})}
- console.log('1 accesos:',qa.join(' | '),'| billetera en Mi viaje:',walletInViaje);console.log('  reservas:',JSON.stringify(seen));
+ console.log('1 Mi viaje: accesos rápidos',await p.evaluate(()=>document.querySelectorAll('.qa,[data-rtab]').length),'| billetera',await p.evaluate(()=>!!document.getElementById('walletsec')));
+ await p.evaluate(()=>{const t=window.__go.T.find(x=>x.id==='ejemplo');t.wallet=[{id:'w1',n:'NH256 FUK → HND',type:'Vuelo',d:t.start},{id:'w2',n:'Voucher Toyoko',type:'Hotel'},{id:'w3',n:'teamLab',type:'Entrada'}];window.__go.save('trips',window.__go.T)});
+ const seen={};for(const k of ['vuelos','hoteles','entradas']){await p.click('[data-tab=hoteles]');await p.click(`[data-rtab=${k}]`);await p.waitForTimeout(300);
+  seen[k]=await p.evaluate(()=>({on:document.querySelector('.rtabs .on').dataset.rtab,h:[...document.querySelectorAll('.rpad h2.sec')].map(x=>x.textContent.replace(/\s+\d+$/,'')).join(','),w:[...document.querySelectorAll('.rpad .wal b')].map(x=>x.textContent).join(',')}))}
+ console.log('  reservas:',JSON.stringify(seen));
+ await p.click('.rpad .wal');await p.waitForTimeout(400);
+ const cover=await p.evaluate(()=>{const r=document.querySelector('.rtabs').getBoundingClientRect(),el=document.elementFromPoint(r.left+r.width/2,Math.max(1,r.top+r.height/2));return el?!!el.closest('#modal'):null});
+ console.log('  con una ventana abierta, la ventana queda arriba de las pestañas:',cover);await p.evaluate(()=>window.__go.closeM());
  await p.click('[data-rtab=vuelos]');await p.waitForTimeout(200);console.log('  pestaña vuelos:',await p.evaluate(()=>[...document.querySelectorAll('.rpad h2.sec')].map(x=>x.textContent).join(',')));
  // 2) historial del traductor por viaje
  await p.evaluate(()=>{localStorage.setItem('gonihon-tr',JSON.stringify([{kind:'Para mostrar',out:true,at:'1 abr',lines:[{ja:'これより大きいものはありますか？',romaji:'',es:'¿Hay más grande?'}]}]))});

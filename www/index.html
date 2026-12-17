@@ -629,11 +629,7 @@ nav.tabs button.on{color:var(--terracota)}
 .dnavrow h2{margin:0;text-align:center}
 .dnav{width:36px;height:36px;border-radius:50%;border:1px solid var(--edge);background:var(--soft);color:var(--ink);font:700 20px/1 var(--hf);display:grid;place-items:center;padding:0 0 2px;cursor:pointer;transition:transform var(--t-spring) var(--spring)}
 .dnav:active{transform:scale(.94)}.dnav:disabled{opacity:.35}
-.qrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.qa{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:10px 10px 9px;border:1px solid var(--edge);border-radius:14px;background:var(--paper);color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-width:0;transition:transform var(--t-spring) var(--spring)}
-.qa:active{transform:scale(.97)}.qa>svg{width:18px;height:18px;color:var(--terracota)}.qa span{display:block;min-width:0;width:100%}
-.qa b{display:block;font:700 14px var(--hf);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qa small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rtabs{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.rtabs{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
 .rtabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:0;border-radius:999px;background:transparent;color:var(--mute);font:700 14px inherit;font-family:inherit;cursor:pointer;transition:background-color 180ms var(--ease),color 180ms var(--ease)}
 .rtabs button svg{width:16px;height:16px}.rtabs button.on{background:var(--ink);color:var(--bg)}
 .rtabs .n{font-size:11px;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 5px;background:var(--soft);color:var(--mute)}.rtabs button.on .n{background:rgba(255,255,255,.18);color:inherit}
@@ -1257,7 +1253,7 @@ function renderCore(){
   <div class="dayhead daycard"><div><h1>${DIA[x.getDay()]} ${x.getDate()} ${MES[x.getMonth()]}</h1><p>Día ${n} de ${D.length} · ${esc(cn)}${tripCountries(t).length>1?', '+esc(C(dayCountry(t,t.day)).name):''} · ${pill(t)}</p></div><div id="hkw" class="stampbox">${stampSVG(dayCountry(t,t.day),kj,stampDate(t.day),t.done.includes(t.day)?'':'off')}</div></div>`;
   requestAnimationFrame(()=>paintDayMap(t,t.day,cn));setTimeout(()=>autoImgs(t),300);
  }else{b.classList.remove('mapband');
-  const h={viaje:['Mi viaje',D.length+' días · '+pill(t)],hoteles:['Reservas',cntL((t.flights||[]).length,'vuelo','vuelos')+' · '+cntL(t.hotels.length,'hotel','hoteles')+' · '+cntL((t.wallet||[]).length,'entrada','entradas')],gastos:['Gastos','Conversor y control diario'],frases:['Traducir','Foto de un menú o cartel, o frases útiles']}[S.tab];
+  const h={viaje:['Mi viaje',D.length+' días · '+pill(t)],hoteles:['Reservas',cntL((t.flights||[]).length,'vuelo','vuelos')+' · '+cntL(t.hotels.length,'hotel','hoteles')+' · '+cntL(wOf(t,'entradas').length,'entrada','entradas')],gastos:['Gastos','Conversor y control diario'],frases:['Traducir','Foto de un menú o cartel, o frases útiles']}[S.tab];
   b.innerHTML=top+`<div class="dayhead"><div><h1>${esc(h[0])}</h1><p>${esc(h[1])}</p></div></div>`;
  }
  v.innerHTML=({hoy:vHoy,viaje:vViaje,hoteles:vHoteles,gastos:vGastos,frases:vFrases})[S.tab](t,D);
@@ -1327,9 +1323,9 @@ function pendHTML(t){
  <form id="ft" class="conv" style="grid-template-columns:1fr 90px auto;align-items:end;margin-top:10px"><div class="field"><label for="ft-n">Nueva reserva</label><input id="ft-n" placeholder="Ej.: entradas teamLab" required></div><div class="field"><label for="ft-c">Costo</label><input id="ft-c" placeholder="$30"></div><button class="btn dark" style="min-height:44px">Agregar</button></form>`}
 // Reservas: pestañas fijas arriba; cada una muestra solo su categoría
 function vHoteles(t){if(!RTABS.some(r=>r[0]===S.rtab))S.rtab='vuelos';
- const n={vuelos:(t.flights||[]).length,hoteles:t.hotels.length,entradas:(t.wallet||[]).length};
+ const n={vuelos:(t.flights||[]).length,hoteles:t.hotels.length,entradas:wOf(t,'entradas').length};
  const bar=`<div class="rtabs" id="rtabs" role="tablist">${RTABS.map(([k,l,ic])=>`<button type="button" role="tab" aria-selected="${S.rtab===k}" class="${S.rtab===k?'on':''}" data-rtab="${k}">${svgI(ic)}${l}${n[k]?`<span class="n">${n[k]}</span>`:''}</button>`).join('')}</div>`;
- const body=S.rtab==='vuelos'?flightsHTML(t):S.rtab==='hoteles'?hotelsTab(t):walletHTML(t)+pendHTML(t);
+ const body=S.rtab==='vuelos'?flightsHTML(t)+walletHTML(t,'vuelos'):S.rtab==='hoteles'?hotelsTab(t)+walletHTML(t,'hoteles'):walletHTML(t,'entradas')+pendHTML(t);
  return `${bar}<div class="pad rpad" role="tabpanel">${body}</div>`}
 function splitCard(t,P){if(P.length<2)return '';const paid={};P.forEach(p=>paid[p.id]=0);let tot=0;
  t.gastos.filter(x=>!x.ex).forEach(x=>{const u=toUSD(x.y,x.cur);if(!u)return;const by=paid[x.by]!==undefined?x.by:P[0].id;paid[by]+=u;tot+=u});
@@ -2026,10 +2022,6 @@ function dashHTML(t,D){
  return `<div class="card" style="margin-top:14px"><div class="row"><h2 style="margin:0">${esc(t.name)}</h2><button class="btn" data-edittrip="1">Editar</button></div><div class="muted">${fmtY(t.start)} – ${fmtY(t.end)} · ${D.length} días · ${esc(tripCountries(t).map(k=>C(k).name).join(', '))}</div>
  <div class="btns"><span class="tbadge${diffD(today,t.start)>0?'':' now'}" style="align-self:center">${tBadge(t)}</span><button class="btn main" data-journal="1">Mi diario</button></div></div>
  <div class="dash">
- <div class="qrow wide" aria-label="Reservas">
- <button type="button" class="qa" data-tab="hoteles" data-rtab="vuelos">${svgI('Vuelo')}<span><b>${fs.length?cntL(fs.length,'vuelo','vuelos'):'Vuelos'}</b><small>${nf?esc(nf.from.code+' → '+nf.to.code):'Agregar'}</small></span></button>
- <button type="button" class="qa" data-tab="hoteles" data-rtab="hoteles">${svgI('Hotel')}<span><b>${hs.length?cntL(hs.length,'hotel','hoteles'):'Hoteles'}</b><small>${hs.length?cntL(nights,'noche','noches'):'Agregar'}</small></span></button>
- <button type="button" class="qa" data-tab="hoteles" data-rtab="entradas">${svgI('ticket')}<span><b>${wl?cntL(wl,'entrada','entradas'):'Entradas'}</b><small>${t.todo.length?(t.todo.length-done)+' pendientes':'Billetera'}</small></span></button></div>
  <button class="card wide dcard" data-trmodal="1"><span class="dtop"><span class="ic">${svgI('Transporte')}</span><span class="cnt">Cargar ›</span></span><b class="dh">Traslados</b><span class="muted">${(()=>{const n=t.items.filter(i=>i.tr).length;return n?n+(n===1?' parada con ruta':' paradas con ruta')+'. ':''})()}Subí tu itinerario de trenes y buses.</span></button>
  <div class="card wide"><div class="gauge"><span><div class="ic">${svgI('money')}</div><h2>Presupuesto</h2><div class="muted">Gastado $${money(spent)} de ~$${money(plan)} (gasto diario)</div></span>
  <svg viewBox="0 0 100 60" role="img" aria-label="${Math.round(pct*100)}% del presupuesto diario usado"><path d="M10 52 A40 40 0 0 1 90 52" fill="none" stroke="var(--line)" stroke-width="9" stroke-linecap="round"/><path d="M10 52 A40 40 0 0 1 90 52" fill="none" stroke="${pct>.9?'var(--shu)':'var(--ok)'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(arc*pct).toFixed(1)} ${arc}"/><text x="50" y="50" text-anchor="middle" font-size="15" font-weight="900" fill="var(--ink)">${Math.round(pct*100)}%</text></svg></div></div>
@@ -2339,11 +2331,15 @@ async function addBooking(t){
 const WTYPES=[['Vuelo','✈ VUELO'],['Tren / JR Pass','JR'],['Hotel','HOTEL'],['Entrada','TICKET'],['Tour','TOUR'],['eSIM','eSIM'],['Seguro','SEGURO'],['Documento','DOC'],['Otro','OTRO']];
 const WICO={'Vuelo':'Vuelo','Tren / JR Pass':'Transporte','Hotel':'Hotel','Entrada':'ticket','Tour':'Atracción','eSIM':'spark','Seguro':'list','Documento':'list','Otro':'ticket'};
 const wIcon=w=>w.photo?`<img src="${esc(imgSrc(w.photo))}" alt="">`:`<div class="ic" data-wt="${esc(w.type||'Otro')}">${svgI(WICO[w.type]||'ticket')}</div>`;
-function walletHTML(t){
- const w=[...(t.wallet||[])].sort((a,b)=>(a.d||'9')<(b.d||'9')?-1:1);
- return `<h2 class="sec" id="walletsec">Billetera del viaje <span class="muted">${w.length}</span></h2>
- <div class="btns"><button class="btn dark" data-addw="1">+ Agregar reserva o documento</button></div>
- ${w.map(x=>`<button class="wal" data-showw="${esc(x.id)}" style="width:100%;text-align:left">${wIcon(x)}<span><b>${esc(x.n)}</b><br><span class="muted">${esc(x.type)}${x.d?' · '+fmtD(x.d):''}${x.code?' · '+esc(x.code):''}</span></span></button>`).join('')||'<p class="muted">Guardá acá tus vuelos, entradas, JR Pass, eSIM y seguro, con el código y la foto del QR para mostrarlos sin buscar en el mail.</p>'}`;
+const wCat=x=>x.type==='Vuelo'?'vuelos':x.type==='Hotel'?'hoteles':'entradas';
+const wOf=(t,c)=>(t.wallet||[]).filter(x=>wCat(x)===c);
+function walletHTML(t,cat){cat=cat||'entradas';
+ const w=wOf(t,cat).sort((a,b)=>(a.d||'9')<(b.d||'9')?-1:1);
+ if(cat!=='entradas'){if(!w.length)return '';return `<h2 class="sec">${cat==='vuelos'?'Pases de embarque y reservas de vuelo':'Vouchers de hotel'} <span class="muted">${w.length}</span></h2>
+ ${w.map(x=>`<button class="wal" data-showw="${esc(x.id)}" style="width:100%;text-align:left">${wIcon(x)}<span><b>${esc(x.n)}</b><br><span class="muted">${esc(x.type)}${x.d?' · '+fmtD(x.d):''}${x.code?' · '+esc(x.code):''}</span></span></button>`).join('')}`}
+ return `<h2 class="sec" id="walletsec">Entradas y documentos <span class="muted">${w.length}</span></h2>
+ <div class="btns"><button class="btn dark" data-addw="1">+ Agregar entrada o documento</button></div>
+ ${w.map(x=>`<button class="wal" data-showw="${esc(x.id)}" style="width:100%;text-align:left">${wIcon(x)}<span><b>${esc(x.n)}</b><br><span class="muted">${esc(x.type)}${x.d?' · '+fmtD(x.d):''}${x.code?' · '+esc(x.code):''}</span></span></button>`).join('')||'<p class="muted">Guardá acá tus entradas, tours, JR Pass, eSIM y seguro, con el código y la foto del QR para mostrarlos sin buscar en el mail.</p>'}`;
 }
 const WSTOP=new Set(['entrada','entradas','ticket','tickets','tour','reserva','pase','para','the','del','los','las','con']);
 function walletFor(t,d){const ws=(t.wallet||[]).filter(w=>w.d===d),its=byDay(t,d),out={byItem:{},loose:[],byHotel:{},byFlight:{}};
