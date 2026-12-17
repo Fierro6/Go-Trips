@@ -876,7 +876,7 @@ function vHoy(t,D){
  const list=mergeEv(its,hev).map(i=>{if(i.hev)return hevHTML(i,WD);if(i.fev)return fevHTML(t,i,WD);const [a,z]=(i.t||'').split(' - ');const q=encodeURIComponent(i.q||(i.a+' '+cityOf(t,i.d)[0]));
   const sx=isTx(i)?txSt(i):['',''];const f=[['Sale de',sx[0]],['Llega a',sx[1]],[isTx(i)?'Línea':'Cómo llegar',i.tr],['Costo',i.c],['Comer',i.f],['Si llueve',i.b],['Valijas',i.v]].filter(r=>r[1]);const kk=guessKind(i),st=i.memo&&i.memo.stars;
   return `<li class="item" data-iid="${esc(i.id)}"><button type="button" class="swdel" data-askdel="${esc(i.id)}" tabindex="-1" aria-label="Borrar ${esc(i.a)}">${svgI('trash')}Borrar</button><div class="time"><b>${esc(a||'—')}</b><span>${esc(z||'')}</span><em>${esc(i.fr||'')}</em></div><div>
-  ${kk==='Transporte'?`<div class="tc">${thumbHTML(i,kk)}<div>`:`${heroHTML(t,i,kk)}<div class="hbody">`}<span class="kind" style="--k:${TCOL[kk]||'#6b7489'}">${esc(kk)}</span>${i.rev?'<span class="rev">Revisar</span>':''}<h3>${esc(i.a)}</h3>${st?`<div class="mini-stars">${'★'.repeat(st)}${'☆'.repeat(5-st)}</div>`:''}</div>${kk==='Transporte'?'</div>':''}${tChips(i)}
+  ${isMove(i)?'<div class="hbody">':`${heroHTML(t,i,kk)}<div class="hbody">`}<span class="kind" style="--k:${TCOL[kk]||'#6b7489'}">${esc(kk)}</span>${i.rev?'<span class="rev">Revisar</span>':''}<h3>${esc(i.a)}</h3>${st?`<div class="mini-stars">${'★'.repeat(st)}${'☆'.repeat(5-st)}</div>`:''}</div>${tChips(i)}
   <dl class="facts">${f.map(r=>`<div><dt>${r[0]}</dt><dd style="margin:0">${esc(r[1])}</dd></div>`).join('')}</dl>
   ${i.tip?`<div class="tip">${esc(i.tip)}</div>`:''}
   <div class="btns">${WD.byItem[i.id]?`<button class="btn main" data-showw="${esc(WD.byItem[i.id].id)}">Mostrar ${WD.byItem[i.id].photo?"QR":"entrada"}</button>`:""}<button class="btn" data-route="${esc(i.id)}">Cómo llegar</button><a class="btn" href="${mapLinks(dayCountry(t,i.d),decodeURIComponent(q))[0][1]}" target="_blank" rel="noopener">Mapa</a><button class="btn" data-memo="${esc(i.id)}">${i.memo&&(i.memo.stars||i.memo.note||(i.memo.photos||[]).length)?"Mi recuerdo":"+ Recuerdo"}</button><button class="btn" data-more="${esc(i.id)}" aria-label="Más opciones">Más</button></div>${memoLine(i)}${i.route&&Array.isArray(i.route.ride)?txSaved(i.route):i.route&&i.route.options&&i.route.options[0]?`<div class="saved">Ruta guardada: ${esc(i.route.options[0].title||"")} · ${num(i.route.options[0].minutes)} min${num(i.route.options[0].fare||i.route.options[0].yen)?" · "+fareTxt(i.route.options[0],i.route):""}</div>`:""}</div></li>`}).join('');
@@ -1117,6 +1117,7 @@ function originFor(t,it){
  for(let k=i-1;k>=0;k--){const p=day[k];if(p.a)return p.q||(p.a+', '+cityOf(t,p.d)[0])}
  const h=hotelFor(t,addD(it.d,-1))||hotelFor(t,it.d);return h?(h.n+', '+(h.addr||h.city||'')):'';
 }
+function isMove(i){return guessKind(i)==='Transporte'||!!i.rg||/→|->/.test(i.a||'')||/^(tren|metro|subte|bus|micro|colectivo|taxi|uber|traslado|transfer|shinkansen|ferry|barco|vuelo|tranv[ií]a|monorriel|ir a |viaje a |regreso a |vuelta a |llegada a |salida (a|hacia) )/i.test((i.a||'').trim())}
 function isTx(i){return guessKind(i)==='Transporte'&&!/vuelo|flight/.test(norm(i.a+' '+(i.tr||'')))}
 function guessSt(i){const cl=x=>String(x||'').replace(/^\s*(?:de|desde|el|la)\s+/i,'').replace(/[.,;:]+$/,'').trim();
  for(const src of [i.a,i.tr]){const s=String(src||'');let m=s.match(/desde\s+(.+?)\s+(?:a|hasta|hacia)\s+([^,.;+(]+(?:\([^)]*\))?)/i);if(m)return[cl(m[1]),cl(m[2])];
@@ -1531,7 +1532,7 @@ async function wikiFind(i,city){const name=(i.a||'').replace(/^(visita|paseo|cen
    return{u,p:pg.fullurl||'',ti:pg.title}}}
  return null}
 async function autoImgs(t){if(PIMG_BUSY||navigator.onLine===false)return;PIMG_BUSY=true;let ch=0;
- try{for(const i of byDay(t,t.day)){if(T()!==t)break;if(i.photo||(i.memo&&(i.memo.photos||[]).length)||guessKind(i)==='Transporte')continue;const k=wKey(t,i);if(i.wimg&&i.wimg.q===k)continue;
+ try{for(const i of byDay(t,t.day)){if(T()!==t)break;if(i.photo||(i.memo&&(i.memo.photos||[]).length)||isMove(i))continue;const k=wKey(t,i);if(i.wimg&&i.wimg.q===k)continue;
   let w=PIMG[k];if(w===undefined){try{w=await wikiFind(i,i.city||cityOf(t,i.d)[0]);PIMG[k]=w||0;save('pimg',PIMG)}catch(e){break}}
   i.wimg={q:k,u:w?w.u:'',p:w?w.p:''};ch++;
   const el=document.querySelector(`.hero[data-wimg="${CSS.escape(i.id)}"]`);if(el&&w){const tmp=document.createElement('div');tmp.innerHTML=heroHTML(t,i,guessKind(i));el.replaceWith(tmp.firstElementChild)}}}

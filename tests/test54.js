@@ -13,11 +13,11 @@ const {chromium}=require('playwright');const {mock}=require('./mock2.js');const 
  await p.fill('#sbw-e','matias@x.com');await p.click('[data-wauth=in]');await p.fill('#sbw-p','secreto1');await p.click('#fsbw .wgo');await p.waitForTimeout(1200);
  await p.click('[data-wgo]');await p.click('[data-open="ejemplo"]');await p.waitForTimeout(200);
  await p.evaluate(()=>{const g=window.__go,t=g.T.find(x=>x.id==='ejemplo'),d=t.items[5].d;t.day=d;
-  t.items=t.items.filter(i=>i.d!==d);t.items.push({id:'zw1',d,t:'09:00 - 10:30',a:'Pabellón Dorado',wk:'Kinkaku-ji',k:'Atracción',city:'Kioto'},{id:'zw2',d,t:'12:00 - 13:00',a:'Almuerzo en Ichiran',k:'Restaurante',city:'Kioto'},{id:'zw3',d,t:'14:00 - 14:30',a:'Metro a Gion',k:'Transporte',city:'Kioto',tr:'Metro'});
+  t.items=t.items.filter(i=>i.d!==d);t.items.push({id:'zw1',d,t:'09:00 - 10:30',a:'Pabellón Dorado',wk:'Kinkaku-ji',k:'Atracción',city:'Kioto'},{id:'zw2',d,t:'12:00 - 13:00',a:'Almuerzo en Ichiran',k:'Restaurante',city:'Kioto'},{id:'zw3',d,t:'14:00 - 14:30',a:'Metro a Gion',k:'Transporte',city:'Kioto',tr:'Metro'},{id:'zw4',d,t:'15:00 - 15:40',a:'Tren a Nara',k:'Atracción',city:'Kioto'});
   g.S.tab='hoy';g.render()});
  await p.waitForTimeout(1500);
  const info=await p.evaluate(()=>[...document.querySelectorAll('.list .item[data-iid]')].map(li=>{const h=li.querySelector('.hero'),im=h&&h.querySelector('img');
-  const hb=h&&h.getBoundingClientRect(),tb=li.querySelector('h3').getBoundingClientRect();return li.dataset.iid+':'+(h?(im?'foto '+im.src.split('/').pop()+' '+Math.round(hb.width)+'x'+Math.round(hb.height)+(tb.top>=hb.bottom?' datos abajo':' DATOS ARRIBA'):'sin foto (ícono)'):'compacto')}));
+  const hb=h&&h.getBoundingClientRect(),tb=li.querySelector('h3').getBoundingClientRect();return li.dataset.iid+':'+(h?(im?'foto '+im.src.split('/').pop()+' '+Math.round(hb.width)+'x'+Math.round(hb.height)+(tb.top>=hb.bottom?' datos abajo':' DATOS ARRIBA'):'sin foto (ícono)'):(li.querySelector('.thumb,img')?'CON FOTO':'transporte sin foto'))}));
  console.log(info.join(' | '));console.log('consultas:',asked.join(' ; '));
  const it=await p.evaluate(()=>{const t=window.__go.T.find(x=>x.id==='ejemplo');return [t.items.find(i=>i.id==='zw1').wimg]});console.log('guardado:',JSON.stringify(it));
  await p.screenshot({path:'hero1.png'});
