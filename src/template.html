@@ -402,8 +402,6 @@ nav.tabs button.on{color:var(--shu)}
 .dmap.on img{opacity:1}
 .dpin{position:absolute;width:22px;height:22px;margin:-22px 0 0 -11px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--shu);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .dpin.h{background:var(--ai2)}
-.dmap-go{position:absolute;left:12px;bottom:66px;display:flex;align-items:center;gap:6px;background:var(--paper);color:var(--ink);font:700 13px var(--hf);padding:7px 12px;border-radius:99px;box-shadow:0 2px 10px rgba(0,0,0,.15);z-index:2}
-.dmap-go svg{width:16px;height:16px;color:var(--shu)}
 .dmap-attr{position:absolute;right:8px;bottom:62px;font-size:10px;color:#333;background:rgba(255,255,255,.75);padding:1px 6px;border-radius:6px;z-index:2}
 .dmaptop{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:3;pointer-events:none}
 .dmaptop .brand>*{pointer-events:auto}
@@ -824,11 +822,11 @@ function dayCoords(t,d,cn){const h=hotelFor(t,d)||hotelFor(t,addD(d,-1)),pts=byD
  const k=norm(cn+'|'+dayCountry(t,d)),g=GEOC[k];return g&&g.length?{c:g,pts:[],z:12}:(g?null:undefined)}
 function paintDayMap(t,d,cn){const el=document.getElementById('dmapbg');if(!el)return;let co=dayCoords(t,d,cn);
  if(co===undefined){const k=norm(cn+'|'+dayCountry(t,d));if(!geoBusy[k]&&navigator.onLine!==false){geoBusy[k]=1;nomi(cn+', '+C(dayCountry(t,d)).name).then(r=>{GEOC[k]=r||[];save('geoc',GEOC);delete geoBusy[k];if(T()===t&&t.day===d)paintDayMap(t,d,cn)})}return}
- if(!co)return;const W=el.clientWidth||400,H=el.clientHeight||220,z=co.z,n=2**z,dark=document.documentElement.dataset.look==='dark';
+ if(!co)return;const W=el.clientWidth||400,H=el.clientHeight||220,z=co.z,n=2**z;
  const tx=(lng)=>(lng+180)/360*n*256,ty=lat=>{const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n*256};
  const cx=tx(co.c[1]),cy=ty(co.c[0])+H*0.18,ox=cx-W/2,oy=cy-H/2;let html='';
  for(let x=Math.floor(ox/256);x<=Math.floor((ox+W)/256);x++)for(let y=Math.floor(oy/256);y<=Math.floor((oy+H)/256);y++){if(y<0||y>=n)continue;const xx=((x%n)+n)%n;
-  html+=`<img alt="" draggable="false" loading="lazy" src="https://server.arcgisonline.com/ArcGIS/rest/services/${dark?'Canvas/World_Dark_Gray_Base':'World_Street_Map'}/MapServer/tile/${z}/${y}/${xx}" data-alt="https://tile.openstreetmap.org/${z}/${xx}/${y}.png" style="left:${Math.round(x*256-ox)}px;top:${Math.round(y*256-oy)}px">`}
+  html+=`<img alt="" draggable="false" loading="lazy" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${xx}" data-alt="https://tile.openstreetmap.org/${z}/${xx}/${y}.png" style="left:${Math.round(x*256-ox)}px;top:${Math.round(y*256-oy)}px">`}
  const pin=(p,cls)=>{const px=tx(p[1])-ox,py=ty(p[0])-oy;return px>-20&&px<W+20&&py>-30&&py<H?`<i class="dpin ${cls}" style="left:${Math.round(px)}px;top:${Math.round(py)}px"></i>`:''};
  html+=co.pts.map(p=>pin(p,'')).join('')+(co.h?pin(co.h,'h'):'')+(!co.pts.length&&!co.h?pin(co.c,''):'');
  el.querySelectorAll('img,.dpin').forEach(x=>x.remove());el.insertAdjacentHTML('afterbegin',html);
@@ -846,7 +844,7 @@ function render(){
  if(S.tab==='hoy'){
   const x=pd(t.day),[cn,kj]=cityOf(t,t.day),n=D.indexOf(t.day)+1;
   const mq=cn+', '+C(dayCountry(t,t.day)).name,ml=mapLinks(dayCountry(t,t.day),mq)[0];b.classList.add('mapband');
-  b.innerHTML=`<div class="dmapwrap"><a class="dmap" id="dmapbg" href="${ml[1]}" target="_blank" rel="noopener" aria-label="Ver ${esc(cn)} en ${esc(ml[0]==='Ver en Maps'?'Google Maps':ml[0])}"><span class="dmap-go">${svgI('map')}Abrir en ${esc(ml[0]==='Ver en Maps'?'Google Maps':ml[0])}</span><span class="dmap-attr">© Esri · © OpenStreetMap</span></a><div class="dmaptop">${top}</div></div>
+  b.innerHTML=`<div class="dmapwrap"><a class="dmap" id="dmapbg" href="${ml[1]}" target="_blank" rel="noopener" aria-label="Ver ${esc(cn)} en ${esc(ml[0]==='Ver en Maps'?'Google Maps':ml[0])}"><span class="dmap-attr">© Esri · © OpenStreetMap</span></a><div class="dmaptop">${top}</div></div>
   <div class="dayhead daycard"><div><h1>${DIA[x.getDay()]} ${x.getDate()} ${MES[x.getMonth()]}</h1><p>Día ${n} de ${D.length} · ${esc(cn)}${tripCountries(t).length>1?', '+esc(C(dayCountry(t,t.day)).name):''} · ${pill(t)}</p></div><div id="hkw" class="stampbox">${stampSVG(dayCountry(t,t.day),kj,stampDate(t.day),t.done.includes(t.day)?'':'off')}</div></div>
   <div class="arrows"><button data-step="-1" ${n===1?'disabled':''}>‹ Día anterior</button><button data-step="1" ${n===D.length?'disabled':''}>Día siguiente ›</button></div>`;
   requestAnimationFrame(()=>paintDayMap(t,t.day,cn));
