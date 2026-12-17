@@ -514,7 +514,7 @@ nav.tabs button{color:var(--mute)}
 nav.tabs button.on{color:var(--terracota)}
 .gear{background:var(--paper);border:1px solid var(--edge);color:var(--ink);box-shadow:none}
 /* ajustes finales */
-.hoyv{padding-bottom:96px}
+.hoyv{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .blogo{display:inline-flex;align-items:center;gap:10px}.blogo img{width:28px;height:28px;border-radius:7px;display:block}
 .item.tx{padding-bottom:12px}
 .item.tx>div:last-child{padding:8px 12px;border-radius:14px}
@@ -638,6 +638,14 @@ nav.tabs button.on{color:var(--terracota)}
 .rtabs button svg{width:16px;height:16px}.rtabs button.on{background:var(--ink);color:var(--bg)}
 .rtabs .n{font-size:11px;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 5px;background:var(--soft);color:var(--mute)}.rtabs button.on .n{background:rgba(255,255,255,.18);color:inherit}
 .rpad{padding-top:4px}
+/* FAB: con ícono y texto; al bajar se achica a un círculo con «+» */
+.fab{display:flex;align-items:center;justify-content:center;gap:0;height:52px;min-width:52px;padding:0 20px 0 16px;line-height:1;transition:padding 220ms var(--ease),transform var(--t-spring) var(--spring),box-shadow 220ms var(--ease)}
+.fab-p{font-size:24px;font-weight:700;line-height:1;margin-top:-2px}.fab-l{display:inline-block;max-width:100px;margin-left:6px;overflow:hidden;white-space:nowrap;transition:max-width 220ms var(--ease),opacity 160ms var(--ease),margin 220ms var(--ease)}
+.fab.mini{padding:0}.fab.mini .fab-l{max-width:0;margin-left:0;opacity:0}
+@media (prefers-reduced-motion:reduce){.fab,.fab-l{transition:none}}
+.wz.s2.typing .wz-foot{display:none}
+.wz-rot{min-height:2.8em;margin:0;color:var(--mute);font-weight:600;transition:opacity 400ms var(--ease)}.wz-rot.out{opacity:0}
+.wz-dots{display:flex;gap:6px;justify-content:center}.wz-dots i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:background-color 400ms var(--ease)}.wz-dots i.on{background:var(--terracota)}
 </style>
 
 <div id="splash" aria-hidden="true"><div class="sp-c"><img class="sp-ic" src="data:image/jpeg;base64,__ICON__" alt=""><div class="sp-r"><svg viewBox="0 0 220 64"><defs><mask id="spm" maskUnits="userSpaceOnUse"><path class="sp-mask" d="M12 48 C 60 4, 150 4, 206 36"/></mask></defs><path id="sp-path" class="sp-route" mask="url(#spm)" d="M12 48 C 60 4, 150 4, 206 36"/><circle class="sp-pin" cx="12" cy="48" r="5"/><circle class="sp-pin" cx="206" cy="36" r="5" opacity=".0"/></svg><span class="sp-plane"><svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" fill="currentColor"/></svg></span></div></div></div>
@@ -1056,8 +1064,14 @@ function wzCal(){const [y,m]=WZ.month,first=new Date(y,m,1),off=first.getDay(),d
   cells+=`<button type="button" class="${cl}" data-wzday="${ds}" ${ds<today?'disabled':''}>${lab}</button>`}
  return `<div class="cal"><div class="cal-h"><button type="button" data-wzmon="-1" aria-label="Mes anterior">◀</button><span>${MES2[m]} ${y}</span><button type="button" data-wzmon="1" aria-label="Mes siguiente">▶</button></div>
  <div class="cal-g">${['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].map(d=>`<span>${d}</span>`).join('')}${cells}</div></div>${WZ.start?`<p class="muted" style="text-align:center;margin-top:14px">Del ${fmtY(WZ.start)} al ${fmtY(end)} · ${WZ.days} ${WZ.days===1?'día':'días'}</p>`:''}`}
+// Mensajes que rotan mientras la IA arma el itinerario (cada 11 s, con fundido)
+const WZ_MSGS=['Analizando el destino…','Buscando barrios y puntos clave…','Eligiendo qué ver según tus intereses…','Optimizando traslados día por día…','Ajustando horarios y comidas…','Sumando recomendaciones locales…','Revisando que todo encaje…'];
+const WZROT={i:0,h:0};
+function wzRotStart(){clearInterval(WZROT.h);WZROT.i=0;WZROT.h=setInterval(()=>{const e=document.getElementById('wz-rot');if(!e||!WZ||!WZ.wait){clearInterval(WZROT.h);return}
+ const go=()=>{WZROT.i=Math.min(WZROT.i+1,WZ_MSGS.length-1);e.textContent=WZ_MSGS[WZROT.i];e.classList.remove('out');document.querySelectorAll('.wz-dots i').forEach((d,k)=>d.classList.toggle('on',k===WZROT.i))};
+ if(WZROT.i>=WZ_MSGS.length-1)return;if(MOTION.reduced&&MOTION.reduced())return go();e.classList.add('out');setTimeout(go,420)},11000)}
 function drawWZ(msg){const s=WZ.step;let body='',foot='';
- if(WZ.wait){modal(`<div class="wz"><div class="wz-wait">${FLYLOAD}<h2 class="sec" style="margin:0">Armando tu itinerario…</h2><p class="lead" style="margin:0">${esc(WZ.dest.n)} · ${WZ.days} ${WZ.days===1?'día':'días'}. Puede tardar uno o dos minutos.</p><div class="status" id="wz-s">${esc(msg||'La IA está pensando tu viaje día por día.')}</div><button type="button" class="wz-link" data-wz="stopgen">Cancelar</button></div></div>`,1);return}
+ if(WZ.wait){modal(`<div class="wz"><div class="wz-wait">${FLYLOAD}<h2 class="sec" style="margin:0">Armando tu itinerario…</h2><p class="lead" style="margin:0">${esc(WZ.dest.n)} · ${WZ.days} ${WZ.days===1?'día':'días'}. Puede tardar uno o dos minutos.</p><p class="wz-rot" id="wz-rot" aria-live="polite">${esc(WZ_MSGS[WZROT.i%WZ_MSGS.length])}</p><div class="wz-dots" aria-hidden="true">${WZ_MSGS.map((_,k)=>`<i class="${k===WZROT.i%WZ_MSGS.length?'on':''}"></i>`).join('')}</div><div class="status" id="wz-s"${msg?'':' hidden'}>${esc(msg||'')}</div><button type="button" class="wz-link" data-wz="stopgen">Cancelar</button></div></div>`,1);return}
  if(s===1)body=wzT('cal','#ff9a3c','Duración del viaje','Ingresá la cantidad de días de tu viaje.')+`<div class="stepper"><button type="button" data-wzdays="-1" ${WZ.days<=0?'disabled':''} aria-label="Menos">−</button><b>${WZ.days} ${WZ.days===1?'día':'días'}</b><button type="button" data-wzdays="1" aria-label="Más">+</button></div>`;
  if(s===2)body=wzT('pin','#3dbb8f','¿A dónde vas?','Buscá la ciudad o el país de tu viaje.')+`<div class="srch">${SV(ICW.pin)}<input id="wz-q" placeholder="Buscar…" value="${esc(WZ.q)}" autocomplete="off"></div><div class="cities" id="wz-c">${wzCities()}</div>`;
  if(s===3)body=wzT('cal','#f06b8a','Fecha de inicio','Elegí la fecha de inicio de tu viaje en el calendario.')+wzCal();
@@ -1065,7 +1079,7 @@ function drawWZ(msg){const s=WZ.step;let body='',foot='';
  if(s===5)body=wzT('sl','#9b87f5','Tus intereses','Mové cada barra para indicar cuánto te interesa.')+`<div class="ints">${WZ_INTS.map(([k,n])=>`<div class="int"><div class="row"><b>${SV(ICW[k])}${n}</b><span class="muted" id="wzl-${k}">${WZ_LV[WZ.ints[k]]}</span></div><input type="range" min="0" max="4" step="1" value="${WZ.ints[k]}" data-wzint="${k}" aria-label="${n}"></div>`).join('')}</div>`;
  if(s===6)body=wzT('coins','#f5b800','Tu presupuesto','Elegí tu tipo de presupuesto. Así la IA te recomienda alojamientos, actividades y comidas acordes a lo que querés gastar.')+`<div class="picks">${WZ_BUD.map(([k,n,ic])=>`<button type="button" class="pick2${WZ.bud===k?' on':''}" data-wzbud="${k}"><span class="ico">${SV(ICW[ic])}</span>${n}</button>`).join('')}</div>${msg?`<div class="status" style="margin-top:16px">${esc(msg)}</div>`:''}`;
  foot=s<6?`<button type="button" class="wz-next" data-wz="next" ${wzOk()?'':'disabled'}>Siguiente</button>`:`<button type="button" class="wz-gen" data-wz="gen" ${wzOk()?'':'disabled'}>Generar itinerario con IA ${SV(ICW.star)}</button><button type="button" class="wz-link" data-wz="manual" ${wzOk()?'':'disabled'}>Quiero planificar manualmente</button>`;
- modal(`<div class="wz">${wzHead()}<div class="wz-body">${body}</div><div class="wz-foot">${foot}</div></div>`,1);
+ modal(`<div class="wz s${s}">${wzHead()}<div class="wz-body">${body}</div><div class="wz-foot">${foot}</div></div>`,1);
  if(s===2){const q=document.getElementById('wz-q');if(q&&!WZ.dest)q.focus()}}
 function wzTrip(){const d=WZ.dest,b=WZ_BUD.find(x=>x[0]===WZ.bud)||WZ_BUD[1],end=addD(WZ.start,WZ.days-1);
  return{id:'t'+Date.now(),name:'Viaje a '+d.n,country:d.k,wallet:[],flights:[],start:WZ.start,end,budget:b[3],day:WZ.start,items:[],hotels:[],gastos:[],done:[],todo:[],
@@ -1075,7 +1089,7 @@ let wzCtl=null;
 async function wzGen(){const sample=await getSample();if(!sample){drawWZ('La IA no está disponible en esta vista. Podés planificar manualmente.');return}
  const base=wzTrip(),d=WZ.dest,who=(WZ_WHO.find(x=>x[0]===WZ.who)||[])[1],bud=(WZ_BUD.find(x=>x[0]===WZ.bud)||[])[1];
  const ints=WZ_INTS.map(([k,n])=>n+': '+WZ_LV[WZ.ints[k]]).join(', ');
- WZ.wait=true;drawWZ();wzCtl=new AbortController();
+ WZ.wait=true;WZROT.i=0;drawWZ();wzRotStart();wzCtl=new AbortController();
  const prompt=`Sos un planificador de viajes experto. Armá un itinerario completo, realista y bien ordenado para este viaje:
 Destino: ${d.n}, ${C(d.k).name}
 Fechas: del ${base.start} al ${base.end} (${WZ.days} ${WZ.days===1?'día':'días'})
@@ -1102,6 +1116,9 @@ function wzClick(el){const ds=el.dataset;if(!WZ)return false;
  if(ds.wzwho){WZ.who=ds.wzwho;drawWZ();return true}
  if(ds.wzbud){WZ.bud=ds.wzbud;drawWZ();return true}
  return false}
+// Paso 2: mientras escribís (teclado abierto) se oculta «Siguiente» para no tapar las sugerencias
+document.addEventListener('focusin',e=>{if(e.target.id==='wz-q'){const w=e.target.closest('.wz');if(w)w.classList.add('typing')}});
+document.addEventListener('focusout',e=>{if(e.target.id==='wz-q'){const w=e.target.closest('.wz');if(w)w.classList.remove('typing')}});
 document.addEventListener('input',e=>{if(!WZ)return;if(e.target.id==='wz-q'){WZ.q=e.target.value;const c=document.getElementById('wz-c');if(c)c.innerHTML=wzCities()}
  if(e.target.dataset&&e.target.dataset.wzint){const k=e.target.dataset.wzint;WZ.ints[k]=+e.target.value;const l=document.getElementById('wzl-'+k);if(l)l.textContent=WZ_LV[WZ.ints[k]]}});
 // ── Mapa de fondo del día: mosaico de baldosas de mapa centrado en el hotel, las paradas o la ciudad ──
@@ -1126,6 +1143,9 @@ function paintDayMap(t,d,cn){const el=document.getElementById('dmapbg');if(!el)r
  el.querySelectorAll('img,.dpin').forEach(x=>x.remove());el.insertAdjacentHTML('afterbegin',html);
  el.querySelectorAll('img').forEach(im=>im.addEventListener('error',()=>{if(im.dataset.alt){im.src=im.dataset.alt;im.dataset.alt=''}},{once:false}));el.classList.add('on')}
 function render(){renderCore();motionAfter()}
+// FAB: círculo con «+» al bajar, «+ Agregar» al subir
+{let lastY=0,tk=false;addEventListener('scroll',()=>{if(tk)return;tk=true;requestAnimationFrame(()=>{tk=false;const y=scrollY,f=document.querySelector('.fab');
+ if(f){if(y>lastY+6&&y>80)f.classList.add('mini');else if(y<lastY-6||y<=80)f.classList.remove('mini')}lastY=y})},{passive:true})}
 let MPREV=null;
 function motionAfter(){const t=T(),cur={trip:t?t.id:null,tab:S.tab,day:t?t.day:null},pv=MPREV;MPREV=cur;
  if(!pv||MOTION.splashing)return;
@@ -1182,7 +1202,7 @@ function vHoy(t,D){
  return `<div class="pad hoyv"><div class="strip">${strip}</div>
  <div id="nownext">${nowNextHTML(t)}</div>
  ${t.example&&diffD(today,t.start)>0?`<p class="muted" style="margin:0">Viaje de ejemplo con los datos del Excel, sin confirmar.</p>`:''}
- <button class="fab" data-fab="1">+ Agregar</button>
+ <button class="fab" data-fab="1" aria-label="Agregar"><span class="fab-p" aria-hidden="true">+</span><span class="fab-l">Agregar</span></button>
  ${its.length||hev.length||WD.loose.length?`<ul class="list">${list}${WD.loose.map(wevHTML).join('')}</ul>`:empty}
  ${h?`<div class="card hotel-tonight"><div><div class="muted">Esta noche dormís en</div><button class="hcard" data-hotel="${esc(h.id)}"><b>${esc(h.n)}</b>${h.room?`<div class="muted">${esc(h.room)}</div>`:''}</button><div class="ja">${esc(h.ja||h.city||'')}</div></div><div class="hbtns"><button class="btn main" data-taxi="${esc(h.id)}">Taxi</button><button class="btn" data-route="H${esc(t.day)}">Cómo llegar</button></div>${(()=>{const o=t.night&&t.night[t.day]&&t.night[t.day].route&&t.night[t.day].route.options&&t.night[t.day].route.options[0];return o?`<div class="saved" style="grid-column:1/-1">Ruta al hotel guardada: ${esc(o.title||'')} · ${num(o.minutes)} min${hhmm(o.depart)?' · salís '+hhmm(o.depart):''}</div>`:''})()}</div>`:(t.day<t.end&&t.hotels.length?`<div class="card warn"><b>Esta noche no hay hotel cargado.</b></div>`:'')}
  ${routeCardHTML(t,t.day)}
@@ -1851,19 +1871,34 @@ function heroHTML(t,i,k){const ph=i.photo||(i.memo&&(i.memo.photos||[])[0]),w=!p
 const PIMG=load('pimg',{});let PIMG_BUSY=false;
 const WIKSTOP=new Set('paseo visita cena almuerzo desayuno merienda comida compras tarde manana noche dia libre recorrido caminata tour templo santuario museo parque castillo jardin mercado calle barrio torre puente estacion the and del las los por para con una cerca zona centro hotel check llegada salida regreso vuelta noche'.split(' '));
 function wToks(s){return norm(s).replace(/[^a-z0-9\u3040-\u9fff ]+/g,' ').split(' ').filter(w=>w.length>=3&&!WIKSTOP.has(w))}
-async function wikiFind(i,city){const name=(i.a||'').replace(/^(visita|paseo|cena|almuerzo|desayuno|merienda|compras)( (a|al|en|por|de|del))? /i,''),toks=wToks(name);
- const tries=[];if(i.wk)tries.push(['en','titles='+encodeURIComponent(i.wk)]);
- if(toks.length)for(const l of ['es','en'])tries.push([l,'generator=search&gsrlimit=5&gsrsearch='+encodeURIComponent(name+(city?' '+city:''))]);
- for(const [l,q] of tries){const r=await fetch(`https://${l}.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=960&${q}`);if(!r.ok)throw new Error('wiki');
+// Nombres genéricos en español → inglés, para buscar «Museo de X» como «X Museum»
+const WGEN={museo:'Museum',templo:'Temple',santuario:'Shrine',castillo:'Castle',parque:'Park',jardin:'Garden',jardines:'Gardens',mercado:'Market',torre:'Tower',puente:'Bridge',barrio:'',palacio:'Palace',catedral:'Cathedral',iglesia:'Church',basilica:'Basilica',playa:'Beach',lago:'Lake',monte:'Mount',isla:'Island',plaza:'Square',mezquita:'Mosque',calle:'Street',acuario:'Aquarium',zoologico:'Zoo',mirador:'Observation Deck',estadio:'Stadium',teatro:'Theatre',galeria:'Gallery',monasterio:'Monastery',fuerte:'Fort',bahia:'Bay',cascada:'Falls',cataratas:'Falls',puerto:'Port',estacion:'Station',zona:'',distrito:'District',centro:'Center',universidad:'University',biblioteca:'Library',bosque:'Forest',rio:'River',valle:'Valley',pagoda:'Pagoda',gran:'Grand'};
+function wNames(i){const raw=String(i.a||'').split(/[:(]| - | \/ /)[0].trim();
+ const name=raw.replace(/^(visita|visitar|paseo|recorrido|tour|cena|almuerzo|desayuno|merienda|compras|subida|tarde|mañana|noche|caminata|excursi[oó]n)( (a la|al|a|en el|en la|en|por el|por la|por|de la|del|de))? /i,'').replace(/^(el|la|los|las) /i,'').trim();
+ const m=/^(\S+)\s+(?:(?:de|del|de la|de los|de las)\s+)?(.+)$/i.exec(name),g=m&&WGEN[norm(m[1])];
+ const bare=m&&g!==undefined?m[2].trim():name;// sin «Museo de», «Barrio de»…
+ const en=m&&g!==undefined?(g?bare+' '+g:bare):'';
+ const place=i.q?String(i.q).split(',')[0].trim():'';
+ return{name,bare,en,place}}
+async function wikiFind(i,city){const N=wNames(i),seen=new Set(),tries=[];
+ const add=(l,q,v)=>{const k=l+'|'+norm(q);if(!q||seen.has(k)||!wToks(v||q).length||(city&&norm(v||q)===norm(city)))return;/* nunca buscar solo la ciudad */seen.add(k);tries.push([l,'generator=search&gsrlimit=5&gsrsearch='+encodeURIComponent(q),wToks(v||q)])};
+ if(i.wk)tries.push(['en','titles='+encodeURIComponent(i.wk),null]);
+ if(N.place)add('en',N.place+(city?' '+city:''),N.place);
+ for(const l of ['es','en'])add(l,N.name+(city?' '+city:''),N.name);
+ // respaldo: sin palabras genéricas y en inglés
+ if(N.en)add('en',N.en+(city?' '+city:''),N.bare);
+ if(N.bare!==N.name){add('es',N.bare+(city?' '+city:''),N.bare);add('en',N.bare,N.bare)}
+ if(N.en)add('en',N.en,N.bare);
+ for(const [l,q,toks] of tries.slice(0,7)){const r=await fetch(`https://${l}.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=960&${q}`);if(!r.ok)throw new Error('wiki');
   const j=await r.json(),ps=Object.values((j.query&&j.query.pages)||{}).sort((a,b)=>(a.index||0)-(b.index||0));
   for(const pg of ps){const u=pg.thumbnail&&pg.thumbnail.source;if(!u||/\.svg/i.test(u)||/(logo|map|flag|mapa)/i.test(u))continue;
-   if(!q.startsWith('titles=')){const tt=wToks(pg.title);if(!toks.some(w=>tt.some(x=>x===w||(w.length>4&&(x.startsWith(w)||w.startsWith(x))))))continue}
+   if(toks){const tt=wToks(pg.title);if(!toks.some(w=>tt.some(x=>x===w||(w.length>4&&(x.startsWith(w)||w.startsWith(x))))))continue}
    return{u,p:pg.fullurl||'',ti:pg.title}}}
  return null}
 async function autoImgs(t){if(PIMG_BUSY||navigator.onLine===false)return;PIMG_BUSY=true;let ch=0;
- try{for(const i of byDay(t,t.day)){if(T()!==t)break;if(i.photo||(i.memo&&(i.memo.photos||[]).length)||isMove(i))continue;const k=wKey(t,i);if(i.wimg&&i.wimg.q===k)continue;
-  let w=PIMG[k];if(w===undefined){try{w=await wikiFind(i,i.city||cityOf(t,i.d)[0]);PIMG[k]=w||0;save('pimg',PIMG)}catch(e){break}}
-  i.wimg={q:k,u:w?w.u:'',p:w?w.p:''};ch++;
+ try{for(const i of byDay(t,t.day)){if(T()!==t)break;if(i.photo||(i.memo&&(i.memo.photos||[]).length)||isMove(i))continue;const k=wKey(t,i);if(i.wimg&&i.wimg.q===k&&(i.wimg.u||i.wimg.no||i.wimg.v===2))continue;
+  let w=PIMG[k];if(w===undefined||w===0){try{w=await wikiFind(i,i.city||cityOf(t,i.d)[0]);PIMG[k]=w||-2;save('pimg',PIMG)}catch(e){break}}// 0 = falla con la búsqueda vieja: se reintenta con los respaldos
+  if(w===-2)w=null;i.wimg={q:k,u:w?w.u:'',p:w?w.p:'',v:2};ch++;
   const el=document.querySelector(`.hero[data-wimg="${CSS.escape(i.id)}"]`);if(el&&w){const tmp=document.createElement('div');tmp.innerHTML=heroHTML(t,i,guessKind(i));el.replaceWith(tmp.firstElementChild)}}}
  finally{PIMG_BUSY=false;if(ch){saveAll();scheduleSync()}}}
 let IPH=null,QPH=null;
@@ -2631,7 +2666,7 @@ document.addEventListener('click',e=>{
  else if(ds.savepdf){savePdf(t)}
  else if(ds.thumb){viewPhoto(t,ds.thumb)}
  else if(ds.phchange){closeM();quickPhoto(ds.phchange)}
- else if(ds.wimgdel){const i=t.items.find(x=>x.id===ds.wimgdel);if(i)i.wimg={q:wKey(t,i),u:'',p:''};closeM();render()}
+ else if(ds.wimgdel){const i=t.items.find(x=>x.id===ds.wimgdel);if(i)i.wimg={q:wKey(t,i),u:'',p:'',no:1};closeM();render()}
  else if(ds.phdel){const i=t.items.find(x=>x.id===ds.phdel);if(i)i.photo=null;closeM();render()}
  else if(ds.iphdel){IPH=null;drawIPH()}
  else if(ds.fab){fabSheet(t)}
@@ -2672,7 +2707,7 @@ document.addEventListener('click',e=>{
  else if(ds.clearex){t.gastos=t.gastos.filter(x=>!x.ex);render()}
 });
 // La IA reintenta sola: mostrar en la ventana abierta que sigue intentando
-document.addEventListener('go-ai-retry',e=>{const d=e.detail||{},m=document.getElementById('modal'),st=(m&&!m.hidden?[...document.querySelectorAll('#modal .status')].find(x=>!x.hidden):null)||[document.getElementById('tr-s')].find(x=>x&&!x.hidden);if(!st)return;
+document.addEventListener('go-ai-retry',e=>{const d=e.detail||{},m=document.getElementById('modal'),st=(m&&!m.hidden?[...document.querySelectorAll('#modal .status')].find(x=>!x.hidden)||document.getElementById('wz-s'):null)||[document.getElementById('tr-s')].find(x=>x&&!x.hidden);if(!st)return;st.hidden=false;
  st.textContent=(d.code==='offline'||d.code==='ai_conn'?'Sin conexión con la IA.':'La IA está ocupada.')+' Vuelvo a probar en '+d.secs+' s (intento '+(d.n+1)+')…'+(st.id==='tr-s'?'':' Podés esperar acá; si cerrás la ventana, se cancela.')});
 document.addEventListener('change',e=>{if(e.target.id==='fi-k'){const b=document.getElementById('fi-st');if(b)b.hidden=e.target.value!=='Transporte'}});
 document.addEventListener('change',e=>{if(e.target.id==='tr-f'){TRF=[...TRF,...e.target.files].slice(0,6);e.target.value='';trFiles()}});
