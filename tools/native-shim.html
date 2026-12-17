@@ -45,10 +45,10 @@ const WAITS=[3,5,8,12,15,20],MAXMS=15*60e3;
 const wait=(ms,sig)=>new Promise((ok,ko)=>{const h=setTimeout(ok,ms);if(sig)sig.addEventListener('abort',()=>{clearTimeout(h);ko({code:'cancelled'})},{once:true})});
 const modalOpen=()=>{const m=document.getElementById('modal');return !m||!m.hidden};
 async function retry(fn,o){const t0=Date.now();for(let n=0;;n++){try{return await fn()}catch(e){
- if(!e||!RETRY.includes(e.code)||(o&&o.signal&&o.signal.aborted)||!modalOpen()||Date.now()-t0>MAXMS)throw e;
+ const any=o&&o.anyView,mx=(o&&o.maxMs)||MAXMS;if(!e||(o&&o.noRetry)||!RETRY.includes(e.code)||(o&&o.signal&&o.signal.aborted)||(!any&&!modalOpen())||Date.now()-t0>mx)throw e;
  let secs=WAITS[Math.min(n,WAITS.length-1)];
  for(;secs>0;secs--){try{document.dispatchEvent(new CustomEvent('go-ai-retry',{detail:{n:n+1,secs,code:e.code}}))}catch(x){}
-  await wait(1000,o&&o.signal);if(!modalOpen())throw{code:'cancelled'};if(e.code==='offline'&&navigator.onLine===false)secs++}}}}
+  await wait(1000,o&&o.signal);if(!any&&!modalOpen())throw{code:'cancelled'};if(e.code==='offline'&&navigator.onLine===false)secs++}}}}
 const sample=(i,o)=>retry(()=>call(i,o),o);
 sample.json=async(i,o)=>{o=Object.assign({},o||{},{json:true});return retry(async()=>{const r=await call(i,o);if(r.truncated)throw{code:'invalid_json',text:r.text};return parse(r.text)},o)};
 sample.limits=async()=>({maxPromptBytes:262144,images:{maxCount:5,maxInputBytes:20000000,mediaTypes:['image/jpeg','image/png','image/webp']}});
