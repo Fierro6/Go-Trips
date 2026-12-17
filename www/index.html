@@ -421,6 +421,94 @@ nav.tabs button.on{color:var(--shu)}
 .wz-wait{display:grid;justify-items:center;gap:16px;text-align:center;padding-top:12vh}
 .spin{width:64px;height:64px;border-radius:50%;border:6px solid var(--line);border-top-color:var(--shu);animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+/* ══ Tokens Go-Trips (estilo editorial) ══════════════════════════════════════
+   Único lugar con los colores de la app. Claro = papel crema; oscuro = azul noche.
+   Acento único terracota; verde salvia, ocre y azul pizarra solo para etiquetas chicas.
+   Sin brillos de color ni degradados en botones. ─────────────────────────────── */
+:root{
+ --terracota:#D45B47;--salvia:#7E9A7D;--ocre:#D9A45B;--pizarra:#4A7C9B;
+ --bg:#F7F3EA;--paper:#FFFFFF;--soft:#F2ECE1;--elev:#F2ECE1;--ink:#1E2E3E;--mute:#5C6B7A;--line:#E4DDD0;--edge:#E4DDD0;
+ --shu:var(--terracota);--shu2:var(--terracota);--ai:var(--terracota);--ai2:var(--pizarra);--ok:var(--salvia);--amber:var(--ocre);
+ --shusoft:color-mix(in srgb,var(--terracota) 15%,transparent);--grad:var(--bg);--sh:none;--r:18px;
+ --tagbg:15%}
+:root[data-look=dark]{color-scheme:dark;
+ --bg:#0F131A;--paper:#161C26;--soft:#1E2633;--elev:#1E2633;--ink:#F4F6F8;--mute:#94A3B8;--line:rgba(255,255,255,.08);--edge:rgba(255,255,255,.08)}
+body{background:var(--bg);color:var(--ink)}
+@media(min-width:700px){body{background:var(--bg)}.app{box-shadow:none}}
+/* superficies */
+.card,.trip,.item>div:last-child,.daycard,.opt,.near,.mrow,.seg,.stepper,.pick2,.wz-back,.fl,.wal{background:var(--paper);border:1px solid var(--edge);box-shadow:none}
+.card{border-radius:var(--r)}
+.band,.band.mapband{background:var(--bg)}
+.tip,.status{background:var(--soft);border:0}
+/* botones: 1 primario terracota sólido; secundarios con borde sutil */
+.btn{background:var(--elev);border:1px solid var(--edge);color:var(--ink);border-radius:12px;box-shadow:none;font-weight:700}
+.btn.main,.btn.soft{background:var(--terracota);border:1px solid var(--terracota);color:#fff;border-radius:12px;box-shadow:none}
+.btn.dark{background:var(--elev);border:1px solid var(--edge);color:var(--ink);border-radius:12px}
+.btn svg{width:16px;height:16px;flex:0 0 auto}
+.fab{background:var(--terracota);box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.wz-gen,.wz-next,.wgo{background:var(--terracota);box-shadow:none}
+.wz-next:disabled{background:var(--line);color:var(--mute)}
+.bub.me{background:var(--terracota)}
+.chip{background:var(--paper);border:1px solid var(--edge);box-shadow:none}
+.chip.on{background:var(--terracota);border-color:var(--terracota);color:#fff}
+.chip.on span,.chip.on i{color:#fff;opacity:.9}
+.switch,.dmaptop .brand span{background:var(--paper);border:1px solid var(--edge);box-shadow:none;color:var(--ink)}
+.cats button{background:var(--paper);border:1px solid var(--edge);box-shadow:none}
+.cats button.on{background:var(--terracota);border-color:var(--terracota);color:#fff}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.dropbadge{box-shadow:none}
+/* etiquetas semánticas: fondo al 15 % */
+.kind{background:color-mix(in srgb,var(--k,var(--pizarra)) 15%,transparent);border:0;color:color-mix(in srgb,var(--k,var(--pizarra)) 78%,var(--ink));font-weight:700;font-size:12px;padding:2px 10px}
+.tbadge{display:inline-block;font:700 12px var(--hf);padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--pizarra) 15%,transparent);color:color-mix(in srgb,var(--pizarra) 80%,var(--ink));margin-bottom:4px}
+.tbadge.now{background:color-mix(in srgb,var(--salvia) 18%,transparent);color:color-mix(in srgb,var(--salvia) 75%,var(--ink))}
+.tag,.rev{border-radius:99px}
+/* Mis viajes: una sola fila de acciones */
+.toprow{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin-top:16px}
+.toprow .btn{min-height:46px;justify-content:center;gap:6px;padding:0 8px;white-space:nowrap;font-size:14px}
+.trip{padding:16px;gap:16px}
+.trip h3{font:800 19px/1.2 var(--hf);margin:0 0 2px}
+.trip .muted{font-size:13.5px}
+/* Hoy */
+.daycard{margin-top:-48px}
+.dmap{background:var(--soft)}
+:root[data-look=dark] .dmap img{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55)}
+.dmap-attr{background:color-mix(in srgb,var(--paper) 80%,transparent);color:var(--mute)}
+.dpin{background:var(--terracota)}.dpin.h{background:var(--salvia)}
+.dayhead.daycard+*{margin-top:0}
+.strip{margin-top:14px}
+.item::before{background:var(--terracota);box-shadow:0 0 0 3px var(--bg)}
+.item>div:last-child{padding:12px;border-radius:var(--r)}
+.hero{aspect-ratio:2.2/1;border-radius:12px;margin-bottom:8px;background:color-mix(in srgb,var(--k,var(--pizarra)) 12%,var(--soft))}
+.hero.ph{height:64px;aspect-ratio:auto}
+.hero.ph svg{width:28px;height:28px}
+.hero .addph{width:20px;height:20px;font-size:14px;line-height:20px;right:8px;bottom:8px}
+.hbody h3{font-size:16.5px}
+.facts{font-size:13.5px}
+.acts1{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.acts1::-webkit-scrollbar{display:none}
+.acts1 .ab{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:0 10px;border-radius:10px;background:var(--elev);border:1px solid var(--edge);color:var(--ink);font:700 12.5px var(--hf);text-decoration:none;white-space:nowrap;cursor:pointer}
+.acts1 .ab svg{width:15px;height:15px;color:var(--mute)}
+.acts1 .ab.more{flex:0 0 36px;padding:0}
+.acts1 .ab.main{background:var(--terracota);border-color:var(--terracota);color:#fff}.acts1 .ab.main svg{color:#fff}
+/* Mi viaje: tarjetas enteras tocables */
+.dash .ic{background:var(--soft);color:var(--mute);border-radius:10px}
+.dcard{display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:left;width:100%;cursor:pointer;color:var(--ink);font:inherit;padding:16px}
+.dcard .dtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.dcard .cnt{color:var(--mute);font:700 14px var(--hf)}
+.dcard .dh{font:800 17px var(--hf)}
+.dcard .muted{font-size:13.5px}
+.dcard:active{transform:scale(.985)}
+.dash .btn{margin-top:0}
+/* Billetera */
+.wal{background:var(--paper)}
+.wal .ic{background:var(--soft);border:1px solid var(--edge);color:var(--pizarra);border-radius:12px}
+.wal .ic svg{width:24px;height:24px}
+.wal .ic[data-wt="Hotel"]{color:var(--salvia)}.wal .ic[data-wt="Seguro"],.wal .ic[data-wt="Documento"]{color:var(--ocre)}
+/* barra inferior */
+nav.tabs{background:var(--paper);border-top:1px solid var(--edge);box-shadow:none}
+nav.tabs button{color:var(--mute)}
+nav.tabs button.on{color:var(--terracota)}
+.gear{background:var(--paper);border:1px solid var(--edge);color:var(--ink);box-shadow:none}
 </style>
 
 <div class="welcome" id="welcome"></div>
@@ -581,7 +669,7 @@ const PHRASES=[
  ['Urgencia','道に迷いました','Michi ni mayoimashita','Me perdí'],
  ['Urgencia','病院はどこですか？','Byōin wa doko desu ka?','¿Dónde hay un hospital?']
 ];
-const TYPES=[['Atracción','#3b6fd8'],['Restaurante','#d63b25'],['Café','#a0662a'],['Compras','#8e44ad'],['Transporte','#2f8a57'],['Otro','#6b7489']];
+const TYPES=[['Atracción','#4A7C9B'],['Restaurante','#D9A45B'],['Café','#D9A45B'],['Compras','#D45B47'],['Transporte','#5C6B7A'],['Otro','#5C6B7A']];
 const TCOL=Object.fromEntries(TYPES);
 const CATS=['Comida','Transporte','Entradas','Compras','Hotel','Otros'];
 const COUNTRIES={JP:['Japón','JPY','¥','ja-JP','japonés','google'],CN:['China','CNY','CN¥','zh-CN','chino','amap'],MN:['Mongolia','MNT','₮','mn-MN','mongol','google'],KR:['Corea del Sur','KRW','₩','ko-KR','coreano','google'],TW:['Taiwán','TWD','NT$','zh-TW','chino','google'],HK:['Hong Kong','HKD','HK$','zh-HK','cantonés','google'],TH:['Tailandia','THB','฿','th-TH','tailandés','google'],VN:['Vietnam','VND','₫','vi-VN','vietnamita','google'],SG:['Singapur','SGD','S$','en-SG','inglés','google'],IN:['India','INR','₹','hi-IN','hindi','google'],RU:['Rusia','RUB','₽','ru-RU','ruso','google'],TR:['Turquía','TRY','₺','tr-TR','turco','google'],IT:['Italia','EUR','€','it-IT','italiano','google'],ES:['España','EUR','€','es-ES','español','google'],FR:['Francia','EUR','€','fr-FR','francés','google'],DE:['Alemania','EUR','€','de-DE','alemán','google'],PT:['Portugal','EUR','€','pt-PT','portugués','google'],IE:['Irlanda','EUR','€','en-IE','inglés','google'],HU:['Hungría','HUF','Ft','hu-HU','húngaro','google'],GB:['Reino Unido','GBP','£','en-GB','inglés','google'],EG:['Egipto','EGP','E£','ar-EG','árabe','google'],MA:['Marruecos','MAD','DH','ar-MA','árabe','google'],US:['Estados Unidos','USD','US$','en-US','inglés','google'],MX:['México','MXN','MX$','es-MX','español','google'],AR:['Argentina','ARS','AR$','es-AR','español','google'],BR:['Brasil','BRL','R$','pt-BR','portugués','google'],PE:['Perú','PEN','S/','es-PE','español','google'],CL:['Chile','CLP','CL$','es-CL','español','google'],AU:['Australia','AUD','A$','en-AU','inglés','google'],AE:['Emiratos Árabes (Dubái)','AED','AED','ar-AE','árabe','google']};
@@ -670,6 +758,7 @@ function stampSVG(code,city,date,cls=''){
 }
 const stampDate=d=>{const x=pd(d);return x.getDate()+' '+MES[x.getMonth()].toUpperCase()+' '+x.getFullYear()};
 const hk=(kj,cls='')=>{const lat=!/[぀-鿿]/.test(kj);return `<div class="hanko ${lat?'lat':'k'+Math.min(3,kj.length)} ${cls}">${esc(lat?kj.slice(0,14):kj)}</div>`};
+const tBadge=t=>{const n=diffD(today,t.start);return n>1?`En ${n} días`:n===1?'Mañana':(today<=t.end?'De viaje':'Terminado')};
 const pill=t=>{const n=diffD(today,t.start);return n>0?`Faltan ${n} días`:(today<=t.end?'De viaje':'Terminado')};
 
 const TABS=[['hoy','Hoy','<path d="M4 6h16v14H4z"/><path d="M4 10h16M9 3v5M15 3v5"/>'],['viaje','Mi viaje','<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/>'],['hoteles','Reservas','<path d="M3 20V8l9-5 9 5v12"/><path d="M9 20v-6h6v6"/>'],['gastos','Gastos','<circle cx="12" cy="12" r="8"/><path d="M9 9l3 4 3-4M9 13h6M9 16h6M12 13v5"/>'],['frases','Traducir','<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>']];
@@ -807,9 +896,10 @@ function cloudCard(){if(!window.GO_NATIVE)return '';
 // ── Colores según el país del viaje: [principal, secundario] tomados de su bandera ──
 const CPAL={JP:['#d93a4a','#2a5aa8'],CN:['#d8342a','#e0a100'],MN:['#c4272f','#015197'],KR:['#2a5bd7','#cd2e3a'],TW:['#2846a8','#d33a2c'],HK:['#d9363e','#7a1f2b'],TH:['#3a3785','#a51931'],VN:['#d6302a','#e2a400'],SG:['#e0383e','#9b1c22'],IN:['#f08019','#138808'],RU:['#2b55b5','#d52b1e'],TR:['#e03a3e','#a31d22'],IT:['#0c8c4c','#ce2b37'],ES:['#d0202e','#e8a800'],FR:['#2259b5','#e2413a'],DE:['#d9302a','#e0a800'],PT:['#0f7a3a','#d6302a'],IE:['#169b62','#ff883e'],HU:['#cd2a3e','#3e7b4f'],GB:['#1f3f8a','#c8102e'],EG:['#c8102e','#b8952b'],MA:['#c1272d','#006233'],US:['#2b4ba8','#c0392b'],MX:['#00805a','#ce1126'],AR:['#3d97d6','#e9a90e'],BR:['#119a48','#e6b800'],PE:['#d91023','#9b0c19'],CL:['#d52b1e','#0039a6'],AU:['#1f3f8a','#e4002b'],AE:['#00843d','#c8102e']};
 let THEMEK='';
-function applyTheme(k){const c=CPAL[k]||['#1a8cff','#0b6bd3'];if(THEMEK===(k||'-'))return;THEMEK=k||'-';const r=document.documentElement.style;
- r.setProperty('--shu',c[0]);r.setProperty('--shu2','color-mix(in srgb,'+c[0]+' 62%,#ffffff)');r.setProperty('--ai',c[1]);r.setProperty('--ai2',c[1]);
- const m=document.querySelector('meta[name=theme-color]');if(m)m.content=c[0]}
+// El acento es fijo (terracota, en los tokens del CSS); el país ya no cambia los colores.
+function applyTheme(k){const dk=document.documentElement.dataset.look==='dark',key=(k||'-')+dk;if(THEMEK===key)return;THEMEK=key;const r=document.documentElement.style;
+ ['--shu','--shu2','--ai','--ai2'].forEach(x=>r.removeProperty(x));
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dk?'#0F131A':'#F7F3EA'}
 // ── Apariencia: predeterminado (la del teléfono), claro u oscuro ──
 const LOOKK='gotrips-look';const getLook=()=>{try{return localStorage.getItem(LOOKK)||'auto'}catch(e){return 'auto'}};
 function applyLook(){const l=getLook(),dark=l==='dark'||(l==='auto'&&matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.look=dark?'dark':'light'}
@@ -940,8 +1030,7 @@ function render(){
   const x=pd(t.day),[cn,kj]=cityOf(t,t.day),n=D.indexOf(t.day)+1;
   const mq=cn+', '+C(dayCountry(t,t.day)).name,ml=mapLinks(dayCountry(t,t.day),mq)[0];b.classList.add('mapband');
   b.innerHTML=`<div class="dmapwrap"><a class="dmap" id="dmapbg" href="${ml[1]}" target="_blank" rel="noopener" aria-label="Ver ${esc(cn)} en ${esc(ml[0]==='Ver en Maps'?'Google Maps':ml[0])}"><span class="dmap-attr">© Esri · © OpenStreetMap</span></a><div class="dmaptop">${top}</div></div>
-  <div class="dayhead daycard"><div><h1>${DIA[x.getDay()]} ${x.getDate()} ${MES[x.getMonth()]}</h1><p>Día ${n} de ${D.length} · ${esc(cn)}${tripCountries(t).length>1?', '+esc(C(dayCountry(t,t.day)).name):''} · ${pill(t)}</p></div><div id="hkw" class="stampbox">${stampSVG(dayCountry(t,t.day),kj,stampDate(t.day),t.done.includes(t.day)?'':'off')}</div></div>
-  <div class="arrows"><button data-step="-1" ${n===1?'disabled':''}>‹ Día anterior</button><button data-step="1" ${n===D.length?'disabled':''}>Día siguiente ›</button></div>`;
+  <div class="dayhead daycard"><div><h1>${DIA[x.getDay()]} ${x.getDate()} ${MES[x.getMonth()]}</h1><p>Día ${n} de ${D.length} · ${esc(cn)}${tripCountries(t).length>1?', '+esc(C(dayCountry(t,t.day)).name):''} · ${pill(t)}</p></div><div id="hkw" class="stampbox">${stampSVG(dayCountry(t,t.day),kj,stampDate(t.day),t.done.includes(t.day)?'':'off')}</div></div>`;
   requestAnimationFrame(()=>paintDayMap(t,t.day,cn));setTimeout(()=>autoImgs(t),300);
  }else{b.classList.remove('mapband');
   const h={viaje:['Mi viaje',D.length+' días · '+pill(t)],hoteles:['Reservas',(t.flights||[]).length+' '+((t.flights||[]).length===1?'vuelo':'vuelos')+' · '+t.hotels.length+' '+(t.hotels.length===1?'hotel':'hoteles')],gastos:['Gastos','Conversor y control diario'],frases:['Traducir','Foto de un menú o cartel, o frases útiles']}[S.tab];
@@ -953,8 +1042,8 @@ function render(){
 }
 function vTrips(){
  const list=[...TRIPS].sort((a,b)=>a.start<b.start?-1:1).map(t=>{const h=hotelsSorted(t)[0];const c=h&&h.city?(kanjiOf(h.city)||h.city):C(t.country).name;
-  return `<button class="trip" data-open="${esc(t.id)}"><span class="stampbox">${stampSVG(h&&h.country||t.country,c,stampDate(t.start))}</span><span><h3>${esc(t.name)}${t.example?'<span class="tag">Ejemplo</span>':''}${shareTag(t)}</h3><span class="muted">${esc(tripCountries(t).map(k=>C(k).name).join(' · '))}</span><br><span class="muted">${fmtY(t.start)} – ${fmtY(t.end)} · ${daysOf(t).length} días</span><br><span class="muted">${pill(t)} · ${t.items.length} ${t.items.length===1?'parada':'paradas'} · ${t.hotels.length} ${t.hotels.length===1?'hotel':'hoteles'}</span></span></button>`}).join('');
- return `<div class="pad"><div class="btns" style="margin-top:16px"><button class="btn main" data-newtrip="1" style="min-height:48px">+ Crear viaje nuevo</button><button class="btn dark" data-import="1" style="min-height:48px">Importar itinerario</button>${cloudOn()?'<button class="btn" data-joinmodal="1" style="min-height:48px">Unirme a un viaje</button>':''}</div>
+  return `<button class="trip" data-open="${esc(t.id)}"><span class="stampbox">${stampSVG(h&&h.country||t.country,c,stampDate(t.start))}</span><span><span class="tbadge${diffD(today,t.start)>0?'':' now'}">${tBadge(t)}</span><h3>${esc(t.name)}${t.example?'<span class="tag">Ejemplo</span>':''}${shareTag(t)}</h3><span class="muted">${esc(tripCountries(t).map(k=>C(k).name).join(' · '))}</span><br><span class="muted">${fmtY(t.start)} – ${fmtY(t.end)} · ${daysOf(t).length} días</span><br><span class="muted">${t.items.length} ${t.items.length===1?'parada':'paradas'} · ${t.hotels.length} ${t.hotels.length===1?'hotel':'hoteles'}</span></span></button>`}).join('');
+ return `<div class="pad"><div class="toprow"><button class="btn main" data-newtrip="1">+ Nuevo viaje</button><button class="btn" data-import="1">${svgI('down')}Importar</button>${cloudOn()?`<button class="btn" data-joinmodal="1">${svgI('share')}Unirme</button>`:''}</div>
  ${TRIPS.length?'<p class="muted" style="margin:12px 0 0">Mantené apretado un viaje para borrarlo.</p>':''}<div class="trips">${list||'<div class="empty"><b>Todavía no tenés viajes</b><span class="muted">Creá el primero con las fechas que quieras.</span></div>'}</div></div>`;
 }
 function vHoy(t,D){
@@ -967,7 +1056,7 @@ function vHoy(t,D){
   ${isMove(i)?'<div class="hbody">':`${heroHTML(t,i,kk)}<div class="hbody">`}<span class="kind" style="--k:${TCOL[kk]||'#6b7489'}">${esc(kk)}</span>${i.rev?'<span class="rev">Revisar</span>':''}<h3>${esc(i.a)}</h3>${st?`<div class="mini-stars">${'★'.repeat(st)}${'☆'.repeat(5-st)}</div>`:''}</div>${tChips(i)}
   <dl class="facts">${f.map(r=>`<div><dt>${r[0]}</dt><dd style="margin:0">${esc(r[1])}</dd></div>`).join('')}</dl>
   ${i.tip?`<div class="tip">${esc(i.tip)}</div>`:''}
-  <div class="btns">${WD.byItem[i.id]?`<button class="btn main" data-showw="${esc(WD.byItem[i.id].id)}">Mostrar ${WD.byItem[i.id].photo?"QR":"entrada"}</button>`:""}<button class="btn" data-route="${esc(i.id)}">Cómo llegar</button><a class="btn" href="${mapLinks(dayCountry(t,i.d),decodeURIComponent(q))[0][1]}" target="_blank" rel="noopener">Mapa</a><button class="btn" data-memo="${esc(i.id)}">${i.memo&&(i.memo.stars||i.memo.note||(i.memo.photos||[]).length)?"Mi recuerdo":"+ Recuerdo"}</button><button class="btn" data-more="${esc(i.id)}" aria-label="Más opciones">Más</button></div>${memoLine(i)}${i.route&&Array.isArray(i.route.ride)?txSaved(i.route):i.route&&i.route.options&&i.route.options[0]?`<div class="saved">Ruta guardada: ${esc(i.route.options[0].title||"")} · ${num(i.route.options[0].minutes)} min${num(i.route.options[0].fare||i.route.options[0].yen)?" · "+fareTxt(i.route.options[0],i.route):""}</div>`:""}</div></li>`}).join('');
+  <div class="acts1">${WD.byItem[i.id]?`<button class="ab main" data-showw="${esc(WD.byItem[i.id].id)}">${svgI('ticket')}${WD.byItem[i.id].photo?"QR":"Entrada"}</button>`:""}<button class="ab" data-route="${esc(i.id)}">${svgI('walk')}Cómo ir</button><a class="ab" href="${mapLinks(dayCountry(t,i.d),decodeURIComponent(q))[0][1]}" target="_blank" rel="noopener">${svgI('map')}Mapa</a><button class="ab" data-memo="${esc(i.id)}">${svgI('spark')}${i.memo&&(i.memo.stars||i.memo.note||(i.memo.photos||[]).length)?"Recuerdo":"Nota"}</button><button class="ab more" data-more="${esc(i.id)}" aria-label="Más opciones">${svgI('more')}</button></div>${memoLine(i)}${i.route&&Array.isArray(i.route.ride)?txSaved(i.route):i.route&&i.route.options&&i.route.options[0]?`<div class="saved">Ruta guardada: ${esc(i.route.options[0].title||"")} · ${num(i.route.options[0].minutes)} min${num(i.route.options[0].fare||i.route.options[0].yen)?" · "+fareTxt(i.route.options[0],i.route):""}</div>`:""}</div></li>`}).join('');
  const empty=`<div class="empty"><b>Este día está vacío</b><span class="muted">Tocá «+ Agregar» para sumar atracciones, restaurantes, cafés o ideas cerca.${t.hotels.length?'':' Conviene empezar cargando los hoteles: así cada día sabe en qué ciudad estás.'}</span>${t.hotels.length?'':'<div class="btns" style="justify-content:center"><button class="btn dark" data-addhotel="1">+ Agregar hotel</button></div>'}</div>`;
  const h=hotelFor(t,t.day),done=t.done.includes(t.day);
  return `<div class="pad"><div class="strip">${strip}</div>
@@ -1660,17 +1749,17 @@ function dashHTML(t,D){
  const spent=t.gastos.reduce((s,x)=>s+(toUSD(x.y,x.cur)||0),0),plan=t.budget*D.length||1,pct=Math.min(1,spent/plan),arc=125.66;
  const wl=(t.wallet||[]).length,done=t.todo.filter(x=>x.ok).length;
  return `<div class="card" style="margin-top:14px"><div class="row"><h2 style="margin:0">${esc(t.name)}</h2><button class="btn" data-edittrip="1">Editar</button></div><div class="muted">${fmtY(t.start)} – ${fmtY(t.end)} · ${D.length} días · ${esc(tripCountries(t).map(k=>C(k).name).join(', '))}</div>
- <div class="btns"><span class="btn" style="background:var(--soft);border-color:transparent">${svgI('sun').replace('<svg','<svg width="16" height="16"')} ${pill(t)}</span><button class="btn soft" data-journal="1">Mi diario</button></div></div>
+ <div class="btns"><span class="tbadge${diffD(today,t.start)>0?'':' now'}" style="align-self:center">${tBadge(t)}</span><button class="btn main" data-journal="1">Mi diario</button></div></div>
  <div class="dash">
- <div class="card"><div class="ic">${svgI('Vuelo')}</div><h2>Vuelos</h2><div class="muted">${nf?`${esc(nf.from.code)} → ${esc(nf.to.code)} · ${fmtD(fDate(nf.dep))}`:'Sin vuelos cargados'}</div><button class="btn soft" data-tab="hoteles">${fs.length?'Ver '+fs.length+(fs.length===1?' vuelo':' vuelos'):'Agregar'}</button></div>
- <div class="card"><div class="ic">${svgI('Hotel')}</div><h2>Hoteles</h2><div class="muted">${nh?`${esc(nh.city||nh.n)} · ${nights} noches en total`:'Sin hoteles cargados'}</div><button class="btn soft" data-tab="hoteles">${hs.length?'Ver '+hs.length+(hs.length===1?' hotel':' hoteles'):'Agregar'}</button></div>
- <div class="card wide"><div class="row"><span><div class="ic">${svgI('Transporte')}</div><h2>Traslados</h2><div class="muted">${(()=>{const n=t.items.filter(i=>i.tr).length;return n?n+(n===1?' parada con ruta':' paradas con ruta')+'. ':''})()}Subí tu itinerario de trenes y buses.</div></span><button class="btn soft" data-trmodal="1">Cargar</button></div></div>
- <div class="card wide"><div class="row"><span><div class="ic">${svgI('ticket')}</div><h2>Entradas y reservas</h2><div class="muted">${wl} en la billetera · ${done}/${t.todo.length} pendientes resueltas</div></span><button class="btn soft" data-scrollw="1">Abrir</button></div></div>
+ <button class="card dcard" data-tab="hoteles"><span class="dtop"><span class="ic">${svgI('Vuelo')}</span><span class="cnt">${fs.length||'+'} ›</span></span><b class="dh">Vuelos</b><span class="muted">${nf?`${esc(nf.from.code)} → ${esc(nf.to.code)} · ${fmtD(fDate(nf.dep))}`:'Sin vuelos cargados'}</span></button>
+ <button class="card dcard" data-tab="hoteles"><span class="dtop"><span class="ic">${svgI('Hotel')}</span><span class="cnt">${hs.length||'+'} ›</span></span><b class="dh">Hoteles</b><span class="muted">${nh?`${esc(nh.city||nh.n)} · ${nights} noches en total`:'Sin hoteles cargados'}</span></button>
+ <button class="card wide dcard" data-trmodal="1"><span class="dtop"><span class="ic">${svgI('Transporte')}</span><span class="cnt">Cargar ›</span></span><b class="dh">Traslados</b><span class="muted">${(()=>{const n=t.items.filter(i=>i.tr).length;return n?n+(n===1?' parada con ruta':' paradas con ruta')+'. ':''})()}Subí tu itinerario de trenes y buses.</span></button>
+ <button class="card wide dcard" data-scrollw="1"><span class="dtop"><span class="ic">${svgI('ticket')}</span><span class="cnt">${wl} ›</span></span><b class="dh">Entradas y reservas</b><span class="muted">${wl} en la billetera · ${done}/${t.todo.length} pendientes resueltas</span></button>
  <div class="card wide"><div class="gauge"><span><div class="ic">${svgI('money')}</div><h2>Presupuesto</h2><div class="muted">Gastado $${money(spent)} de ~$${money(plan)} (gasto diario)</div></span>
  <svg viewBox="0 0 100 60" role="img" aria-label="${Math.round(pct*100)}% del presupuesto diario usado"><path d="M10 52 A40 40 0 0 1 90 52" fill="none" stroke="var(--line)" stroke-width="9" stroke-linecap="round"/><path d="M10 52 A40 40 0 0 1 90 52" fill="none" stroke="${pct>.9?'var(--shu)':'var(--ok)'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(arc*pct).toFixed(1)} ${arc}"/><text x="50" y="50" text-anchor="middle" font-size="15" font-weight="900" fill="var(--ink)">${Math.round(pct*100)}%</text></svg></div></div>
- <div class="card wide"><div class="row"><span><div class="ic">${svgI('spark')}</div><h2>Planificador con IA</h2><div class="muted">Pedile cambios al plan: «sumá un día en Nara», «hacé el 12 más tranquilo».</div></span><button class="btn soft" data-chat="1">Abrir</button></div></div>
- <div class="card"><div class="ic">${svgI('list')}</div><h2>Antes de viajar</h2><div class="muted">${(t.prep||[]).length?(t.prep.filter(x=>x.ok).length+' de '+t.prep.length+' listas'):'Visa, seguro, eSIM, enchufes…'}</div><button class="btn soft" data-prep="1">${(t.prep||[]).length?'Ver lista':'Armar lista'}</button></div>
- <div class="card"><div class="ic">${svgI('ticket')}</div><h2>Compartir</h2><div class="muted">El itinerario para tu familia.</div><button class="btn soft" data-share="1">Compartir</button></div>
+ <button class="card wide dcard" data-chat="1"><span class="dtop"><span class="ic">${svgI('spark')}</span><span class="cnt">›</span></span><b class="dh">Planificador con IA</b><span class="muted">Pedile cambios al plan: «sumá un día en Nara», «hacé el 12 más tranquilo».</span></button>
+ <button class="card dcard" data-prep="1"><span class="dtop"><span class="ic">${svgI('list')}</span><span class="cnt">${(t.prep||[]).length?t.prep.filter(x=>x.ok).length+'/'+t.prep.length:''} ›</span></span><b class="dh">Antes de viajar</b><span class="muted">${(t.prep||[]).length?(t.prep.filter(x=>x.ok).length+' de '+t.prep.length+' listas'):'Visa, seguro, eSIM, enchufes…'}</span></button>
+ <button class="card dcard" data-share="1"><span class="dtop"><span class="ic">${svgI('share')}</span><span class="cnt">›</span></span><b class="dh">Compartir</b><span class="muted">El itinerario para tu familia.</span></button>
  ${tzHTML(t)}
  <div class="card wide" id="wxc"><div class="row"><span><div class="ic">${svgI('sun')}</div><h2>Clima</h2></span></div><div id="wx" class="muted">${window.GO_NATIVE?'Cargando pronóstico…':'El pronóstico aparece en la app instalada, desde 2 semanas antes del viaje.'}</div></div>
  </div>`}
@@ -1972,7 +2061,8 @@ async function addBooking(t){
  closeM();S.tab='hoteles';render();askTrim(t);
 }
 const WTYPES=[['Vuelo','✈ VUELO'],['Tren / JR Pass','JR'],['Hotel','HOTEL'],['Entrada','TICKET'],['Tour','TOUR'],['eSIM','eSIM'],['Seguro','SEGURO'],['Documento','DOC'],['Otro','OTRO']];
-const wIcon=w=>w.photo?`<img src="${esc(imgSrc(w.photo))}" alt="">`:`<div class="ic">${esc((WTYPES.find(x=>x[0]===w.type)||['','OTRO'])[1])}</div>`;
+const WICO={'Vuelo':'Vuelo','Tren / JR Pass':'Transporte','Hotel':'Hotel','Entrada':'ticket','Tour':'Atracción','eSIM':'spark','Seguro':'list','Documento':'list','Otro':'ticket'};
+const wIcon=w=>w.photo?`<img src="${esc(imgSrc(w.photo))}" alt="">`:`<div class="ic" data-wt="${esc(w.type||'Otro')}">${svgI(WICO[w.type]||'ticket')}</div>`;
 function walletHTML(t){
  const w=[...(t.wallet||[])].sort((a,b)=>(a.d||'9')<(b.d||'9')?-1:1);
  return `<h2 class="sec" id="walletsec">Billetera del viaje <span class="muted">${w.length}</span></h2>
