@@ -602,6 +602,28 @@ nav.tabs button.on{color:var(--terracota)}
 :root[data-look=dark] .welcome .wtabs button[aria-pressed=true]{background:#1E2633;color:#F4F6F8;box-shadow:0 1px 2px rgba(0,0,0,.3)}
 :root[data-look=dark] .welcome .wsec{border-color:rgba(255,255,255,.2)}
 @media (max-height:640px){.wart img{max-height:20vh}.wicon{width:56px;height:56px}.wname{font-size:26px}}
+/* ══ Traducir y Gastos ══ */
+.drop{display:block;position:relative;border:1.5px dashed color-mix(in srgb,var(--mute) 45%,transparent);border-radius:16px;background:var(--soft);padding:14px;cursor:pointer;margin:4px 0 10px;transition:transform var(--t-spring) var(--spring)}
+.drop:active{transform:scale(.98)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.drop-in{display:flex;align-items:center;gap:12px;color:var(--ink)}
+.drop-in>svg{width:26px;height:26px;color:var(--terracota);flex:0 0 auto}
+.drop-in b{display:block;font:700 15px var(--hf)}.drop-in small{display:block;color:var(--mute);font-size:13px}
+.drop-in img{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:0 0 auto}
+.drop.has{border-style:solid;border-color:var(--edge);background:var(--paper)}
+.drop-in span{min-width:0;overflow-wrap:anywhere}
+.phrase{background:var(--paper);border:1px solid var(--edge);border-radius:var(--r);padding:14px 16px;margin-top:10px}
+.phrase .btns{margin-top:10px}.phrase .btn{gap:6px;min-height:38px;font-size:13.5px}
+.conv3{grid-template-columns:1fr auto 1fr;align-items:end}
+.swapi{display:grid;place-items:center;width:32px;height:32px;margin-bottom:12px;border-radius:50%;background:var(--soft);border:1px solid var(--edge);color:var(--mute)}
+.swapi svg{width:16px;height:16px}
+.frow{display:grid;grid-template-columns:1fr 112px;gap:12px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--edge)}
+.frow label{font:700 14.5px var(--hf);color:var(--ink)}.frow label small{display:block;font:500 12.5px var(--hf);color:var(--mute)}
+.frow input{width:100%;box-sizing:border-box;text-align:right;font:700 16px var(--hf);padding:10px 12px;border-radius:12px;border:1px solid var(--edge);background:var(--paper);color:var(--ink)}
+.dnavrow{display:grid;grid-template-columns:36px 1fr 36px;align-items:center;gap:8px;margin-bottom:6px}
+.dnavrow h2{margin:0;text-align:center}
+.dnav{width:36px;height:36px;border-radius:50%;border:1px solid var(--edge);background:var(--soft);color:var(--ink);font:700 20px/1 var(--hf);display:grid;place-items:center;padding:0 0 2px;cursor:pointer;transition:transform var(--t-spring) var(--spring)}
+.dnav:active{transform:scale(.94)}.dnav:disabled{opacity:.35}
 </style>
 
 <div id="splash" aria-hidden="true"><div class="sp-c"><img class="sp-ic" src="data:image/jpeg;base64,__ICON__" alt=""><div class="sp-r"><svg viewBox="0 0 220 64"><defs><mask id="spm" maskUnits="userSpaceOnUse"><path class="sp-mask" d="M12 48 C 60 4, 150 4, 206 36"/></mask></defs><path id="sp-path" class="sp-route" mask="url(#spm)" d="M12 48 C 60 4, 150 4, 206 36"/><circle class="sp-pin" cx="12" cy="48" r="5"/><circle class="sp-pin" cx="206" cy="36" r="5" opacity=".0"/></svg><span class="sp-plane"><svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" fill="currentColor"/></svg></span></div></div></div>
@@ -1088,7 +1110,8 @@ function renderCore(){
  if(!t){document.title='Go-Trips';nav.hidden=true;b.innerHTML=`<div class="brand"><span class="blogo"><img src="${WICON}" alt="" width="28" height="28">Go-Trips</span><button class="gear" data-settings="1" aria-label="Configuración"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><div class="dayhead"><div><h1>Mis viajes</h1><p>Elegí un viaje o creá uno nuevo</p></div></div>`;v.innerHTML=vTrips();return}
  nav.hidden=false;
  const D=daysOf(t);if(!D.includes(t.day))t.day=(today>=t.start&&today<=t.end)?today:D[0];
- document.getElementById('tabs').innerHTML=TABS.map(([k,l,ic])=>`<button class="${S.tab===k?'on':''}" data-tab="${k}" aria-current="${S.tab===k}"><svg viewBox="0 0 24 24">${ic}</svg>${l}</button>`).join('');
+ const cs=C(dayCountry(t,t.day)).sym||'$',cg=cs.length<=2?`<circle cx="12" cy="12" r="9"/><text x="12" y="${cs.length>1?15.6:16.4}" text-anchor="middle" font-size="${cs.length>1?9:12}" font-weight="800" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">${esc(cs)}</text>`:IC.wallet;
+ document.getElementById('tabs').innerHTML=TABS.map(([k,l,ic])=>[k,l,k==='gastos'?cg:ic]).map(([k,l,ic])=>`<button class="${S.tab===k?'on':''}" data-tab="${k}" aria-current="${S.tab===k}"><svg viewBox="0 0 24 24">${ic}</svg>${l}</button>`).join('');
  document.title=brandOf(t);const top=`<div class="brand"><span>${esc(brandOf(t))}</span><button class="switch" data-trips="1">${esc(t.name)} ▾</button></div>`;
  if(S.tab==='hoy'){
   const x=pd(t.day),[cn,kj]=cityOf(t,t.day),n=D.indexOf(t.day)+1;
@@ -1178,20 +1201,20 @@ function vGastos(t,D){
  const g=t.gastos.filter(x=>x.d===t.day),dyU=g.reduce((s,x)=>s+(toUSD(x.y,x.cur)||0),0),dyL=g.filter(x=>x.cur===c.cur).reduce((s,x)=>s+x.y,0);
  const P=peopleOf(t),curs=[...new Set(t.gastos.map(x=>x.cur))],allU=t.gastos.reduce((s,x)=>s+(toUSD(x.y,x.cur)||0),0),missing=curs.filter(k=>!rateOf(k));
  return `<div class="pad">
- <div class="card"><h2>Conversor · ${esc(c.name)}</h2><div class="conv"><div class="field"><label for="usd">Dólares (US$)</label><input id="usd" class="big" inputmode="decimal" value="10"></div><div class="field"><label for="loc">${esc(c.cur)} (${esc(c.sym)})</label><input id="loc" class="big" inputmode="decimal" value="${r?Math.round(10*r*100)/100:''}"></div></div>
- <div class="field" style="margin-top:10px"><label for="rate">Cotización: ${esc(c.cur)} por 1 US$</label><input id="rate" data-cur="${esc(c.cur)}" inputmode="decimal" value="${r||''}" placeholder="Cargá la cotización del día"></div>
+ <div class="card"><h2>Conversor · ${esc(c.name)}</h2><div class="conv conv3"><div class="field"><label for="usd">Dólares (US$)</label><input id="usd" class="big" inputmode="decimal" value="10"></div><span class="swapi" aria-hidden="true">${svgI('swap')}</span><div class="field"><label for="loc">${esc(c.cur)} (${esc(c.sym)})</label><input id="loc" class="big" inputmode="decimal" value="${r?Math.round(10*r*100)/100:''}"></div></div>
+ <div class="frow"><label for="rate">Cotización<small>${esc(c.cur)} por 1 US$</small></label><input id="rate" data-cur="${esc(c.cur)}" inputmode="decimal" value="${r||''}" placeholder="Cargá la cotización del día"></div>
  ${r?'':'<p class="muted" style="margin:6px 0 0">Buscá la cotización de hoy y cargala: así se convierten los gastos.</p>'}</div>
  <div class="card"><h2>Presupuesto del viaje</h2><div class="row"><span class="muted">Estimado total</span><b class="big">$${money(hot+res+dia)}</b></div>
  <div class="stack">${seg.map(s=>`<div style="width:${s[1]/tot*100}%;background:${s[2]}"></div>`).join('')}</div>
  <div class="legend">${seg.map(s=>`<div class="row"><span><span class="sw" style="background:${s[2]}"></span>${s[0]}</span><b class="nowrap">$${money(s[1])}</b></div>`).join('')}</div>
- <div class="field" style="margin-top:12px"><label for="budget">Gasto diario estimado (US$)</label><input id="budget" inputmode="decimal" value="${t.budget}"></div></div>
- <div class="card"><div class="row"><h2>Día ${fmtD(t.day)}</h2><span class="muted nowrap">límite $${money(t.budget)}${r?' · '+esc(c.sym)+money(t.budget*r):''}</span></div>
+ <div class="frow"><label for="budget">Gasto diario estimado<small>en US$ por día</small></label><input id="budget" inputmode="decimal" value="${t.budget}"></div></div>
+ <div class="card"><div class="dnavrow"><button class="dnav" data-step="-1" ${D.indexOf(t.day)<=0?'disabled':''} aria-label="Día anterior">‹</button><h2>Día ${fmtD(t.day)}</h2><button class="dnav" data-step="1" ${D.indexOf(t.day)>=D.length-1?'disabled':''} aria-label="Día siguiente">›</button></div><div class="row"><span class="muted nowrap">límite $${money(t.budget)}${r?' · '+esc(c.sym)+money(t.budget*r):''}</span></div>
  <div class="meter ${dyU>t.budget?'over':''}"><div style="width:${Math.min(100,dyU/(t.budget||1)*100)}%"></div></div>
  <div class="row"><span class="muted">Gastado</span><b class="nowrap">${dyL?esc(c.sym)+money(dyL)+' · ':''}$${money(dyU)}</b></div>
  <form id="fg" style="margin-top:12px;display:grid;gap:10px"><div class="conv"><div class="field"><label for="gy">Monto (${esc(c.sym)})</label><input id="gy" inputmode="decimal" placeholder="1200" required></div><div class="field"><label for="gc">Categoría</label><select id="gc">${CATS.map(x=>`<option>${x}</option>`).join('')}</select></div></div>
  <div class="field"><label for="gn">Nota</label><input id="gn" placeholder="Almuerzo"></div>${P.length>1?`<div class="field"><label for="gby">Pagó</label><select id="gby">${P.map(p=>`<option value="${esc(p.id)}" ${p.id===SB.user.id?'selected':''}>${esc(pName(p))}${p.id===SB.user.id?' (vos)':''}</option>`).join('')}</select></div>`:''}<input type="hidden" id="gcur" value="${esc(c.cur)}"><button class="btn main" style="justify-content:center">Agregar gasto</button></form>
  ${g.map(x=>`<div class="exp"><span>${esc(x.n||x.c)} <span class="muted">· ${esc(x.c)}${x.ex?' · ejemplo':''}${P.length>1?' · pagó '+esc(pName(P.find(p=>p.id===(x.by||P[0].id)))||'?'):''}</span></span><b class="nowrap">${esc(C(Object.keys(COUNTRIES).find(k=>COUNTRIES[k][1]===x.cur)||'JP').sym)}${money(x.y)}</b><button class="x" data-del="${x.id}" aria-label="Borrar">×</button></div>`).join('')||'<p class="muted">Todavía no hay gastos este día.</p>'}
- <p class="muted">Para otro día, elegilo en la pestaña Hoy. La moneda cambia según el país de ese día.</p></div>
+ <p class="muted">Cambiá de día con las flechas. La moneda cambia según el país de ese día.</p></div>
  <div class="card"><div class="row"><b>Total del viaje</b><b class="nowrap">$${money(allU)}</b></div>
  ${curs.map(k=>{const s=t.gastos.filter(x=>x.cur===k).reduce((a,x)=>a+x.y,0);return `<div class="row muted"><span>En ${esc(k)}</span><span class="nowrap">${money(s)}</span></div>`}).join('')}
  ${CATS.map(x=>{const s=t.gastos.filter(y=>y.c===x).reduce((a,y)=>a+(toUSD(y.y,y.cur)||0),0);return s?`<div class="row muted"><span>${x}</span><span class="nowrap">$${money(s)}</span></div>`:''}).join('')}
@@ -1210,7 +1233,7 @@ function vFrases(t){
  const chips=ks.length>1?`<div class="cats">${ks.map(x=>`<button class="${x===k?'on':''}" data-trc="${x}">${esc(C(x).name)}</button>`).join('')}</div>`:'';
  let ph='';
  if(p.phrases){const cats=[...new Set(p.phrases.map(x=>x[0]))];if(!cats.includes(S.cat))S.cat=cats[0];
-  ph=`<div class="cats">${cats.map(x=>`<button class="${x===S.cat?'on':''}" data-cat="${x}">${x}</button>`).join('')}</div>${p.phrases.map((x,i)=>x[0]===S.cat?`<div class="phrase"><div class="jp">${esc(x[1])}</div><div class="ro">${esc(x[2])}</div><div class="es">${esc(x[3])}</div><div class="btns"><button class="btn" data-say="${i}">Escuchar</button><button class="btn" data-big="${i}">Mostrar grande</button></div></div>`:'').join('')}${p.gen?'<p class="note">Frases armadas con Claude.</p>':''}`}
+  ph=`<div class="cats">${cats.map(x=>`<button class="${x===S.cat?'on':''}" data-cat="${x}">${x}</button>`).join('')}</div>${p.phrases.map((x,i)=>x[0]===S.cat?`<div class="phrase"><div class="jp">${esc(x[1])}</div><div class="ro">${esc(x[2])}</div><div class="es">${esc(x[3])}</div><div class="btns"><button class="btn" data-say="${i}">${svgI('vol')}Escuchar</button><button class="btn" data-big="${i}">${svgI('expand')}Mostrar grande</button></div></div>`:'').join('')}${p.gen?'<p class="note">Frases armadas con Claude.</p>':''}`}
  else ph=`<div class="card"><b>Todavía no hay frases en ${esc(c.langName)}</b><p class="muted" style="margin:4px 0 8px">Claude puede armarte 24 frases útiles con su pronunciación, más apps y consejos del país. Quedan guardadas para usarlas sin conexión.</p><div class="btns"><button class="btn main" data-genpack="${k}">Crear frases de ${esc(c.name)}</button></div><div class="status" id="gp-s" hidden></div></div>`;
  return `<div class="pad">${chips}${trCard(c)}<h2 class="sec">Frases útiles en ${esc(c.langName)}</h2>${ph}</div>`;
 }
@@ -1759,7 +1782,7 @@ async function dayMap(t,d){
  num=0;document.getElementById('dm-l').innerHTML=pts.map((p,n)=>{if(!p.h)num++;return `<li><span class="mk ${p.h?'h':''}" style="width:26px;height:26px;line-height:20px;font-size:12px">${p.h?'H':num}</span><span><b>${esc(p.label)}</b>${p.time?` <span class="muted">${esc(p.time)}</span>`:''}${p.lat?(p.aprox?' <span class="muted" style="font-size:12px">(ubicación aproximada)</span>':''):' <span class="rev">Sin ubicar</span>'}</span>${n?`<a class="btn" href="${legURL(k,pts[n-1],p)}" target="_blank" rel="noopener" style="min-height:34px;padding:5px 10px;font-size:13px">Cómo ir</a>`:'<span class="muted" style="font-size:13px">Salida</span>'}</li>`}).join('');
  say(miss?miss+(miss===1?' lugar no se pudo ubicar en el mapa.':' lugares no se pudieron ubicar en el mapa.'):'');
 }
-const IC={share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',down:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',Atracción:'<path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6z"/>',Restaurante:'<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10"/>',Café:'<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a3 3 0 0 1 0 6h-2M8 3v3M12 3v3"/>',Compras:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>',Transporte:'<rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 11h14M8 16l-2 5M16 16l2 5"/>',Otro:'<path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',Hotel:'<path d="M3 18V7M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/>',Vuelo:'<path d="M2 16l20-8-6 12-3-5-5 3z"/>',walk:'<circle cx="13" cy="4" r="2"/><path d="M9 21l3-7 3 3v5M7 12l3-4 4 1 3 4"/>',bus:'<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M7 21v-3M17 21v-3"/>',taxi:'<path d="M3 16v-4l2-5h14l2 5v4zM7 16v3M17 16v3"/>',ship:'<path d="M3 17l2 4h14l2-4zM6 17V9h12v8M12 3v6"/>',ticket:'<path d="M3 8a2 2 0 0 0 0 4v5h18v-5a2 2 0 0 0 0-4V5H3zM13 5v14"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',list:'<path d="M9 6h12M9 12h12M9 18h12M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',money:'<circle cx="12" cy="12" r="9"/><path d="M15 9a3 3 0 0 0-3-1c-2 0-3 1-3 2s1 2 3 2 3 1 3 2-1 2-3 2a3 3 0 0 1-3-1M12 6v2M12 16v2"/>',spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
+const IC={vol:'<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',expand:'<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',swap:'<path d="M7 4 3 8l4 4M3 8h13M17 12l4 4-4 4M21 16H8"/>',wallet:'<path d="M4 7h15a1 1 0 0 1 1 1v11H5a1 1 0 0 1-1-1z"/><path d="M4 7l11-3v3M16 13h2"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',down:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',Atracción:'<path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6z"/>',Restaurante:'<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10"/>',Café:'<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a3 3 0 0 1 0 6h-2M8 3v3M12 3v3"/>',Compras:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>',Transporte:'<rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 11h14M8 16l-2 5M16 16l2 5"/>',Otro:'<path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',Hotel:'<path d="M3 18V7M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/>',Vuelo:'<path d="M2 16l20-8-6 12-3-5-5 3z"/>',walk:'<circle cx="13" cy="4" r="2"/><path d="M9 21l3-7 3 3v5M7 12l3-4 4 1 3 4"/>',bus:'<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M7 21v-3M17 21v-3"/>',taxi:'<path d="M3 16v-4l2-5h14l2 5v4zM7 16v3M17 16v3"/>',ship:'<path d="M3 17l2 4h14l2-4zM6 17V9h12v8M12 3v6"/>',ticket:'<path d="M3 8a2 2 0 0 0 0 4v5h18v-5a2 2 0 0 0 0-4V5H3zM13 5v14"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',list:'<path d="M9 6h12M9 12h12M9 18h12M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',money:'<circle cx="12" cy="12" r="9"/><path d="M15 9a3 3 0 0 0-3-1c-2 0-3 1-3 2s1 2 3 2 3 1 3 2-1 2-3 2a3 3 0 0 1-3-1M12 6v2M12 16v2"/>',spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
 const svgI=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.Otro}</svg>`;
 function guessKind(i){if(i.k)return i.k;const s=norm(i.a);return /ramen|sushi|cena|almuerzo|restaur|izakaya|comida|yatai|mercado|market/.test(s)?'Restaurante':/cafe|coffee/.test(s)?'Café':/compra|shopping|donki|akihabara|mandarake|pokemoncenter/.test(s)?'Compras':/vuelo|tren|shinkansen|traslado|regreso|llegada|viaje/.test(s)?'Transporte':'Atracción'}
 function tChips(i){const s=norm((i.tr||'')),out=[];const add=(re,l,k)=>{if(re.test(s)&&!out.some(x=>x[0]===l))out.push([l,k])};
@@ -2232,10 +2255,10 @@ function dayMapsURL(t,d){
  return 'https://www.google.com/maps/dir/'+pts.map(x=>encodeURIComponent(x.replace(/\//g,' ').trim())).join('/');
 }
 let TR=load('tr',[]),trCtl=null;
+let TRX=null;
 function trCard(c){
  return `<div class="card"><h2>Traducir con una foto</h2><p class="muted" style="margin:0 0 8px">Sacale una foto a un menú, un cartel, una etiqueta o una máquina expendedora.</p>
- <div class="field"><label for="tr-f">Foto</label><input type="file" id="tr-f" accept="image/*" capture="environment"></div>
- <img id="tr-p" class="prev" hidden alt="">
+ <label class="drop" for="trx-f"><input type="file" id="trx-f" accept="image/*"><span class="drop-in" id="trx-v">${svgI('camera')}<span><b>Sacar foto o elegir de galería</b><small>Menú, cartel, etiqueta o máquina</small></span></span></label>
  <div class="btns"><button class="btn main" data-trgo="1">Traducir foto</button></div>
  <div class="field" style="margin-top:12px"><label for="tr-t">O escribí en español y te lo paso al ${esc(c.langName)}</label><input id="tr-t" placeholder="¿Tiene opciones sin cerdo?"></div>
  <div class="btns"><button class="btn dark" data-trtext="1">Pasar al ${esc(c.langName)}</button></div>
@@ -2252,7 +2275,7 @@ async function runTr(mode){
  const s=document.getElementById('tr-s'),say=m=>{s.hidden=false;s.textContent=m};
  const sample=await getSample();if(!sample)return say('La traducción usa Claude y no está disponible en esta vista.');
  let prompt,opts={cache:false};
- if(mode==='photo'){const f=document.getElementById('tr-f').files[0];if(!f)return say('Primero elegí o sacá una foto.');
+ if(mode==='photo'){const f=TRX;if(!f)return say('Primero elegí o sacá una foto.');
   const lim=await sample.limits().catch(()=>null);if(!lim||!lim.images)return say('Esta vista no puede enviar fotos a Claude.');
   opts.images=[await shrink(f,1600,.85)];
   prompt=`Sos un traductor ${c.langName}-español para un turista hispanohablante en ${c.name}. El texto puede estar en ${c.langName} o en otro idioma local. Mirá la foto adjunta (puede ser un menú, cartel, etiqueta, máquina, ticket o señal).
@@ -2526,7 +2549,8 @@ document.addEventListener('change',e=>{
  if(e.target.id==='ph-quick'&&e.target.files[0]&&QPH){const t=T(),id=QPH,f=e.target.files[0];QPH=null;upPhoto(f).then(ph=>{const i=t&&t.items.find(x=>x.id===id);if(i){i.photo=ph;render()}},()=>{});return}
  if(e.target.id==='fw-f'&&e.target.files[0]){setWPhoto(e.target.files[0]);e.target.value=''}
  if(e.target.id==='fm-f'&&e.target.files.length){addPhotos([...e.target.files]);e.target.value=''}
- if(e.target.id==='tr-f'&&e.target.files[0]){const im=document.getElementById('tr-p');try{im.src=URL.createObjectURL(e.target.files[0]);im.hidden=false}catch(x){}}
+ if(e.target.id==='trx-f'&&e.target.files[0]){TRX=e.target.files[0];const v=document.getElementById('trx-v');let u='';try{u=URL.createObjectURL(TRX)}catch(x){}
+  if(v)v.innerHTML=`${u?`<img src="${u}" alt="">`:svgI('camera')}<span><b>${esc(TRX.name||'Foto lista')}</b><small>Tocá para cambiarla</small></span>`;v&&v.parentElement.classList.add('has')}
  if(e.target.id==='budget'){const t=T(),b=parseFloat(e.target.value.replace(',','.'));if(t&&b>=0){t.budget=b;render()}}});
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target.id,t=T();
