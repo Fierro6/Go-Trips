@@ -7,7 +7,7 @@ async function login(p){await p.fill('#sbw-e','matias@x.com');await p.click('[da
  {const p=await b.newPage({viewport:{width:380,height:760}});p.on('pageerror',e=>errs.push(e.message));await mock(p);await p.route(/wikipedia|nominatim|openstreetmap|translate\.googleapis|mymemory/,r=>r.fulfill({status:404,body:''}));
   await p.clock.setFixedTime(new Date('2027-03-20T10:00:00'));await p.goto('file://'+process.argv[2]);await p.waitForTimeout(1500);await login(p);
   await p.evaluate(()=>{window.__go.S.tab='hoy';window.__go.render()});
-  console.log('antes del viaje:',await p.evaluate(()=>({cuenta:(document.querySelector('#nownext .cdown')||{}).textContent,tarjeta:!!document.querySelector('.nextstep'),primero:document.querySelector('.hoyv').firstElementChild.id})));await p.close()}
+  console.log('antes del viaje:',await p.evaluate(()=>({cuenta:(document.querySelector('.daycard')||document.body).textContent.match(/Faltan \d+ días/)+'',tarjeta:!!document.querySelector('.nextstep'),primero:document.querySelector('.hoyv').firstElementChild.id})));await p.close()}
  const p=await b.newPage({viewport:{width:380,height:760}});p.on('pageerror',e=>errs.push(e.message));await mock(p);
  let trq=[];await p.route(/wikipedia|nominatim|openstreetmap|mymemory/,r=>r.fulfill({status:404,body:''}));
  await p.route(/translate\.googleapis\.com/,r=>{const u=new URL(r.request().url()),tl=u.searchParams.get('tl'),q=u.searchParams.get('q');trq.push(tl+':'+q);
