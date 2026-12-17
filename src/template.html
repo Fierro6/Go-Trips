@@ -1,4 +1,5 @@
 <title>Go-Trips</title>
+<style>html:not(.go-on){background:#1E2E3E}</style>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Roboto:wght@500;700;900&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -526,16 +527,106 @@ nav.tabs button.on{color:var(--terracota)}
 .item.tx .facts div{display:block}.item.tx .facts dt,.item.tx .facts dd{display:inline}.item.tx .facts dt{margin-right:4px}
 .item.tx .facts dt{font-weight:600;color:var(--mute)}.item.tx .facts dt::after{content:":"}
 .item.tx .facts dd{color:var(--ink)}
+/* ══ Movimiento (tokens) ═══════════════════════════════════════════════
+   Curva editorial, resorte suave para lo táctil (lo calcula MOTION en JS) y duraciones.
+   Solo transform / opacity / stroke-dashoffset. ─────────────────────────── */
+:root{--ease:cubic-bezier(0.22,1,0.36,1);--spring:cubic-bezier(0.22,1,0.36,1);--t-spring:200ms;--t-micro:180ms;--t-screen:300ms;--sand:#ECE5D8}
+:root[data-look=dark]{--sand:#1E2633}
+/* splash */
+#splash{position:fixed;inset:0;z-index:200;background:#1E2E3E;display:grid;place-items:center;pointer-events:none;transition:opacity 300ms var(--ease)}
+#splash.out{opacity:0}
+#splash .sp-c{position:relative;display:grid;justify-items:center;gap:14px}
+#splash .sp-ic{width:116px;height:116px;border-radius:28px;opacity:0;transform:scale(.92);animation:spIn 350ms var(--ease) forwards;display:block}
+#splash .sp-r{position:relative;width:220px;height:64px}
+#splash .sp-r svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#splash .sp-route{fill:none;stroke:#F7F3EA;stroke-width:3;stroke-linecap:round;stroke-dasharray:1 9;opacity:.9}
+#splash .sp-mask{fill:none;stroke:#fff;stroke-width:10;stroke-dasharray:400;stroke-dashoffset:400;animation:spDraw 550ms var(--ease) 400ms forwards}
+#splash .sp-pin{fill:#D45B47}
+#splash .sp-plane{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;color:#F7F3EA;opacity:0;will-change:transform,opacity}
+#splash .sp-plane svg{width:22px;height:22px;display:block}
+#splash.rm .sp-ic{animation:spFade 150ms linear forwards;transform:none}
+#splash.rm .sp-mask{animation:none;stroke-dashoffset:0}
+@keyframes spIn{to{opacity:1;transform:none}}
+@keyframes spFade{to{opacity:1}}
+@keyframes spDraw{to{stroke-dashoffset:0}}
+/* toque: se achica un poco y vuelve con resorte */
+.btn,.trip,.dcard,.wal,.fl,.chip,.ab,.mrow,.pick2,.daylink,.hero,.fab,.wz-next,.wz-gen,.wz-back,.switch,.gear,.city,.cats button,nav.tabs button,.hcard,.seg button,.stepper button,.sheet>*{transition:transform var(--t-spring) var(--spring),background-color var(--t-micro) var(--ease),color var(--t-micro) var(--ease),opacity var(--t-micro) var(--ease)}
+.btn:active,.trip:active,.dcard:active,.wal:active,.fl:active,.chip:active,.ab:active,.mrow:active,.pick2:active,.daylink:active,.hero:active,.fab:active,.wz-next:active,.wz-gen:active,.wz-back:active,.switch:active,.gear:active,.city:active,.cats button:active,nav.tabs button:active,.hcard:active,.seg button:active,.stepper button:active,.sheet>*:active{transform:scale(.97);transition-duration:90ms}
+/* fondo del panel que entra desde abajo */
+#modalbd{position:fixed;inset:0;z-index:9;background:rgba(10,14,20,.45);opacity:0;pointer-events:none}
+/* cargando: avioncito sobre línea punteada + esqueletos arena */
+.flyload{position:relative;display:block;width:240px;max-width:100%;height:28px;margin:2px auto 10px}.flyload>svg{display:block;width:240px;height:28px}
+.flyload .fl-pl{position:absolute;left:4px;top:4px;width:20px;height:20px;will-change:transform,opacity}.flyload .fl-pl svg{display:block}
+.flyload .fl-line{fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-dasharray:1 7;opacity:.6}
+.flyload .fl-pl{color:var(--terracota);animation:flyLoop 1.6s var(--ease) infinite}
+@keyframes flyLoop{0%{transform:translateX(0);opacity:0}12%{opacity:1}85%{opacity:1}100%{transform:translateX(212px);opacity:0}}
+.skel{display:grid;gap:8px;margin-top:10px}
+.skel i{display:block;height:12px;border-radius:8px;background:var(--sand);animation:skel 1.2s ease-in-out infinite alternate}
+.skel i:nth-child(2){width:82%;animation-delay:.15s}.skel i:nth-child(3){width:64%;animation-delay:.3s}
+@keyframes skel{from{opacity:.55}to{opacity:1}}
+.status.busy{text-align:center}
+@media (prefers-reduced-motion:reduce){
+ .btn:active,.trip:active,.dcard:active,.wal:active,.fl:active,.chip:active,.ab:active,.mrow:active,.pick2:active,.daylink:active,.hero:active,.fab:active,.wz-next:active,.wz-gen:active,.wz-back:active,.switch:active,.gear:active,.city:active,.cats button:active,nav.tabs button:active,.hcard:active,.seg button:active,.stepper button:active,.sheet>*:active{transform:none}
+ .flyload .fl-pl{animation:none;transform:translateX(106px)}.skel i{animation:none}
+}
 </style>
 
+<div id="splash" aria-hidden="true"><div class="sp-c"><img class="sp-ic" src="data:image/jpeg;base64,__ICON__" alt=""><div class="sp-r"><svg viewBox="0 0 220 64"><defs><mask id="spm" maskUnits="userSpaceOnUse"><path class="sp-mask" d="M12 48 C 60 4, 150 4, 206 36"/></mask></defs><path id="sp-path" class="sp-route" mask="url(#spm)" d="M12 48 C 60 4, 150 4, 206 36"/><circle class="sp-pin" cx="12" cy="48" r="5"/><circle class="sp-pin" cx="206" cy="36" r="5" opacity=".0"/></svg><span class="sp-plane"><svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" fill="currentColor"/></svg></span></div></div></div>
 <div class="welcome" id="welcome"></div>
 <div class="app">
   <header class="band pad" id="band"></header>
   <main id="view"></main>
 </div>
 <nav class="tabs" id="nav" aria-label="Secciones"><div id="tabs"></div></nav>
+<div id="modalbd" hidden></div>
 <div class="modal" id="modal" hidden></div>
 
+<script>
+// ══ MOTION: configuración central de animaciones ══════════════════════════════
+// Curva editorial, resorte suave para lo táctil y duraciones. Todo con transform/opacity
+// (Web Animations API, corre en la GPU). Si el sistema pide menos movimiento: fundidos de 150 ms.
+const MOTION=(()=>{
+ const ease='cubic-bezier(0.22, 1, 0.36, 1)',spring={stiffness:320,damping:28,mass:1};
+ const dur={micro:180,microMax:200,screen:300,screenMin:280,screenMax:340,tab:180,reduced:150};
+ const mq=(()=>{try{return matchMedia('(prefers-reduced-motion: reduce)')}catch(e){return{matches:false}}})();
+ const reduced=()=>!!mq.matches;
+ // resorte → curva CSS linear() (k=320, c=28, m=1: amortiguado, casi sin rebote)
+ function springCSS({stiffness:k,damping:c,mass:m}){const w0=Math.sqrt(k/m),z=c/(2*Math.sqrt(k*m));
+  const x=z<1?(t=>{const wd=w0*Math.sqrt(1-z*z);return 1-Math.exp(-z*w0*t)*(Math.cos(wd*t)+z*w0/wd*Math.sin(wd*t))}):(t=>1-Math.exp(-w0*t)*(1+w0*t));
+  let T=0.05;for(let t=0;t<2;t+=0.005){if(Math.abs(1-x(t))>0.002)T=t}T=Math.max(0.12,T);
+  const n=28,pts=[];for(let i=0;i<=n;i++)pts.push(+x(T*i/n).toFixed(4));pts[n]=1;return{easing:'linear('+pts.join(', ')+')',ms:Math.round(T*1000)}}
+ const SP=springCSS(spring);
+ try{if(window.CSS&&CSS.supports('transition-timing-function','linear(0, 1)')){const r=document.documentElement.style;r.setProperty('--spring',SP.easing);r.setProperty('--t-spring',Math.min(SP.ms,320)+'ms')}}catch(e){}
+ const can=el=>el&&typeof el.animate==='function';
+ function fade(el,ms){if(!can(el))return;el.animate([{opacity:0},{opacity:1}],{duration:reduced()?dur.reduced:(ms||dur.tab),easing:reduced()?'linear':ease})}
+ // entrada en cascada: opacity 0→1 y translateY dy→0, con retraso escalonado
+ function cascade(els,o={}){const step=o.step??50,dy=o.dy??12,ms=o.dur??dur.screen,delay=o.delay||0,max=o.max??10;
+  [...els].forEach((el,i)=>{if(!can(el))return;
+   if(reduced())el.animate([{opacity:0},{opacity:1}],{duration:dur.reduced,easing:'linear',fill:'backwards'});
+   else el.animate([{opacity:0,transform:`translateY(${dy}px)`},{opacity:1,transform:'translateY(0)'}],{duration:ms,delay:delay+Math.min(i,max)*step,easing:ease,fill:'backwards'})})}
+ // panel que entra desde abajo + fondo que aparece
+ function sheet(el){if(!can(el))return;const bd=document.getElementById('modalbd');
+  if(reduced()){el.animate([{opacity:0},{opacity:1}],{duration:dur.reduced});return}
+  el.animate([{transform:'translateY(100%)'},{transform:'translateY(0)'}],{duration:dur.screenMax,easing:ease});
+  if(can(bd)){bd.hidden=false;const a=bd.animate([{opacity:0},{opacity:1},{opacity:0}],{duration:dur.screenMax+120,easing:'linear'});a.onfinish=()=>{bd.hidden=true}}}
+ return{ease,spring,dur,reduced,springCSS:SP,fade,cascade,sheet,splashing:true}})();
+// ══ Splash: ícono, ruta que se dibuja y avión que la recorre (~1,3 s). Una vez por apertura. ══
+(function(){document.documentElement.classList.add('go-on');const sp=document.getElementById('splash');if(!sp){MOTION.splashing=false;return}
+ let seen=false;try{seen=sessionStorage.getItem('go-splash')==='1';sessionStorage.setItem('go-splash','1')}catch(e){}
+ const t0=performance.now(),at=ms=>Math.max(0,ms-(performance.now()-t0));
+ const reveal=()=>{MOTION.splashing=false;const w=document.getElementById('welcome'),band=document.getElementById('band'),view=document.getElementById('view');
+  const els=w&&!w.hidden&&w.children.length?[...w.querySelectorAll('.wtop > *, .wbody > *, .wcard, form')].slice(0,8):[...(band?band.children:[]),...(view?view.querySelectorAll('.pad > .toprow, .pad > p, .trip, .pad > .card, .dash > *, .strip, .list > li'):[])];
+  MOTION.cascade(els.slice(0,14),{step:50,dy:12,dur:MOTION.dur.screen})};
+ if(seen){sp.remove();MOTION.splashing=false;return}
+ if(MOTION.reduced()){sp.classList.add('rm');setTimeout(()=>{sp.classList.add('out');reveal();setTimeout(()=>sp.remove(),320)},at(650));return}
+ // avión sobre la curva: keyframes de transform muestreados del trazado (GPU)
+ const path=document.getElementById('sp-path'),pl=sp.querySelector('.sp-plane'),box=sp.querySelector('.sp-r');
+ try{const L=path.getTotalLength(),sx=box.clientWidth/220,sy=box.clientHeight/64,kf=[];
+  for(let i=0;i<=24;i++){const d=L*i/24,a=path.getPointAtLength(d),b=path.getPointAtLength(Math.min(L,d+1)),c=path.getPointAtLength(Math.max(0,d-1));
+   const ang=Math.atan2((b.y-c.y)*sy,(b.x-c.x)*sx)*180/Math.PI+45;kf.push({transform:`translate(${a.x*sx}px,${a.y*sy}px) rotate(${ang.toFixed(1)}deg)`,opacity:i===0?0:1,offset:i/24})}
+  pl.animate(kf,{duration:550,delay:at(400),easing:'cubic-bezier(0.22, 1, 0.36, 1)',fill:'both'})}catch(e){}
+ setTimeout(()=>{sp.classList.add('out');reveal();setTimeout(()=>sp.remove(),320)},at(1000))})();
+</script>
 <script>
 {
 const SEED_ITEMS = __DATA__;
@@ -881,7 +972,7 @@ function wzCal(){const [y,m]=WZ.month,first=new Date(y,m,1),off=first.getDay(),d
  return `<div class="cal"><div class="cal-h"><button type="button" data-wzmon="-1" aria-label="Mes anterior">◀</button><span>${MES2[m]} ${y}</span><button type="button" data-wzmon="1" aria-label="Mes siguiente">▶</button></div>
  <div class="cal-g">${['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].map(d=>`<span>${d}</span>`).join('')}${cells}</div></div>${WZ.start?`<p class="muted" style="text-align:center;margin-top:14px">Del ${fmtY(WZ.start)} al ${fmtY(end)} · ${WZ.days} ${WZ.days===1?'día':'días'}</p>`:''}`}
 function drawWZ(msg){const s=WZ.step;let body='',foot='';
- if(WZ.wait){modal(`<div class="wz"><div class="wz-wait"><div class="spin"></div><h2 class="sec" style="margin:0">Armando tu itinerario…</h2><p class="lead" style="margin:0">${esc(WZ.dest.n)} · ${WZ.days} ${WZ.days===1?'día':'días'}. Puede tardar uno o dos minutos.</p><div class="status" id="wz-s">${esc(msg||'La IA está pensando tu viaje día por día.')}</div><button type="button" class="wz-link" data-wz="stopgen">Cancelar</button></div></div>`,1);return}
+ if(WZ.wait){modal(`<div class="wz"><div class="wz-wait">${FLYLOAD}<h2 class="sec" style="margin:0">Armando tu itinerario…</h2><p class="lead" style="margin:0">${esc(WZ.dest.n)} · ${WZ.days} ${WZ.days===1?'día':'días'}. Puede tardar uno o dos minutos.</p><div class="status" id="wz-s">${esc(msg||'La IA está pensando tu viaje día por día.')}</div><button type="button" class="wz-link" data-wz="stopgen">Cancelar</button></div></div>`,1);return}
  if(s===1)body=wzT('cal','#ff9a3c','Duración del viaje','Ingresá la cantidad de días de tu viaje.')+`<div class="stepper"><button type="button" data-wzdays="-1" ${WZ.days<=0?'disabled':''} aria-label="Menos">−</button><b>${WZ.days} ${WZ.days===1?'día':'días'}</b><button type="button" data-wzdays="1" aria-label="Más">+</button></div>`;
  if(s===2)body=wzT('pin','#3dbb8f','¿A dónde vas?','Buscá la ciudad o el país de tu viaje.')+`<div class="srch">${SV(ICW.pin)}<input id="wz-q" placeholder="Buscar…" value="${esc(WZ.q)}" autocomplete="off"></div><div class="cities" id="wz-c">${wzCities()}</div>`;
  if(s===3)body=wzT('cal','#f06b8a','Fecha de inicio','Elegí la fecha de inicio de tu viaje en el calendario.')+wzCal();
@@ -945,7 +1036,13 @@ function paintDayMap(t,d,cn){const el=document.getElementById('dmapbg');if(!el)r
  html+=co.pts.map(p=>pin(p,'')).join('')+(co.h?pin(co.h,'h'):'')+(!co.pts.length&&!co.h?pin(co.c,''):'');
  el.querySelectorAll('img,.dpin').forEach(x=>x.remove());el.insertAdjacentHTML('afterbegin',html);
  el.querySelectorAll('img').forEach(im=>im.addEventListener('error',()=>{if(im.dataset.alt){im.src=im.dataset.alt;im.dataset.alt=''}},{once:false}));el.classList.add('on')}
-function render(){
+function render(){renderCore();motionAfter()}
+let MPREV=null;
+function motionAfter(){const t=T(),cur={trip:t?t.id:null,tab:S.tab,day:t?t.day:null},pv=MPREV;MPREV=cur;
+ if(!pv||MOTION.splashing)return;
+ if(pv.trip!==cur.trip||pv.tab!==cur.tab){MOTION.fade(document.getElementById('view'),MOTION.dur.tab);MOTION.fade(document.getElementById('band'),MOTION.dur.tab);if(!cur.trip)MOTION.cascade(document.querySelectorAll('#view .trip'),{step:50,dy:12});return}
+ if(cur.tab==='hoy'&&pv.day!==cur.day){MOTION.cascade(document.querySelectorAll('#view .list > li'),{step:35,dy:10,dur:260,max:10});const dc=document.querySelector('.daycard');if(dc)MOTION.fade(dc,MOTION.dur.micro)}}
+function renderCore(){
  {const t0=T();let k='';if(t0){try{k=(t0.day&&dayCountry(t0,t0.day))||t0.country}catch(e){k=t0.country}}applyTheme(k||'')}
  renderWelcome();scheduleNotifs();scheduleSync();setTimeout(armBack,0);
  const t=T();saveAll();
@@ -1096,7 +1193,13 @@ const val=id=>document.getElementById(id).value.trim();
 const closeM=()=>{document.getElementById('modal').hidden=true;if(typeof WZ!=='undefined'&&WZ&&!WZ.wait)WZ=null};
 const btnsF=(del,delAttr)=>`<p class="muted" id="ferr" hidden style="color:var(--shu);margin:0"></p><button class="btn main" style="justify-content:center;min-height:48px">Guardar</button>${del?`<button type="button" class="btn" ${delAttr} data-confirm="1" style="justify-content:center">${del}</button>`:''}<button type="button" class="btn" data-close="1" style="justify-content:center">Cancelar</button>`;
 const ferr=m=>{const e=document.getElementById('ferr');e.textContent=m;e.hidden=false};
-function modal(html,form){setTimeout(armBack,0);const m=document.getElementById('modal');m.innerHTML=form?html:html+`<button class="btn dark" data-close="1" style="justify-content:center;min-height:52px">Cerrar</button>`;m.hidden=false;m.scrollTop=0}
+// cargando: avioncito que recorre una línea punteada en bucle + esqueletos arena
+const FLYLOAD=`<span class="flyload" aria-hidden="true"><svg viewBox="0 0 240 28" width="240" height="28"><path class="fl-line" d="M8 14 H232"/></svg><span class="fl-pl"><svg viewBox="0 0 24 24" width="20" height="20" style="transform:rotate(45deg)"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" fill="currentColor"/></svg></span></span>`,SKEL='<span class="skel" aria-hidden="true"><i></i><i></i><i></i></span>';
+function busyMark(){document.querySelectorAll('#modal .status').forEach(st=>{const tx=(st.textContent||'').trim(),busy=!st.hidden&&/…$/.test(tx)&&tx.length<160;
+ st.classList.toggle('busy',busy);const fl=st.querySelector(':scope > .flyload'),sk=st.querySelector(':scope > .skel');
+ if(busy){if(!fl)st.insertAdjacentHTML('afterbegin',FLYLOAD);if(!sk)st.insertAdjacentHTML('beforeend',SKEL)}else{if(fl)fl.remove();if(sk)sk.remove()}})}
+try{new MutationObserver(()=>busyMark()).observe(document.getElementById('modal'),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']})}catch(e){}
+function modal(html,form){setTimeout(armBack,0);const m=document.getElementById('modal'),was=m.hidden;m.innerHTML=form?html:html+`<button class="btn dark" data-close="1" style="justify-content:center;min-height:52px">Cerrar</button>`;m.hidden=false;m.scrollTop=0;if(was)MOTION.sheet(m)}
 function formTrip(t){
  const x=t||{name:'',start:'',end:'',budget:60};
  modal(`<form id="fv"><h2 class="sec" style="margin-top:0">${t?'Editar viaje':'Nuevo viaje'}</h2>
