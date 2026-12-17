@@ -20,7 +20,7 @@ const {chromium}=require('playwright');const {mock}=require('./mock2.js');
  // vuelo de salida: cómo llegar al aeropuerto
  const fd=await p.evaluate(()=>{const t=window.__go.T.find(x=>x.id==='ejemplo');t.flights=[{id:'f1',airline:'JAL',num:'JL5',from:{code:'NRT',name:'Narita',city:'Tokio',country:'JP'},to:{code:'EZE',city:'Buenos Aires',country:'AR'},tFrom:'2',dep:'2027-04-20T11:05',arr:'2027-04-21T09:00'}];
   t.items=t.items.filter(i=>i.d!=='2027-04-20');t.items.push({id:'X',d:'2027-04-20',t:'06:00 - 06:30',a:'Desayuno Matsuya',city:'Tokio'});t.day='2027-04-20';window.__go.render();return t.day});
- await p.waitForTimeout(200);console.log('botón vuelo:',await p.textContent('li.fev .btns'));
+ await p.waitForTimeout(200);console.log('botón vuelo:',await p.textContent('li.fev .acts1'));
  await p.click('[data-route="Af1"]');await p.waitForTimeout(200);
  console.log('desde:',await p.inputValue('#fr-o'),'| hasta:',await p.inputValue('#fr-d'),'|',await p.textContent('#fr p.muted'));
  await p.click('#fr-go');await p.waitForTimeout(800);console.log('prompt:',prompt.split('\n').slice(3,5).join(' / ').slice(0,260));
