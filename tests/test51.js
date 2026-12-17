@@ -9,7 +9,7 @@ const {chromium}=require('playwright');const {mock}=require('./mock2.js');
  const d=await p.evaluate(()=>{const t=window.__go.T.find(x=>x.id==='ejemplo'),d=t.start;t.items=t.items.filter(i=>i.d!==d);
   t.items.push({id:'A',d,t:'13:00 - 14:00',a:'Almuerzo'},{id:'C',d,t:'17:15 - 18:00',a:'Templo'});t.day=d;window.__go.S.tab='hoy';window.__go.render();return d});
  const day=()=>p.evaluate(d=>window.__go.T.find(x=>x.id==='ejemplo').items.filter(i=>i.d===d).sort((a,b)=>a.t<b.t?-1:1).map(i=>i.id+' '+i.t).join(' | '),d);
- await p.waitForTimeout(200);const box=async id=>p.locator(`li[data-iid="${id}"] > div:last-child`).boundingBox();
+ await p.waitForTimeout(200);await p.evaluate(()=>{document.querySelector('li[data-iid=A]').scrollIntoView();scrollBy(0,-20)});await p.waitForTimeout(100);const box=async id=>p.locator(`li[data-iid="${id}"] > div:last-child`).boundingBox();
  let a=await box('A'),c=await box('C');await p.mouse.move(a.x+200,a.y+40);await p.mouse.down();
  for(let k=1;k<=10;k++){await p.mouse.move(a.x+200,a.y+40+(c.y-a.y)*k/10);await p.waitForTimeout(15)}await p.mouse.up();await p.waitForTimeout(250);
  console.log('mouse sin esperar:',await day());await p.click('[data-undo]');await p.waitForTimeout(200);
