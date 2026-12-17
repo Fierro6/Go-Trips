@@ -509,6 +509,23 @@ nav.tabs{background:var(--paper);border-top:1px solid var(--edge);box-shadow:non
 nav.tabs button{color:var(--mute)}
 nav.tabs button.on{color:var(--terracota)}
 .gear{background:var(--paper);border:1px solid var(--edge);color:var(--ink);box-shadow:none}
+/* ajustes finales */
+.hoyv{padding-bottom:96px}
+.blogo{display:inline-flex;align-items:center;gap:10px}.blogo img{width:28px;height:28px;border-radius:7px;display:block}
+.item.tx{padding-bottom:12px}
+.item.tx>div:last-child{padding:8px 12px;border-radius:14px}
+.item.tx .kind{font-size:11px;padding:1px 8px}
+.item.tx h3{font-size:14.5px;margin-top:2px}
+.item.tx .tchips{margin:4px 0}.item.tx .tchip{font-size:12px;padding:1px 8px}
+.item.tx .facts{font-size:12.5px;margin:4px 0}
+.item.tx .tip{font-size:12.5px;padding:6px 10px;margin-top:4px}
+.item.tx .acts1{margin-top:6px}.item.tx .acts1 .ab{min-height:30px;font-size:12px}
+.item.tx .saved{font-size:12.5px}
+.item.tx .kind,.item.tx .tchips{display:none}
+.item.tx .facts{display:flex;flex-wrap:wrap;gap:2px 12px}
+.item.tx .facts div{display:block}.item.tx .facts dt,.item.tx .facts dd{display:inline}.item.tx .facts dt{margin-right:4px}
+.item.tx .facts dt{font-weight:600;color:var(--mute)}.item.tx .facts dt::after{content:":"}
+.item.tx .facts dd{color:var(--ink)}
 </style>
 
 <div class="welcome" id="welcome"></div>
@@ -933,7 +950,7 @@ function render(){
  renderWelcome();scheduleNotifs();scheduleSync();setTimeout(armBack,0);
  const t=T();saveAll();
  const nav=document.getElementById('nav'),b=document.getElementById('band'),v=document.getElementById('view');
- if(!t){document.title='Go-Trips';nav.hidden=true;b.innerHTML=`<div class="brand"><span>Go-Trips</span><button class="gear" data-settings="1" aria-label="Configuración"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><div class="dayhead"><div><h1>Mis viajes</h1><p>Elegí un viaje o creá uno nuevo</p></div></div>`;v.innerHTML=vTrips();return}
+ if(!t){document.title='Go-Trips';nav.hidden=true;b.innerHTML=`<div class="brand"><span class="blogo"><img src="${WICON}" alt="" width="28" height="28">Go-Trips</span><button class="gear" data-settings="1" aria-label="Configuración"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><div class="dayhead"><div><h1>Mis viajes</h1><p>Elegí un viaje o creá uno nuevo</p></div></div>`;v.innerHTML=vTrips();return}
  nav.hidden=false;
  const D=daysOf(t);if(!D.includes(t.day))t.day=(today>=t.start&&today<=t.end)?today:D[0];
  document.getElementById('tabs').innerHTML=TABS.map(([k,l,ic])=>`<button class="${S.tab===k?'on':''}" data-tab="${k}" aria-current="${S.tab===k}"><svg viewBox="0 0 24 24">${ic}</svg>${l}</button>`).join('');
@@ -952,9 +969,13 @@ function render(){
  if(S.tab==='viaje')loadWeather(t);
  if(S.tab==='hoy'){const c=document.querySelector('.chip.on');if(c)c.scrollIntoView({inline:'center',block:'nearest'})}
 }
+function tripSub(t){const cs=tripCountries(t).map(k=>C(k).name),n=norm(t.name);
+ if(!cs.every(c=>n.includes(norm(c))))return cs.join(' · ');
+ const ci=[];hotelsSorted(t).forEach(h=>{const c=(h.city||'').trim();if(c&&!ci.some(x=>norm(x)===norm(c)))ci.push(c)});
+ return ci.length?ci.slice(0,3).join(' · ')+(ci.length>3?' y '+(ci.length-3)+' más':''):''}
 function vTrips(){
  const list=[...TRIPS].sort((a,b)=>a.start<b.start?-1:1).map(t=>{const h=hotelsSorted(t)[0];const c=h&&h.city?(kanjiOf(h.city)||h.city):C(t.country).name;
-  return `<button class="trip" data-open="${esc(t.id)}"><span class="stampbox">${stampSVG(h&&h.country||t.country,c,stampDate(t.start))}</span><span><span class="tbadge${diffD(today,t.start)>0?'':' now'}">${tBadge(t)}</span><h3>${esc(t.name)}${t.example?'<span class="tag">Ejemplo</span>':''}${shareTag(t)}</h3><span class="muted">${esc(tripCountries(t).map(k=>C(k).name).join(' · '))}</span><br><span class="muted">${fmtY(t.start)} – ${fmtY(t.end)} · ${daysOf(t).length} días</span><br><span class="muted">${t.items.length} ${t.items.length===1?'parada':'paradas'} · ${t.hotels.length} ${t.hotels.length===1?'hotel':'hoteles'}</span></span></button>`}).join('');
+  return `<button class="trip" data-open="${esc(t.id)}"><span class="stampbox">${stampSVG(h&&h.country||t.country,c,stampDate(t.start))}</span><span><span class="tbadge${diffD(today,t.start)>0?'':' now'}">${tBadge(t)}</span><h3>${esc(t.name)}${t.example?'<span class="tag">Ejemplo</span>':''}${shareTag(t)}</h3>${(s=>s?`<span class="muted">${esc(s)}</span><br>`:'')(tripSub(t))}<span class="muted">${fmtY(t.start)} – ${fmtY(t.end)} · ${daysOf(t).length} días</span><br><span class="muted">${t.items.length} ${t.items.length===1?'parada':'paradas'} · ${t.hotels.length} ${t.hotels.length===1?'hotel':'hoteles'}</span></span></button>`}).join('');
  return `<div class="pad"><div class="toprow"><button class="btn main" data-newtrip="1">+ Nuevo viaje</button><button class="btn" data-import="1">${svgI('down')}Importar</button>${cloudOn()?`<button class="btn" data-joinmodal="1">${svgI('share')}Unirme</button>`:''}</div>
  ${TRIPS.length?'<p class="muted" style="margin:12px 0 0">Mantené apretado un viaje para borrarlo.</p>':''}<div class="trips">${list||'<div class="empty"><b>Todavía no tenés viajes</b><span class="muted">Creá el primero con las fechas que quieras.</span></div>'}</div></div>`;
 }
@@ -964,14 +985,14 @@ function vHoy(t,D){
  const hev=[...hotelEvents(t,t.day),...flightEvents(t,t.day)],WD=walletFor(t,t.day);
  const list=mergeEv(its,hev).map(i=>{if(i.hev)return hevHTML(i,WD);if(i.fev)return fevHTML(t,i,WD);const [a,z]=(i.t||'').split(' - ');const q=encodeURIComponent(i.q||(i.a+' '+cityOf(t,i.d)[0]));
   const sx=isTx(i)?txSt(i):['',''];const f=[['Sale de',sx[0]],['Llega a',sx[1]],[isTx(i)?'Línea':'Cómo llegar',i.tr],['Costo',i.c],['Comer',i.f],['Si llueve',i.b],['Valijas',i.v]].filter(r=>r[1]);const kk=guessKind(i),st=i.memo&&i.memo.stars;
-  return `<li class="item" data-iid="${esc(i.id)}"><button type="button" class="swdel" data-askdel="${esc(i.id)}" tabindex="-1" aria-label="Borrar ${esc(i.a)}">${svgI('trash')}Borrar</button><div class="time"><b>${esc(a||'—')}</b><span>${esc(z||'')}</span><em>${esc(i.fr||'')}</em></div><div>
+  return `<li class="item${isMove(i)?' tx':''}" data-iid="${esc(i.id)}"><button type="button" class="swdel" data-askdel="${esc(i.id)}" tabindex="-1" aria-label="Borrar ${esc(i.a)}">${svgI('trash')}Borrar</button><div class="time"><b>${esc(a||'—')}</b><span>${esc(z||'')}</span><em>${esc(i.fr||'')}</em></div><div>
   ${isMove(i)?'<div class="hbody">':`${heroHTML(t,i,kk)}<div class="hbody">`}<span class="kind" style="--k:${TCOL[kk]||'#6b7489'}">${esc(kk)}</span>${i.rev?'<span class="rev">Revisar</span>':''}<h3>${esc(i.a)}</h3>${st?`<div class="mini-stars">${'★'.repeat(st)}${'☆'.repeat(5-st)}</div>`:''}</div>${tChips(i)}
   <dl class="facts">${f.map(r=>`<div><dt>${r[0]}</dt><dd style="margin:0">${esc(r[1])}</dd></div>`).join('')}</dl>
   ${i.tip?`<div class="tip">${esc(i.tip)}</div>`:''}
   <div class="acts1">${WD.byItem[i.id]?`<button class="ab main" data-showw="${esc(WD.byItem[i.id].id)}">${svgI('ticket')}${WD.byItem[i.id].photo?"QR":"Entrada"}</button>`:""}<button class="ab" data-route="${esc(i.id)}">${svgI('walk')}Cómo ir</button><a class="ab" href="${mapLinks(dayCountry(t,i.d),decodeURIComponent(q))[0][1]}" target="_blank" rel="noopener">${svgI('map')}Mapa</a><button class="ab" data-memo="${esc(i.id)}">${svgI('spark')}${i.memo&&(i.memo.stars||i.memo.note||(i.memo.photos||[]).length)?"Recuerdo":"Nota"}</button><button class="ab more" data-more="${esc(i.id)}" aria-label="Más opciones">${svgI('more')}</button></div>${memoLine(i)}${i.route&&Array.isArray(i.route.ride)?txSaved(i.route):i.route&&i.route.options&&i.route.options[0]?`<div class="saved">Ruta guardada: ${esc(i.route.options[0].title||"")} · ${num(i.route.options[0].minutes)} min${num(i.route.options[0].fare||i.route.options[0].yen)?" · "+fareTxt(i.route.options[0],i.route):""}</div>`:""}</div></li>`}).join('');
  const empty=`<div class="empty"><b>Este día está vacío</b><span class="muted">Tocá «+ Agregar» para sumar atracciones, restaurantes, cafés o ideas cerca.${t.hotels.length?'':' Conviene empezar cargando los hoteles: así cada día sabe en qué ciudad estás.'}</span>${t.hotels.length?'':'<div class="btns" style="justify-content:center"><button class="btn dark" data-addhotel="1">+ Agregar hotel</button></div>'}</div>`;
  const h=hotelFor(t,t.day),done=t.done.includes(t.day);
- return `<div class="pad"><div class="strip">${strip}</div>
+ return `<div class="pad hoyv"><div class="strip">${strip}</div>
  <div id="nownext">${nowNextHTML(t)}</div>
  ${t.example&&diffD(today,t.start)>0?`<p class="muted" style="margin:0">Viaje de ejemplo con los datos del Excel, sin confirmar.</p>`:''}
  <button class="fab" data-fab="1">+ Agregar</button>
@@ -981,7 +1002,7 @@ function vHoy(t,D){
  <div class="btns" style="margin-top:16px"><button class="btn ${done?'':'dark'}" data-stamp="1">${done?'Quitar sello del día':'Sellar el día como vivido'}</button>${D.length>1&&(t.day===t.start||t.day===t.end)?`<button class="btn" data-dropday="1" data-confirm="1">Quitar este día del viaje</button>`:''}</div></div>`;
 }
 function vViaje(t,D){
- const stays=hotelsSorted(t).map(h=>`<li><b>${esc(h.city||h.n)}</b><span class="muted">${fmtD(h.ci)} → ${fmtD(h.co)} · ${diffD(h.ci,h.co)} noches · ${esc(h.n)}</span></li>`).join('');
+ const stays=hotelsSorted(t).map(h=>`<li><b>${esc(h.city||h.n)}</b><span class="muted">${fmtD(h.ci)} → ${fmtD(h.co)} · ${diffD(h.ci,h.co)} ${diffD(h.ci,h.co)===1?'noche':'noches'} · ${esc(h.n)}</span></li>`).join('');
  const td=t.todo.map(x=>`<label class="check ${x.ok?'on':''}"><input type="checkbox" data-todo="${esc(x.id)}" ${x.ok?'checked':''}><span><span class="nm"><b>${esc(x.n)}</b></span>${x.w?`<br><span class="muted">${esc(x.w)}</span>`:''}</span><span class="nowrap">${esc(x.c||'')} <button class="x" data-deltodo="${esc(x.id)}" aria-label="Borrar">×</button></span></label>`).join('');
  const out=t.items.filter(i=>i.d<t.start||i.d>t.end).length+t.hotels.filter(h=>h.co<=t.start||h.ci>=t.end).length;
  const days=D.map(d=>{const x=pd(d),its=byDay(t,d);return `<button class="daylink" data-goday="${d}"><span><b>${x.getDate()} ${MES[x.getMonth()]}</b><span class="muted">${esc(cityOf(t,d)[0])}</span></span><span class="muted">${its.length?esc(its.map(i=>i.a.split(/[:(]/)[0]).join(' · ')):'Sin paradas'}</span></button>`}).join('');
@@ -1664,7 +1685,7 @@ function dashHTML(t,D){
  <div class="btns"><span class="tbadge${diffD(today,t.start)>0?'':' now'}" style="align-self:center">${tBadge(t)}</span><button class="btn main" data-journal="1">Mi diario</button></div></div>
  <div class="dash">
  <button class="card dcard" data-tab="hoteles"><span class="dtop"><span class="ic">${svgI('Vuelo')}</span><span class="cnt">${fs.length||'+'} ›</span></span><b class="dh">Vuelos</b><span class="muted">${nf?`${esc(nf.from.code)} → ${esc(nf.to.code)} · ${fmtD(fDate(nf.dep))}`:'Sin vuelos cargados'}</span></button>
- <button class="card dcard" data-tab="hoteles"><span class="dtop"><span class="ic">${svgI('Hotel')}</span><span class="cnt">${hs.length||'+'} ›</span></span><b class="dh">Hoteles</b><span class="muted">${nh?`${esc(nh.city||nh.n)} · ${nights} noches en total`:'Sin hoteles cargados'}</span></button>
+ <button class="card dcard" data-tab="hoteles"><span class="dtop"><span class="ic">${svgI('Hotel')}</span><span class="cnt">${hs.length||'+'} ›</span></span><b class="dh">Hoteles</b><span class="muted">${nh?`${esc(nh.city||nh.n)} · ${nights} ${nights===1?'noche':'noches'} en total`:'Sin hoteles cargados'}</span></button>
  <button class="card wide dcard" data-trmodal="1"><span class="dtop"><span class="ic">${svgI('Transporte')}</span><span class="cnt">Cargar ›</span></span><b class="dh">Traslados</b><span class="muted">${(()=>{const n=t.items.filter(i=>i.tr).length;return n?n+(n===1?' parada con ruta':' paradas con ruta')+'. ':''})()}Subí tu itinerario de trenes y buses.</span></button>
  <button class="card wide dcard" data-scrollw="1"><span class="dtop"><span class="ic">${svgI('ticket')}</span><span class="cnt">${wl} ›</span></span><b class="dh">Entradas y reservas</b><span class="muted">${wl} en la billetera · ${done}/${t.todo.length} pendientes resueltas</span></button>
  <div class="card wide"><div class="gauge"><span><div class="ic">${svgI('money')}</div><h2>Presupuesto</h2><div class="muted">Gastado $${money(spent)} de ~$${money(plan)} (gasto diario)</div></span>
