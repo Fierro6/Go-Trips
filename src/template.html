@@ -614,7 +614,7 @@ nav.tabs button.on{color:var(--terracota)}
 .drop-in b{display:block;font:700 15px var(--hf)}.drop-in small{display:block;color:var(--mute);font-size:13px}
 .drop-in img{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:0 0 auto}
 .trpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}.trpick .btn{justify-content:center;gap:8px;min-height:46px;cursor:pointer}.trpick .btn svg{width:18px;height:18px;color:var(--terracota)}
-.drop.has{border-style:solid;border-color:var(--edge);background:var(--paper)}
+.drop[hidden]{display:none}.drop.has{border-style:solid;border-color:var(--edge);background:var(--paper)}
 .drop-in span{min-width:0;overflow-wrap:anywhere}
 .phrase{background:var(--paper);border:1px solid var(--edge);border-radius:var(--r);padding:14px 16px;margin-top:10px}
 .phrase .btns{margin-top:10px}.phrase .btn{gap:6px;min-height:38px;font-size:13.5px}
@@ -2307,7 +2307,7 @@ let TRX=null,TRXU='',CONVREV=!!load('convrev',false);
 function trxPrev(){return TRX?`${TRXU?`<img src="${TRXU}" alt="">`:svgI('camera')}<span><b>${esc(TRX.name||'Foto lista')}</b><small>Lista para traducir · podés cambiarla</small></span>`:`${svgI('camera')}<span><b>Sacá una foto o elegila de la galería</b><small>Menú, cartel, etiqueta o máquina</small></span>`}
 function trCard(c){
  return `<div class="card"><h2>Traducir con una foto</h2><p class="muted" style="margin:0 0 8px">Sacale una foto a un menú, un cartel, una etiqueta o una máquina expendedora.</p>
- <div class="drop${TRX?' has':''}"><span class="drop-in" id="trx-v">${trxPrev()}</span></div>
+ <div class="drop has" id="trx-box"${TRX?'':' hidden'}><span class="drop-in" id="trx-v">${trxPrev()}</span></div>
  <div class="trpick"><label class="btn" for="trx-cam">${svgI('camera')}Sacar foto<input type="file" id="trx-cam" accept="image/*" capture="environment" hidden></label><label class="btn" for="trx-f">${svgI('image')}Galería<input type="file" id="trx-f" accept="image/*" hidden></label></div>
  <div class="btns"><button class="btn main" data-trgo="1">Traducir foto</button></div>
  <div class="field" style="margin-top:12px"><label for="tr-t">O escribí en español y te lo paso al ${esc(c.langName)}</label><input id="tr-t" placeholder="¿Tiene opciones sin cerdo?"></div>
@@ -2326,8 +2326,8 @@ async function runTr(mode){
  const sample=await getSample();
  if(!sample){if(mode==='photo')return say('La traducción de fotos usa la IA y no está disponible en esta vista.');
   const x=val('tr-t');if(!x)return say('Escribí la frase que querés decir.');say('Traduciendo…');
-  try{const out=await myMemory(x,c.lang);TR=[{kind:'Para mostrar',summary:'',advice:'',out:true,at:fmtD(today),lines:[{ja:out,romaji:'',es:x,price:'',note:'Traducción automática (MyMemory)'}]},...TR].slice(0,8);save('tr',TR);s.hidden=true;render()}
-  catch(e){console.error('[Go-Trips] MyMemory falló:',e);say('No se pudo traducir. Revisá la conexión a internet.')}return}
+  try{const o=await autoTr(x,c.lang);TR=[{kind:'Para mostrar',summary:'',advice:'',out:true,at:fmtD(today),lines:[{ja:o.text,romaji:o.rom,es:x,price:'',note:'Traducción automática ('+o.src+')'}]},...TR].slice(0,8);save('tr',TR);s.hidden=true;render()}
+  catch(e){console.error('[Go-Trips] El traductor automático falló:',e);say('No se pudo traducir. Revisá la conexión a internet.')}return}
  let prompt,opts={cache:false};
  if(mode==='photo'){const f=TRX;if(!f)return say('Primero elegí o sacá una foto.');
   const lim=await sample.limits().catch(()=>null);if(!lim||!lim.images)return say('Esta vista no puede enviar fotos a Claude.');
@@ -2348,13 +2348,39 @@ Respondé SOLO con JSON: {"kind":"Para mostrar","summary":"","lines":[{"ja":"fra
   done({kind:S_(j.kind),summary:S_(j.summary),advice:S_(j.advice),out:mode!=='photo',at:fmtD(today),lines:(Array.isArray(j.lines)?j.lines:[]).slice(0,40).map(l=>({ja:S_(l.ja),romaji:S_(l.romaji),es:S_(l.es),price:S_(l.price),note:S_(l.note)}))});
  }catch(e){clearTimeout(to);console.error('[Go-Trips] Traducción con IA falló:',e&&e.code||e,e);
   if(mode!=='photo'&&(ctl.timedOut||trFallbackOK(e))){say('La IA no respondió. Probando con el traductor automático…');
-   try{const out=await myMemory(val('tr-t'),c.lang);done({kind:'Para mostrar',summary:'',advice:'',out:true,at:fmtD(today),lines:[{ja:S_(out),romaji:'',es:S_(val('tr-t')),price:'',note:'Traducción automática (MyMemory): revisala si es algo importante.'}]});return}
-   catch(e2){console.error('[Go-Trips] MyMemory también falló:',e2)}}
+   try{const o=await autoTr(val('tr-t'),c.lang);done({kind:'Para mostrar',summary:'',advice:'',out:true,at:fmtD(today),lines:[{ja:S_(o.text),romaji:S_(o.rom),es:S_(val('tr-t')),price:'',note:'Traducción automática ('+o.src+'): revisala si es algo importante.'}]});return}
+   catch(e2){console.error('[Go-Trips] El traductor automático también falló:',e2)}}
   if(e&&e.code==='cancelled'&&!ctl.timedOut)return;
   say(ctl.timedOut?'La IA tardó demasiado y el traductor automático no respondió. Revisá la conexión y probá de nuevo.':errMsg(e))}
 }
 // Errores en los que conviene pasar al traductor automático (IA saturada, límite, sin conexión, respuesta rota)
 function trFallbackOK(e){const c=e&&(e.code||e.status||e.name);return ['upstream_error','rate_limited','ai_conn','offline','empty_completion','invalid_json','quota','no_key',429,503,529,'AbortError','TypeError'].includes(c)||!c}
+// Traductor automático de respaldo: Google (trae la pronunciación en letras latinas) y si no, MyMemory.
+const trCode=lang=>{const l=(lang||'en').split('-');return l[0]==='zh'?lang:l[0]};
+async function gtxTr(q,lang){const ctl=new AbortController(),h=setTimeout(()=>ctl.abort(),10e3);
+ try{const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=es&dt=t&dt=rm&tl='+enc(trCode(lang))+'&q='+enc(String(q).slice(0,480)),{signal:ctl.signal});
+  if(!r.ok)throw{code:'gtx_'+r.status};const j=await r.json(),rows=(j&&j[0])||[];
+  const text=rows.filter(x=>x&&typeof x[0]==='string').map(x=>x[0]).join('').trim(),rr=rows.find(x=>x&&x[0]==null&&typeof x[2]==='string');
+  if(!text)throw{code:'gtx_empty'};return{text,rom:rr?rr[2].trim():''}}finally{clearTimeout(h)}}
+async function autoTr(q,lang){let o=null;
+ try{o=await gtxTr(q,lang);o.src='Google'}catch(e){console.error('[Go-Trips] Google Translate falló:',e)}
+ if(!o){o={text:await myMemory(q,lang),rom:'',src:'MyMemory'}}
+ if(!o.rom)o.rom=romanize(o.text,lang);return o}
+// Pronunciación aproximada sin internet: kana japonés (Hepburn) y hangul coreano. Si hay kanji, no se arriesga.
+function romanize(t,lang){t=String(t||'');const b=(lang||'').split('-')[0];
+ if(b==='ja'){if(/[\u4e00-\u9fff]/.test(t))return '';
+  const h=t.replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+  const M={'きゃ':'kya','きゅ':'kyu','きょ':'kyo','しゃ':'sha','しゅ':'shu','しょ':'sho','ちゃ':'cha','ちゅ':'chu','ちょ':'cho','にゃ':'nya','にゅ':'nyu','にょ':'nyo','ひゃ':'hya','ひゅ':'hyu','ひょ':'hyo','みゃ':'mya','みゅ':'myu','みょ':'myo','りゃ':'rya','りゅ':'ryu','りょ':'ryo','ぎゃ':'gya','ぎゅ':'gyu','ぎょ':'gyo','じゃ':'ja','じゅ':'ju','じょ':'jo','びゃ':'bya','びゅ':'byu','びょ':'byo','ぴゃ':'pya','ぴゅ':'pyu','ぴょ':'pyo','ふぁ':'fa','ふぃ':'fi','ふぇ':'fe','ふぉ':'fo','てぃ':'ti','でぃ':'di','うぃ':'wi','うぇ':'we','ちぇ':'che','しぇ':'she','じぇ':'je'};
+  const K='あa い i う u え e お o か ka き ki く ku け ke こ ko さ sa し shi す su せ se そ so た ta ち chi つ tsu て te と to な na に ni ぬ nu ね ne の no は ha ひ hi ふ fu へ he ほ ho ま ma み mi む mu め me も mo や ya ゆ yu よ yo ら ra り ri る ru れ re ろ ro わ wa を o ん n が ga ぎ gi ぐ gu げ ge ご go ざ za じ ji ず zu ぜ ze ぞ zo だ da ぢ ji づ zu で de ど do ば ba び bi ぶ bu べ be ぼ bo ぱ pa ぴ pi ぷ pu ぺ pe ぽ po ぁ a ぃ i ぅ u ぇ e ぉ o ゔ vu'.replace('あa','あ a').split(' ');
+  for(let i=0;i<K.length;i+=2)M[K[i]]=K[i+1];
+  let out='',dbl=false;for(let i=0;i<h.length;i++){const c=h[i];if(c==='っ'){dbl=true;continue}
+   if(c==='ー'){out+=out.slice(-1);continue}let r=M[h.slice(i,i+2)];if(r)i++;else r=M[c];
+   if(r==null){out+=({'。':'. ','、':', ','？':'?','！':'!','　':' '})[c]||c;dbl=false;continue}
+   if(dbl){out+=r[0]==='c'?'t':r[0];dbl=false}out+=r}
+  return out.replace(/n(?=[aiueoy])/g,"n'").replace(/\s+/g,' ').trim().replace(/^./,x=>x.toUpperCase())}
+ if(b==='ko'){const I='g kk n d tt r m b pp s ss  j jj ch k t p h'.split(' '),V='a ae ya yae eo e yeo ye o wa wae oe yo u wo we wi yu eu ui i'.split(' '),F=' k k k n n n t l k m l l l p l m p p t t ng t t k t p t'.split(' ');
+  return t.replace(/[\uac00-\ud7a3]/g,ch=>{const n=ch.charCodeAt(0)-0xac00;return I[Math.floor(n/588)]+V[Math.floor(n%588/28)]+F[n%28]}).trim()}
+ return ''}
 // MyMemory: traductor gratuito, sin clave. langpair es|<idioma del país activo> (ja, ko, zh-CN, pt-BR…)
 async function myMemory(q,lang){const l=(lang||'en').split('-'),tl=l[0]==='zh'||l[0]==='pt'?lang:l[0];
  const ctl=new AbortController(),h=setTimeout(()=>ctl.abort(),12e3);
@@ -2629,7 +2655,7 @@ document.addEventListener('change',e=>{
  if(e.target.id==='fw-f'&&e.target.files[0]){setWPhoto(e.target.files[0]);e.target.value=''}
  if(e.target.id==='fm-f'&&e.target.files.length){addPhotos([...e.target.files]);e.target.value=''}
  if((e.target.id==='trx-f'||e.target.id==='trx-cam')&&e.target.files[0]){TRX=e.target.files[0];const v=document.getElementById('trx-v');if(TRXU)try{URL.revokeObjectURL(TRXU)}catch(x){}TRXU='';try{TRXU=URL.createObjectURL(TRX)}catch(x){}
-  e.target.value='';if(v){v.innerHTML=trxPrev();v.parentElement.classList.add('has')}}
+  e.target.value='';if(v){v.innerHTML=trxPrev();v.parentElement.hidden=false}}
  if(e.target.id==='budget'){const t=T(),b=parseFloat(e.target.value.replace(',','.'));if(t&&b>=0){t.budget=b;render()}}});
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target.id,t=T();

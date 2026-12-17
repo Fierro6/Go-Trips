@@ -7,7 +7,9 @@ const LF=process.env.LEAFLET||'/tmp/claude-0/s/527891256346/scratchpad/lf/packag
  await p.route(/cdnjs.*leaflet.*\.js$/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(LF+'leaflet.js')}));
  await p.route(/cdnjs.*leaflet.*\.css$/,r=>r.fulfill({contentType:'text/css',body:fs.readFileSync(LF+'leaflet.css')}));
  let nq=0;await p.route(/nominatim/,async r=>{nq++;await new Promise(o=>setTimeout(o,150));r.fulfill({contentType:'application/json',body:JSON.stringify([{lat:String(35.6+nq*0.004),lon:String(139.7+nq*0.004)}])})});
- await p.route(/mymemory/,r=>{const u=new URL(r.request().url());r.fulfill({contentType:'application/json',body:JSON.stringify({responseStatus:200,responseData:{translatedText:'[MM '+u.searchParams.get('langpair')+'] '+u.searchParams.get('q')}})})});
+ let gtxOK=true;await p.route(/translate\.googleapis/,r=>gtxOK?r.fulfill({contentType:'application/json',body:JSON.stringify([[['これより大きいものはありますか？','¿Hay más grande?',null,null,10],[null,null,'Kore yori ōkii mono wa arimasu ka?']],null,'es'])}):r.fulfill({status:302,headers:{location:'https://www.google.com/sorry/'},body:''}));
+ await p.route(/google\.com\/sorry/,r=>r.fulfill({contentType:'text/html',body:'<html>captcha</html>'}));
+ await p.route(/mymemory/,r=>{const u=new URL(r.request().url());r.fulfill({contentType:'application/json',body:JSON.stringify({responseStatus:200,responseData:{translatedText:u.searchParams.get('q')==='Gracias'?'ありがとう':'[MM] x'}})})});
  await p.route('https://affosxbpirgxlmodptrv.supabase.co/functions/v1/**',r=>{const t=r.request().postData()||'';
   if(t.includes('Traducí'))return r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'overloaded'})});
   r.fulfill({contentType:'application/json',body:JSON.stringify({text:JSON.stringify({places:[]})})})});
@@ -26,13 +28,16 @@ const LF=process.env.LEAFLET||'/tmp/claude-0/s/527891256346/scratchpad/lf/packag
  await p.click('#modal [data-close]');await p.waitForTimeout(300);
  // 2) cámara + galería
  await p.click('[data-tab=frases]');await p.waitForTimeout(300);
- const pick=await p.evaluate(()=>[...document.querySelectorAll('.trpick input')].map(i=>i.id+':'+i.accept+':'+(i.getAttribute('capture')||'-')));
+ const box0=await p.evaluate(()=>document.getElementById('trx-box').hidden);const pick=await p.evaluate(()=>[...document.querySelectorAll('.trpick input')].map(i=>i.id+':'+i.accept+':'+(i.getAttribute('capture')||'-')));
  await p.setInputFiles('#trx-cam',{name:'menu.png',mimeType:'image/png',buffer:fs.readFileSync(process.argv[3])});await p.waitForTimeout(200);
  const prev=await p.evaluate(()=>({has:document.querySelector('.drop').classList.contains('has'),img:!!document.querySelector('#trx-v img'),txt:document.querySelector('#trx-v b').textContent}));
- console.log('2 foto: inputs',pick.join(' '),'| vista previa',JSON.stringify(prev));
+ console.log('2 foto: caja oculta al inicio',box0,'| inputs',pick.join(' '),'| vista previa',JSON.stringify(prev));
  // 3) traducción con IA saturada → MyMemory
  await p.fill('#tr-t','¿Dónde está la estación?');await p.click('[data-trtext]');await p.waitForTimeout(1500);
  console.log('3 traducción:',await p.evaluate(()=>[...document.querySelectorAll('#tr-r .tr-line')].map(x=>x.textContent).join(' | ').slice(0,160)),'| consola:',logs.filter(x=>/Traducción/.test(x)).length?'error logueado':'sin log');
+ gtxOK=false;await p.fill('#tr-t','Gracias');await p.click('[data-trtext]');await p.waitForTimeout(1500);
+ console.log('3b sin Google:',await p.evaluate(()=>document.querySelector('#tr-r .tr-line').textContent.slice(0,120)));
+ const box=await p.evaluate(()=>({caja:!document.getElementById('trx-box').hidden}));console.log('2b caja tras foto:',JSON.stringify(box));
  // 4) Escuchar: web y nativo simulado
  await p.click('[data-say="0"]');await p.waitForTimeout(300);
  await p.evaluate(()=>{window.__tts=[];window.Capacitor=Object.assign(window.Capacitor||{},{isNativePlatform:()=>true,isPluginAvailable:n=>n==='TextToSpeech',registerPlugin:n=>({stop:async()=>{__tts.push('stop')},isLanguageSupported:async o=>{__tts.push('lang:'+o.lang);return{supported:true}},speak:async o=>{__tts.push('speak:'+o.lang+':'+o.text)},openInstall:async()=>{}})})});
