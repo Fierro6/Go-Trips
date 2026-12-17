@@ -569,6 +569,39 @@ nav.tabs button.on{color:var(--terracota)}
  .btn:active,.trip:active,.dcard:active,.wal:active,.fl:active,.chip:active,.ab:active,.mrow:active,.pick2:active,.daylink:active,.hero:active,.fab:active,.wz-next:active,.wz-gen:active,.wz-back:active,.switch:active,.gear:active,.city:active,.cats button:active,nav.tabs button:active,.hcard:active,.seg button:active,.stepper button:active,.sheet>*:active{transform:none}
  .flyload .fl-pl{animation:none;transform:translateX(106px)}.skel i{animation:none}
 }
+/* ══ Bienvenida / registro (estilo editorial) ══ */
+.welcome{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;max-width:100%;margin:0;z-index:20;overflow-x:hidden;overflow-y:auto;background:var(--bg);color:var(--ink);display:block;box-sizing:border-box}
+.wwrap{min-height:100%;width:100%;max-width:440px;margin:0 auto;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + clamp(20px,5vh,44px)) 22px calc(env(safe-area-inset-bottom,0px) + 22px)}
+.whead{display:grid;justify-items:center;gap:6px;text-align:center}
+.wicon{width:72px;height:72px;border-radius:18px;display:block}
+.wname{font:900 30px/1.1 var(--hf);letter-spacing:-.02em;color:#1E2E3E;margin-top:8px}
+.wtag{font:700 11.5px var(--hf);letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
+.wart{width:100%;max-width:300px;margin:clamp(10px,2.5vh,24px) auto 0;border-radius:20px}
+.wart img{display:block;width:100%;height:auto;max-height:28vh;object-fit:contain}
+.welcome .wbody{padding:clamp(12px,2.5vh,24px) 0 0;max-width:none;width:100%;text-align:center;margin:0}
+.welcome .wbody h1{font:900 clamp(26px,7.4vw,32px)/1.15 var(--hf);letter-spacing:-.02em;margin:0 0 8px;color:var(--ink)}
+.welcome .wbody p{font-size:15.5px;line-height:1.5;margin:0 auto 18px;color:var(--mute);max-width:340px}
+.welcome .wtabs{background:#EAE3D5;border-radius:999px;padding:4px;margin:0 0 16px;gap:4px}
+.welcome .wtabs button{border-radius:999px;padding:10px 8px;font:700 14.5px var(--hf);color:#5C6B7A;background:transparent}
+.welcome .wtabs button[aria-pressed=true]{background:#F7F3EA;color:#1E2E3E;box-shadow:0 1px 2px rgba(30,46,62,.12)}
+.welcome .wform{gap:8px}
+.welcome .wform label{font:700 13px var(--hf);color:var(--mute);margin-top:4px}
+.welcome .wform input{border:1px solid var(--edge);border-radius:14px;padding:13px 14px;font-size:16px;background:var(--paper);color:var(--ink)}
+.welcome .wform input:focus{outline:2px solid color-mix(in srgb,var(--terracota) 55%,transparent);outline-offset:0;border-color:transparent}
+.welcome .wgo{display:flex;width:100%;justify-content:center;align-items:center;gap:10px;margin-top:10px;border:0;border-radius:14px;padding:15px;min-height:52px;font:800 16.5px var(--hf);color:#fff;background:var(--terracota);box-shadow:none}
+.welcome .wgo svg{width:20px;height:20px}
+.welcome .wsec{display:flex;width:100%;justify-content:center;align-items:center;gap:10px;margin-top:10px;min-height:50px;border:1.5px solid #1E2E3E;background:transparent;border-radius:14px;padding:13px;font:700 15.5px var(--hf);color:var(--ink)}
+.welcome .wskip{display:block;margin:10px auto 0;border:0;background:none;color:var(--mute);font-size:14px;text-decoration:underline;padding:6px}
+.welcome .wmsg{background:color-mix(in srgb,var(--ocre) 18%,var(--paper));color:var(--ink)}
+.wlegal{font-size:12.5px!important;color:var(--mute)!important;margin:16px auto 0!important;line-height:1.45}
+.wlegal a{color:inherit;text-decoration:underline}
+:root[data-look=dark] .wname{color:#F4F6F8}
+:root[data-look=dark] .wart{background:#161C26;border:1px solid var(--edge);padding:12px}
+:root[data-look=dark] .welcome .wtabs{background:#161C26}
+:root[data-look=dark] .welcome .wtabs button{color:#94A3B8}
+:root[data-look=dark] .welcome .wtabs button[aria-pressed=true]{background:#1E2633;color:#F4F6F8;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+:root[data-look=dark] .welcome .wsec{border-color:rgba(255,255,255,.2)}
+@media (max-height:640px){.wart img{max-height:20vh}.wicon{width:56px;height:56px}.wname{font-size:26px}}
 </style>
 
 <div id="splash" aria-hidden="true"><div class="sp-c"><img class="sp-ic" src="data:image/jpeg;base64,__ICON__" alt=""><div class="sp-r"><svg viewBox="0 0 220 64"><defs><mask id="spm" maskUnits="userSpaceOnUse"><path class="sp-mask" d="M12 48 C 60 4, 150 4, 206 36"/></mask></defs><path id="sp-path" class="sp-route" mask="url(#spm)" d="M12 48 C 60 4, 150 4, 206 36"/><circle class="sp-pin" cx="12" cy="48" r="5"/><circle class="sp-pin" cx="206" cy="36" r="5" opacity=".0"/></svg><span class="sp-plane"><svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" fill="currentColor"/></svg></span></div></div></div>
@@ -615,7 +648,7 @@ const MOTION=(()=>{
  let seen=false;try{seen=sessionStorage.getItem('go-splash')==='1';sessionStorage.setItem('go-splash','1')}catch(e){}
  const t0=performance.now(),at=ms=>Math.max(0,ms-(performance.now()-t0));
  const reveal=()=>{MOTION.splashing=false;const w=document.getElementById('welcome'),band=document.getElementById('band'),view=document.getElementById('view');
-  const els=w&&!w.hidden&&w.children.length?[...w.querySelectorAll('.wtop > *, .wbody > *, .wcard, form')].slice(0,8):[...(band?band.children:[]),...(view?view.querySelectorAll('.pad > .toprow, .pad > p, .trip, .pad > .card, .dash > *, .strip, .list > li'):[])];
+  const els=w&&!w.hidden&&w.children.length?[...w.querySelectorAll('.whead, .wart, .wbody > *')].slice(0,9):[...(band?band.children:[]),...(view?view.querySelectorAll('.pad > .toprow, .pad > p, .trip, .pad > .card, .dash > *, .strip, .list > li'):[])];
   MOTION.cascade(els.slice(0,14),{step:50,dy:12,dur:MOTION.dur.screen})};
  if(seen){sp.remove();MOTION.splashing=false;return}
  if(MOTION.reduced()){sp.classList.add('rm');setTimeout(()=>{sp.classList.add('out');reveal();setTimeout(()=>sp.remove(),320)},at(650));return}
@@ -783,21 +816,26 @@ const pill=t=>{const n=diffD(today,t.start);return n>0?`Faltan ${n} días`:(toda
 
 const TABS=[['hoy','Hoy','<path d="M4 6h16v14H4z"/><path d="M4 10h16M9 3v5M15 3v5"/>'],['viaje','Mi viaje','<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/>'],['hoteles','Reservas','<path d="M3 20V8l9-5 9 5v12"/><path d="M9 20v-6h6v6"/>'],['gastos','Gastos','<circle cx="12" cy="12" r="8"/><path d="M9 9l3 4 3-4M9 13h6M9 16h6M12 13v5"/>'],['frases','Traducir','<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>']];
 
-const WIMG='data:image/jpeg;base64,__WELCOME__',WICON='data:image/jpeg;base64,__ICON__';
+const WIMG='data:image/webp;base64,__WELCOME__',WICON='data:image/jpeg;base64,__ICON__';
 function renderWelcome(){const w=document.getElementById('welcome');if(!S.welcome){w.hidden=true;w.innerHTML='';return}
  w.hidden=false;const n=TRIPS.length;
+ const head=`<header class="whead"><img class="wicon" src="${WICON}" alt="" width="72" height="72"><b class="wname">Go-Trips</b><small class="wtag">Planificador de viajes</small></header>
+ <div class="wart"><img src="${WIMG}" alt="Mapa del mundo con una ruta punteada, un avión y sellos de pasaporte"></div>`;
+ const legal=`<p class="wlegal">Al continuar, aceptás los <a href="https://fierro6.github.io/Go-Trips/terminos.html" target="_blank" rel="noopener">Términos de Servicio</a> y la <a href="https://fierro6.github.io/Go-Trips/privacidad.html" target="_blank" rel="noopener">Política de Privacidad</a>.</p>`;
+ const mail='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
  if(window.GO_NATIVE&&!SB&&!load('nocloud',false)){const nw=WAUTH==='new';
- w.innerHTML=`<div class="wtop"><div class="wlogo"><img src="${WICON}" alt=""><span><b>Go-Trips</b><small>PLANIFICADOR DE VIAJES</small></span></div><img class="wimg wimgs" src="${WIMG}" alt="Ilustración de un camino entre una ciudad, el mar y la montaña"></div>
- <div class="wbody"><h1>${nw?'Creá tu cuenta':'Bienvenido de nuevo'}</h1><p>${nw?'Con tu cuenta, tus viajes y fotos quedan guardados y iguales en el teléfono y en la compu.':'Entrá con tu mail y contraseña para traer tus viajes.'}</p>
+ w.innerHTML=`<div class="wwrap">${head}
+ <div class="wbody"><h1>${nw?'Creá tu cuenta':'Bienvenido de nuevo'}</h1><p>${nw?'Tus viajes, itinerarios y fotos siempre sincronizados entre tu teléfono y tu computadora.':'Entrá con tu correo y contraseña para traer tus viajes.'}</p>
  <div class="wtabs" role="group"><button type="button" data-wauth="new" aria-pressed="${nw}">Crear cuenta</button><button type="button" data-wauth="in" aria-pressed="${!nw}">Ya tengo cuenta</button></div>
- <form id="fsbw" class="wform"><label for="sbw-e">Mail</label><input id="sbw-e" type="email" required autocomplete="email" placeholder="vos@mail.com" value="${esc(WMAIL)}">
+ <form id="fsbw" class="wform"><label for="sbw-e">Correo electrónico</label><input id="sbw-e" type="email" required autocomplete="email" placeholder="vos@mail.com" value="${esc(WMAIL)}">
  <label for="sbw-p">Contraseña</label><input id="sbw-p" type="password" required minlength="6" autocomplete="${nw?'new-password':'current-password'}" placeholder="${nw?'Al menos 6 caracteres':''}">
- <div class="wmsg" id="sbw-s" hidden></div><button class="wgo">${nw?'Crear cuenta':'Entrar'} <span aria-hidden="true">→</span></button></form>
- ${nw?'':'<button type="button" class="wskip" style="margin-top:10px" data-sbforgot="w">Me olvidé la contraseña</button><br>'}<button class="wskip" data-nocloud="1">Seguir sin cuenta (solo en este equipo)</button></div>`;return}
- w.innerHTML=`<div class="wtop"><div class="wlogo"><img src="${WICON}" alt=""><span><b>Go-Trips</b><small>PLANIFICADOR DE VIAJES</small></span></div><img class="wimg" src="${WIMG}" alt="Ilustración de un camino entre una ciudad, el mar y la montaña"></div>
+ <div class="wmsg" id="sbw-s" hidden></div><button class="wgo">${mail}${nw?'Crear con correo electrónico':'Entrar'}</button></form>
+ ${nw?'':'<button type="button" class="wskip" data-sbforgot="w">Me olvidé la contraseña</button>'}<button type="button" class="wsec" data-nocloud="1">Seguir sin cuenta (solo en este equipo)</button>
+ ${legal}</div></div>`;return}
+ w.innerHTML=`<div class="wwrap">${head}
  <div class="wbody"><h1>Tu viaje perfecto, paso a paso</h1><p>Armá tu itinerario día por día, guardá tus reservas y descubrí rutas y lugares a tu medida.</p>
  <button class="wgo" data-wgo="1">${n?'Ir a mis viajes':'Empezar a planificar'} <span aria-hidden="true">→</span></button>
- <button class="wsec" data-wimport="1">${n?'Crear un viaje nuevo':'Importar un itinerario'}</button></div>`}
+ <button class="wsec" data-wimport="1">${n?'Crear un viaje nuevo':'Importar un itinerario'}</button>${legal}</div></div>`}
 const SUPA_URL='https://affosxbpirgxlmodptrv.supabase.co',SUPA_KEY='sb_publishable_A9LK9YApK0HKlz4d75SJpw_gWwiXyyS';
 let SB=load('sb',null),SBMAIL='',WAUTH='new',WMAIL='';
 const cloudOn=()=>!!(window.GO_NATIVE&&SB&&SB.user);
