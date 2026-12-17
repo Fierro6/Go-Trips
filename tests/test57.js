@@ -33,7 +33,7 @@ const {chromium}=require('playwright');const {mock}=require('./mock2.js');const 
  console.log('2 traductor: japonés visible en Japón',jpSeen,'| en Dubái',JSON.stringify(dx));
  // 3) links de Maps + 4) mapa de cabecera
  await p.click('[data-tab=hoy]');await p.waitForTimeout(800);
- const links=await p.evaluate(()=>[...document.querySelectorAll('.acts1 a.ab')].map(a=>decodeURIComponent(a.href.split('query=')[1])));
+ const links=[];for(const id of ['ix1','ix2','ix3']){await p.click(`[data-more="${id}"]`);await p.waitForTimeout(200);links.push(await p.evaluate(()=>decodeURIComponent(document.querySelector('#modal .sheet a').href.split('query=')[1])));await p.evaluate(()=>window.__go.closeM())}
  const hdr=await p.evaluate(()=>{const e=document.getElementById('dmapbg');return{on:e.classList.contains('on'),tiles:e.querySelectorAll('img').length,pins:e.querySelectorAll('.dpin').length,z:(e.querySelector('img')||{src:''}).src.split('/tile/')[1]}});
  await p.screenshot({path:'/tmp/claude-0/s/527891256346/scratchpad/t57c.png'});
  console.log('3 links Mapa:',links.join(' | '));console.log('4 cabecera:',JSON.stringify(hdr));
