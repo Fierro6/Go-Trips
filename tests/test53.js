@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');const {mock}=require('./mock2.js');const path=require('path'),fs=require('fs');
 (async()=>{const b=await chromium.launch();const errs=[];const ctx=await b.newContext({viewport:{width:400,height:860}});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await mock(p);
  const tile=fs.existsSync(process.argv[3]||'')?fs.readFileSync(process.argv[3]):Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64');
- let tiles=0,geo=0;await p.route(/basemaps\.cartocdn\.com/,r=>{tiles++;r.fulfill({status:200,contentType:'image/png',body:tile})});
+ let tiles=0,geo=0;await p.route(/server\.arcgisonline\.com/,r=>{tiles++;r.fulfill({status:200,contentType:'image/png',body:tile})});
  await p.route(/nominatim\.openstreetmap\.org/,r=>{geo++;r.fulfill({status:200,contentType:'application/json',body:'[{"lat":"36.146","lon":"137.252"}]'})});
  await p.goto('file://'+process.argv[2]);await p.waitForTimeout(300);
  await p.fill('#sbw-e','matias@x.com');await p.click('[data-wauth=in]');await p.fill('#sbw-p','secreto1');await p.click('#fsbw .wgo');await p.waitForTimeout(1200);
