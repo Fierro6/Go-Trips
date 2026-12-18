@@ -767,6 +767,7 @@ nav.tabs button.on{color:var(--terracota)}
 .hero.ph .artic{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.78);color:var(--k,#4A7C9B);box-shadow:0 2px 8px rgba(0,0,0,.08)}.hero.ph .artic svg{width:24px;height:24px}
 .hero.ph .addph{z-index:1}
 [data-look=dark] .hero.ph .art{filter:brightness(.62) saturate(.8)}[data-look=dark] .hero.ph .artic{background:rgba(22,28,38,.75)}
+.hev .txtags .hvadj{margin-left:auto;display:inline-flex;align-items:center;gap:4px}.hev .txtags .hvadj svg{width:12px;height:12px}
 </style>
 
 <div id="splash" aria-hidden="true"><div class="sp-c"><img class="sp-ic" src="data:image/jpeg;base64,__ICON__" alt=""><div class="sp-r"><svg viewBox="0 0 220 64"><defs><mask id="spm" maskUnits="userSpaceOnUse"><path class="sp-mask" d="M12 48 C 60 4, 150 4, 206 36"/></mask></defs><path id="sp-path" class="sp-route" mask="url(#spm)" d="M12 48 C 60 4, 150 4, 206 36"/><circle class="sp-pin" cx="12" cy="48" r="5"/><circle class="sp-pin" cx="206" cy="36" r="5" opacity=".0"/></svg><span class="sp-plane"><svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" fill="currentColor"/></svg></span></div></div></div>
@@ -1351,7 +1352,7 @@ function itemCmpHTML(t,i,WD){const [a]=(i.t||'').split(' - '),kk=guessKind(i),mv
  return `<li class="item cmp${mv?' tx':''}${i.visited?' visited':''}" data-iid="${esc(i.id)}" style="--mc:${col}"><button type="button" class="swdel" data-askdel="${esc(i.id)}" tabindex="-1" aria-label="Borrar ${esc(i.a)}">${svgI('trash')}Borrar</button><div class="time"><b>${esc(a||'—')}</b></div><div>
  <button type="button" class="crow" data-more="${esc(i.id)}"><span class="cic">${svgI(mv?(tg?tg[2]:'Transporte'):kk)}</span><span class="ctx"><b>${esc(i.a)}</b><small>${esc(sub)}${w?' · entrada lista':''}</small></span></button>${visBtn(i)}</div></li>`}
 function hevCmpHTML(e,WD){const h=e.h,out=e.hev==='out';
- return `<li class="item cmp hev" style="--mc:var(--hotelc)"><div class="time"><b>${esc(e.t||'—')}</b></div><div><button type="button" class="crow" data-hotel="${esc(h.id)}"><span class="cic">${svgI('Hotel')}</span><span class="ctx"><b>${esc(h.n)}</b><small>Hotel · ${out?'Check-out':'Check-in'}</small></span></button></div></li>`}
+ return `<li class="item cmp hev" style="--mc:var(--hotelc)"><div class="time"><b>${esc(e.t||'—')}</b></div><div><button type="button" class="crow" data-hevmore="${esc(h.id)}|${out?'out':'in'}"><span class="cic">${svgI('Hotel')}</span><span class="ctx"><b>${esc(h.n)}</b><small>Hotel · ${out?'Check-out':'Check-in'}${e.auto?' · ajustado al vuelo':e.man?' · hora tuya':''}</small></span></button></div></li>`}
 // Punto de una parada o del hotel para el conector
 function connPt(t,x){if(x.hev){const h=x.h;return{lat:h.lat,lng:h.lng,aprox:h.geoAprox,q:h.n+', '+(h.addr||h.city||'')}}
  return{lat:x.lat,lng:x.lng,aprox:x.geoAprox,q:placeQ(t,x)}}
@@ -1383,7 +1384,7 @@ function vHoy(t,D){
  const hev=[...hotelEvents(t,t.day),...flightEvents(t,t.day)],WD=walletFor(t,t.day);
  const seq=mergeEv(its,hev),cmp=S.hv==='comp';
  const list=seq.map((i,n)=>(n?connHTML(t,seq[n-1],i):'')+(i.hev?(cmp?hevCmpHTML(i,WD):hevHTML(i,WD)):i.fev?(cmp?fevCmpHTML(t,i):fevHTML(t,i,WD)):cmp?itemCmpHTML(t,i,WD):itemHTML(t,i,WD))).join('');
- const hvbar=its.length?`<div class="hvbar"><span class="muted hvn">${its.some(i=>i.visited)?`<b>${its.filter(i=>i.visited).length}/${its.length}</b> visitadas`:`${its.length} ${its.length===1?'parada':'paradas'}`}</span><div class="seg2" role="group" aria-label="Vista del día"><button type="button" data-hv="det" class="${cmp?'':'on'}" aria-pressed="${!cmp}">${svgI('image')}Detallada</button><button type="button" data-hv="comp" class="${cmp?'on':''}" aria-pressed="${cmp}">${svgI('list')}Compacta</button></div></div>`:'';
+ const hvbar=its.length||hev.length?`<div class="hvbar"><span class="muted hvn">${its.some(i=>i.visited)?`<b>${its.filter(i=>i.visited).length}/${its.length}</b> visitadas`:its.length?`${its.length} ${its.length===1?'parada':'paradas'}`:''}</span><div class="seg2" role="group" aria-label="Vista del día"><button type="button" data-hv="det" class="${cmp?'':'on'}" aria-pressed="${!cmp}">${svgI('image')}Detallada</button><button type="button" data-hv="comp" class="${cmp?'on':''}" aria-pressed="${cmp}">${svgI('list')}Compacta</button></div></div>`:'';
  const empty=emptyState({ic:'cal',t:'Este día está vacío',d:t.hotels.length?'Sumá atracciones, restaurantes, cafés o ideas cerca para armar el día.':'Conviene empezar cargando los hoteles: así cada día sabe en qué ciudad estás.',a:['+ Agregar parada','data-fab="1"'],a2:t.hotels.length?null:['+ Cargar hotel','data-addhotel="1"']});
  const h=hotelFor(t,t.day),done=t.done.includes(t.day);
  return `<div class="pad hoyv"><div id="nownext">${nowNextHTML(t)}</div><div class="strip">${strip}</div>
@@ -1757,7 +1758,7 @@ let rCtl=null;
 function nextSteps(t){const n=new Date(),cur=n.getHours()*60+n.getMinutes(),L=[];
  for(let d=today;d<=t.end;d=addD(d,1)){
   byDay(t,d).forEach(i=>{if(i.visited)return;const [a,b]=(i.t||'').split(' - '),s0=mins(a),e0=b?mins(b):s0+60;L.push({k:'i',i,d,s:s0<9999?s0:1439,e:s0<9999?e0:1440,tm:s0<9999?a.trim():''})});
-  t.hotels.forEach(h=>{if(h.ci===d){const s0=mins(h.checkin);L.push({k:'h',h,d,s:s0<9999?s0:900,e:s0<9999?s0:900,tm:s0<9999?h.checkin:''})}});
+  t.hotels.forEach(h=>{if(h.ci===d){const v=hevTime(t,h,'in'),ok=mins(v.t)<9999,s0=ok?v.s:900;L.push({k:'h',h,d,s:s0,e:s0,tm:ok?v.t:''})}});
   (t.flights||[]).forEach(f=>{if(fDate(f.dep)===d){const s0=mins(fTime(f.dep));L.push({k:'f',f,d,s:s0,e:s0,tm:fTime(f.dep)})}});
   if(L.filter(x=>x.d>today||x.e>cur).length>3)break}
  L.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:x.s-y.s);
@@ -2429,15 +2430,38 @@ ${text?'TEXTO:\n'+text:''}`;
 function drawFI(){document.getElementById('fi2-r').innerHTML=`<b>Encontré ${FI.list.length} ${FI.list.length===1?'vuelo':'vuelos'}</b>`+FI.list.map((f,i)=>`<label class="bk"><input type="checkbox" data-fion="${i}" ${f.on?'checked':''}><span><b>${esc(fName(f))}</b> · ${esc(f.from.code)} → ${esc(f.to.code)}<br><span class="muted">${fmtD(fDate(f.dep))} ${esc(fTime(f.dep))} → ${fmtD(fDate(f.arr))} ${esc(fTime(f.arr))}${f.conf?' · '+esc(f.conf):''}</span>${f.dup?'<br><span class="rev">Ya está cargado</span>':''}</span></label>`).join('');
  const b=document.getElementById('fi2-add'),n=FI.list.filter(f=>f.on).length;b.hidden=!n;b.textContent='Agregar '+n+' '+(n===1?'vuelo':'vuelos')+' al viaje'}
 const chipCity=s=>/[\u3040-\u9fff\uac00-\ud7af]/.test(s)?s.slice(0,4):(String(s).split(/[\s,]+/).filter(w=>w.length>2).pop()||String(s)).slice(0,7);
+// Hora del check-in/out en el día: la que elegiste vos › la que pide el vuelo de ese día › la del hotel
+const fIntl=f=>!(f.from&&f.to&&f.from.country&&f.to.country&&f.from.country===f.to.country);
+const rMin=o=>o&&o.route&&o.route.options&&o.route.options[0]&&num(o.route.options[0].minutes)||0;
+function hevTime(t,h,kind){const out=kind==='out',d=out?h.co:h.ci,man=out?h.outAt:h.inAt,pol=out?h.checkout:h.checkin,ps=mins(pol);
+ if(man&&mins(man)<9999)return{t:man,s:mins(man),man:1};
+ const fs=t.flights||[];
+ if(out){const f=fs.filter(f=>fDate(f.dep)===d&&mins(fTime(f.dep))<9999).sort((a,b)=>a.dep<b.dep?-1:1)[0];
+  if(f){const dep=mins(fTime(f.dep)),lead=fIntl(f)?180:120,tr=rMin(f.go)||45,lv=Math.floor((dep-lead-tr)/5)*5;
+   if(lv<(ps<9999?ps:1440)){const s0=Math.max(0,lv);return{t:hm(s0),s:s0,auto:1,f,note:`Tu vuelo sale a las ${fTime(f.dep)}: dejá la habitación a eso de las ${hm(s0)} para llegar ${lead/60} h antes al aeropuerto${lv<0?' (salís de madrugada)':''}.`}}}
+  return{t:pol||'',s:ps<9999?ps:-1}}
+ const f=fs.filter(f=>fDate(f.arr)===d&&mins(fTime(f.arr))<9999).sort((a,b)=>a.arr<b.arr?1:-1)[0];
+ if(f){const arr=mins(fTime(f.arr)),ar=Math.ceil((arr+(fIntl(f)?75:40)+(rMin(f)||45))/5)*5;
+  if(ar>(ps<9999?ps:900)){const s0=Math.min(1435,ar);return{t:hm(s0),s:s0,auto:1,f,note:`Tu vuelo aterriza a las ${fTime(f.arr)}: llegás al hotel a eso de las ${hm(s0)}${ps<9999?' (el check-in abre a las '+esc(pol)+')':''}.`}}}
+ return{t:pol||'',s:ps<9999?ps:1500}}
 function hotelEvents(t,d){const ev=[];
- t.hotels.forEach(h=>{if(h.co===d)ev.push({hev:'out',h,t:h.checkout||'',s:mins(h.checkout)<9999?mins(h.checkout):-1});if(h.ci===d)ev.push({hev:'in',h,t:h.checkin||'',s:mins(h.checkin)<9999?mins(h.checkin):1500})});return ev}
+ t.hotels.forEach(h=>{if(h.co===d)ev.push({hev:'out',h,...hevTime(t,h,'out')});if(h.ci===d)ev.push({hev:'in',h,...hevTime(t,h,'in')})});return ev}
+function hevMore(t,id,kind){const h=t.hotels.find(x=>x.id===id);if(!h)return;const out=kind==='out',e=hevTime(t,h,kind),L=out?'check-out':'check-in';
+ modal(`<div class="show" style="align-content:start;gap:12px"><h2 class="sec" style="margin:0">${out?'Check-out':'Check-in'} · ${esc(h.n)}</h2>
+ <p class="muted" style="margin:0">${e.man?'Hora elegida por vos.':e.auto?esc(e.note):(out?h.checkout:h.checkin)?'Hora del hotel: '+esc(out?h.checkout:h.checkin)+'.':'El hotel no tiene hora cargada.'}</p>
+ <div class="conv" style="grid-template-columns:1fr auto;align-items:end"><div class="field"><label for="hv-t">Hora del ${L}</label><input id="hv-t" type="time" value="${esc(e.t||'')}"></div><button type="button" class="btn main" style="min-height:44px" data-hevset="${esc(id)}|${kind}">Guardar</button></div>
+ <div class="sheet">${e.man?`<button data-hevauto="${esc(id)}|${kind}">${svgI('spark')}Volver a la hora automática</button>`:''}<button data-hevday="${esc(id)}|${kind}">${svgI('cal')}Mover el ${L} a otro día</button><button data-hotel="${esc(id)}">${svgI('Hotel')}Ver hotel</button><button data-edithotel="${esc(id)}">${svgI('list')}Editar hotel</button></div></div>`)}
+function hevDayPick(t,id,kind){const h=t.hotels.find(x=>x.id===id);if(!h)return;const out=kind==='out',cur=out?h.co:h.ci;
+ const ok=d=>out?d>h.ci:d<h.co;
+ modal(`<div class="show" style="align-content:start;gap:10px"><h2 class="sec" style="margin:0">Mover el ${out?'check-out':'check-in'}</h2><p class="muted" style="margin:0">${esc(h.n)} · cambia las noches de la reserva.</p>
+ <div class="mvdays">${daysOf(t).map(d=>{const x=pd(d),n=out?diffD(h.ci,d):diffD(d,h.co);return `<button type="button" class="daylink" data-hevmv="${esc(id)}|${kind}|${d}" ${d===cur||!ok(d)?'disabled':''}><span><b>${DIA[x.getDay()].slice(0,3)} ${x.getDate()} ${MES[x.getMonth()]}</b><span class="muted">${esc(cityOf(t,d)[0])}</span></span><span class="muted">${d===cur?'Día actual':ok(d)?n+' '+(n===1?'noche':'noches'):''}</span></button>`}).join('')}</div></div>`)}
 function mergeEv(its,ev){const a=its.map(i=>({i,s:mins(i.t)}));ev.forEach(e=>a.push({i:e,s:e.s}));return a.sort((x,y)=>x.s-y.s).map(x=>x.i)}
 function hevHTML(e,WD){const h=e.h,out=e.hev==='out',w=WD&&WD.byHotel[h.id],n=diffD(h.ci,h.co);
- const info=out?`Dejá la habitación${h.checkout?' antes de las '+esc(h.checkout):''}. Muchos hoteles te guardan las valijas.`:`${h.checkin?'Desde las '+esc(h.checkin)+' · ':''}${h.room?esc(h.room)+' · ':''}${n} ${n===1?'noche':'noches'}`;
+ const info=e.note?esc(e.note):out?`Dejá la habitación${h.checkout?' antes de las '+esc(h.checkout):''}. Muchos hoteles te guardan las valijas.`:`${h.checkin?'Desde las '+esc(h.checkin)+' · ':''}${h.room?esc(h.room)+' · ':''}${n} ${n===1?'noche':'noches'}`;
  return `<li class="item tx hev" style="--mc:var(--hotelc)"><div class="time"><b>${esc(e.t||'—')}</b><em>${out?'Check-out':'Check-in'}</em></div><div>
- <div class="hbody"><div class="txtags"><span class="txtag">${svgI('Hotel')}Hotel</span><span class="txtag sub">${out?'Check-out':'Check-in'}</span></div><h3>${esc(h.n)}</h3></div>
+ <div class="hbody"><div class="txtags"><span class="txtag">${svgI('Hotel')}Hotel</span><span class="txtag sub">${out?'Check-out':'Check-in'}</span>${e.auto?`<em class="tzl hvadj">${svgI('Vuelo')}Ajustado al vuelo</em>`:e.man?'<em class="tzl hvadj">Hora tuya</em>':''}</div><h3>${esc(h.n)}</h3></div>
  <div class="hinfo">${info}</div>${!out&&(h.conf||w&&w.code)?`<div class="saved">Reserva ${esc(h.conf||w.code)}</div>`:''}
- <div class="acts1">${!out&&w?`<button class="ab main" data-showw="${esc(w.id)}">${svgI('ticket')}Reserva</button>`:''}<button class="ab" data-hotel="${esc(h.id)}">${svgI('Hotel')}Ver hotel</button><button class="ab" data-taxi="${esc(h.id)}">${svgI('taxi')}Taxi</button></div></div></li>`}
+ <div class="acts1">${!out&&w?`<button class="ab main" data-showw="${esc(w.id)}">${svgI('ticket')}Reserva</button>`:''}<button class="ab" data-hotel="${esc(h.id)}">${svgI('Hotel')}Ver hotel</button><button class="ab" data-taxi="${esc(h.id)}">${svgI('taxi')}Taxi</button><button class="ab more" data-hevmore="${esc(h.id)}|${out?'out':'in'}" aria-label="Más opciones del ${out?'check-out':'check-in'}">${svgI('more')}</button></div></div></li>`}
 function hotelDetail(t,id){const h=t.hotels.find(x=>x.id===id);if(!h)return;const n=diffD(h.ci,h.co);
  const rows=[['Habitación',h.room],['Huéspedes',h.guests],['Fechas',`${fmtY(h.ci)} → ${fmtY(h.co)} · ${n} ${n===1?'noche':'noches'}`],['Check-in',h.checkin?'Desde las '+h.checkin:''],['Check-out',h.checkout?'Hasta las '+h.checkout:''],['Comidas',h.meals],['Cancelación',h.cancel],['Precio',h.price&&h.cur&&h.cur!=='USD'?h.cur+' '+money(h.price)+(h.usd?' (~$'+money(h.usd)+')':''):h.usd?'$'+money(h.usd):''],['Dirección',h.addr],['En idioma local',[h.ja,h.jaAddr].filter(Boolean).join(' · ')],['Teléfono',h.phone]].filter(r=>r[1]);
  modal(`<div class="show" style="align-content:start;gap:4px">${h.photo?`<img class="hphoto" src="${esc(imgSrc(h.photo))}" alt="Foto de ${esc(h.n)}">`:''}
@@ -3037,6 +3061,11 @@ document.addEventListener('click',e=>{
  else if(ds.hv){S.hv=ds.hv==='comp'?'comp':'det';save('hv',S.hv);render()}
  else if(ds.vis){const i=t.items.find(x=>x.id===ds.vis);if(i){if(i.visited)delete i.visited;else i.visited=true;render()}}
  else if(ds.mvpick){moveDayPick(t,ds.mvpick)}
+ else if(ds.hevmore){const [id,k]=ds.hevmore.split('|');hevMore(t,id,k)}
+ else if(ds.hevset){const [id,k]=ds.hevset.split('|'),h=t.hotels.find(x=>x.id===id),v=(document.getElementById('hv-t')||{}).value||'';if(h&&/^\d{2}:\d{2}$/.test(v)){const f=k==='out'?'outAt':'inAt',old=h[f];h[f]=v;closeM();render();toast((k==='out'?'Check-out':'Check-in')+' a las '+v+'.',()=>{h[f]=old;render()})}}
+ else if(ds.hevauto){const [id,k]=ds.hevauto.split('|'),h=t.hotels.find(x=>x.id===id);if(h){delete h[k==='out'?'outAt':'inAt'];closeM();render()}}
+ else if(ds.hevday){const [id,k]=ds.hevday.split('|');hevDayPick(t,id,k)}
+ else if(ds.hevmv){const [id,k,d]=ds.hevmv.split('|'),h=t.hotels.find(x=>x.id===id);if(h&&daysOf(t).includes(d)&&(k==='out'?d>h.ci:d<h.co)){const f=k==='out'?'co':'ci',old=h[f];h[f]=d;closeM();render();toast((k==='out'?'Check-out':'Check-in')+' movido al '+fmtD(d)+'.',()=>{h[f]=old;render()})}}
  else if(ds.mvday){const [id,d]=ds.mvday.split('|'),i=t.items.find(x=>x.id===id);if(i&&daysOf(t).includes(d)){const old=i.d;i.d=d;closeM();render();toast('Parada movida al '+fmtD(d)+'.',()=>{i.d=old;render()})}}
  else if(ds.delitemok){const i=t.items.find(x=>x.id===ds.delitemok),k=t.items.indexOf(i);if(i){t.items=t.items.filter(x=>x!==i);closeM();render();toast('Borraste «'+i.a.slice(0,40)+'»',()=>{t.items.splice(Math.min(k,t.items.length),0,i);render()})}}
  else if(ds.undo){const u=TOAST&&TOAST.undo;const el=document.getElementById('toast');if(el)el.hidden=true;TOAST=null;if(u)u()}
