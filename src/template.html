@@ -1447,19 +1447,27 @@ const nice125=x=>{if(!(x>0))return 0;const p=Math.pow(10,Math.floor(Math.log10(x
 function qAmts(c,r){if(!r)return '';const loc=CONVREV,L=loc?[...new Set([1,5,10,50].map(k=>nice125(k*r)))]:[5,10,20,50,100],sym=loc?c.sym:'US$';
  return L.map(v=>`<button type="button" class="qamt" data-qamt="${v}">${esc(sym)} ${v.toLocaleString('es-AR')}</button>`).join('')}
 function vGastos(t,D){
- const c=C(dayCountry(t,t.day)),r=rateOf(c.cur),hot=t.hotels.reduce((s,h)=>s+(h.usd||0),0),res=t.todo.reduce((s,x)=>s+firstNum(x.c),0),dia=t.budget*D.length,tot=hot+res+dia||1;
- const seg=[['Hoteles',hot,'var(--ai2)'],['Reservas pendientes (mínimo)',res,'var(--shu)'],[`Gasto diario ($${t.budget} × ${D.length})`,dia,'var(--ok)']];
+ const c=C(dayCountry(t,t.day)),r=rateOf(c.cur);
  const g=t.gastos.filter(x=>x.d===t.day),dyU=g.reduce((s,x)=>s+(toUSD(x.y,x.cur)||0),0),dyL=g.filter(x=>x.cur===c.cur).reduce((s,x)=>s+x.y,0);
- const P=peopleOf(t),curs=[...new Set(t.gastos.map(x=>x.cur))],allU=t.gastos.reduce((s,x)=>s+(toUSD(x.y,x.cur)||0),0),missing=curs.filter(k=>!rateOf(k));
+ const P=peopleOf(t),curs=[...new Set(t.gastos.map(x=>x.cur))],missing=curs.filter(k=>!rateOf(k));
+ // Suma real: hoteles y vuelos cargados en Reservas + todo lo anotado día por día
+ const fls=t.flights||[],hot=t.hotels.reduce((s,h)=>s+(h.usd||0),0),vue=fls.reduce((s,f)=>s+(f.usd||0),0),sinP=fls.filter(f=>!f.usd).length;
+ const byCat=k=>t.gastos.filter(y=>(CATS.includes(y.c)?y.c:'Otros')===k).reduce((a,y)=>a+(toUSD(y.y,y.cur)||0),0);
+ const seg=[['Hoteles',hot+byCat('Hotel'),'var(--ai2)'],['Vuelos',vue,'var(--ink)'],['Comida',byCat('Comida'),'var(--ok)'],['Transporte',byCat('Transporte'),'var(--amber)'],['Entradas',byCat('Entradas'),'var(--shu)'],['Compras',byCat('Compras'),'#8a5fb0'],['Otros',byCat('Otros'),'var(--mute)']];
+ const sum=seg.reduce((s,x)=>s+x[1],0),pend=t.todo.filter(x=>!x.ok).reduce((s,x)=>s+firstNum(x.c),0);
  return `<div class="pad">
  <div class="card"><h2>Conversor · ${esc(c.name)}</h2><div class="conv conv3" id="convw">${(()=>{const fu=`<div class="field" data-cf="usd"><label for="usd">Dólares (US$)</label><input id="usd" class="big" inputmode="decimal" value="10"></div>`,fl=`<div class="field" data-cf="loc"><label for="loc">${esc(c.cur)} (${esc(c.sym)})</label><input id="loc" class="big" inputmode="decimal" value="${r?Math.round(10*r*100)/100:''}"></div>`,sw=`<button type="button" class="swapi" data-convswap="1" aria-label="Invertir: ${CONVREV?'de dólares a '+esc(c.cur):'de '+esc(c.cur)+' a dólares'}">${svgI('swap')}</button>`;return CONVREV?fl+sw+fu:fu+sw+fl})()}</div>
  ${r?`<div class="qamts" id="qamts" role="group" aria-label="Montos rápidos">${qAmts(c,r)}</div>`:''}
  <div class="frow"><label for="rate">Cotización<small>${esc(c.cur)} por 1 US$</small></label><input id="rate" data-cur="${esc(c.cur)}" inputmode="decimal" value="${r||''}" placeholder="Cargá la cotización del día"></div>
  ${r?'':'<p class="muted" style="margin:6px 0 0">Buscá la cotización de hoy y cargala: así se convierten los gastos.</p>'}</div>
- <div class="card"><h2>Presupuesto del viaje</h2><div class="row"><span class="muted">Estimado total</span><b class="big">$${money(hot+res+dia)}</b></div>
- <div class="stack">${seg.map(s=>`<div style="width:${s[1]/tot*100}%;background:${s[2]}"></div>`).join('')}</div>
+ <div class="card"><h2>Gastos del viaje</h2><div class="row"><span class="muted">Total</span><b class="big">$${money(sum)}</b></div>
+ <div class="stack">${seg.map(s=>`<div style="width:${s[1]/(sum||1)*100}%;background:${s[2]}"></div>`).join('')}</div>
  <div class="legend">${seg.map(s=>`<div class="row"><span><span class="sw" style="background:${s[2]}"></span>${s[0]}</span><b class="nowrap">$${money(s[1])}</b></div>`).join('')}</div>
- <div class="frow"><label for="budget">Gasto diario estimado<small>en US$ por día</small></label><input id="budget" inputmode="decimal" value="${t.budget}"></div></div>
+ ${sinP?`<p class="muted">${sinP===1?'Hay 1 vuelo':`Hay ${sinP} vuelos`} sin precio. Cargalo en Reservas → Vuelos → Editar.</p>`:''}
+ ${pend?`<p class="muted">Aparte, por reservar (no está sumado): $${money(pend)} como mínimo.</p>`:''}
+ ${missing.length?`<p class="muted">Falta la cotización de ${esc(missing.join(', '))} para sumar esos gastos.</p>`:''}
+ ${t.gastos.some(x=>x.ex)?'<div class="btns"><button class="btn" data-clearex="1">Borrar gastos de ejemplo</button></div>':''}
+ <div class="frow"><label for="budget">Límite diario<small>en US$ por día</small></label><input id="budget" inputmode="decimal" value="${t.budget}"></div></div>
  <div class="card"><div class="dnavrow"><button class="dnav" data-step="-1" ${D.indexOf(t.day)<=0?'disabled':''} aria-label="Día anterior">‹</button><h2>Día ${fmtD(t.day)}</h2><button class="dnav" data-step="1" ${D.indexOf(t.day)>=D.length-1?'disabled':''} aria-label="Día siguiente">›</button></div><div class="row"><span class="muted nowrap">límite $${money(t.budget)}${r?' · '+esc(c.sym)+money(t.budget*r):''}</span></div>
  <div class="meter ${dyU>t.budget?'over':''}"><div style="width:${Math.min(100,dyU/(t.budget||1)*100)}%"></div></div>
  <div class="row"><span class="muted">Gastado</span><b class="nowrap">${dyL?esc(c.sym)+money(dyL)+' · ':''}$${money(dyU)}</b></div>
@@ -1467,11 +1475,7 @@ function vGastos(t,D){
  <div class="field"><label for="gn">Nota</label><input id="gn" placeholder="Almuerzo"></div>${P.length>1?`<div class="field"><label for="gby">Pagó</label><select id="gby">${P.map(p=>`<option value="${esc(p.id)}" ${p.id===SB.user.id?'selected':''}>${esc(pName(p))}${p.id===SB.user.id?' (vos)':''}</option>`).join('')}</select></div>`:''}<input type="hidden" id="gcur" value="${esc(c.cur)}"><button class="btn main" style="justify-content:center">Agregar gasto</button></form>
  ${g.map(x=>`<div class="exp"><span>${esc(x.n||x.c)} <span class="muted">· ${esc(x.c)}${x.ex?' · ejemplo':''}${P.length>1?' · pagó '+esc(pName(P.find(p=>p.id===(x.by||P[0].id)))||'?'):''}</span></span><b class="nowrap">${esc(C(Object.keys(COUNTRIES).find(k=>COUNTRIES[k][1]===x.cur)||'JP').sym)}${money(x.y)}</b><button class="x" data-del="${x.id}" aria-label="Borrar">×</button></div>`).join('')||emptyState({sm:1,ic:'money',t:'Sin gastos este día',d:'Anotá lo que vas gastando: se convierte a dólares y se compara con tu presupuesto.',a:['+ Anotar primer gasto','data-esfocus="gy"']})}
  <p class="muted">Cambiá de día con las flechas. La moneda cambia según el país de ese día.</p></div>
- <div class="card"><div class="row"><b>Total del viaje</b><b class="nowrap">$${money(allU)}</b></div>
- ${curs.map(k=>{const s=t.gastos.filter(x=>x.cur===k).reduce((a,x)=>a+x.y,0);return `<div class="row muted"><span>En ${esc(k)}</span><span class="nowrap">${money(s)}</span></div>`}).join('')}
- ${CATS.map(x=>{const s=t.gastos.filter(y=>y.c===x).reduce((a,y)=>a+(toUSD(y.y,y.cur)||0),0);return s?`<div class="row muted"><span>${x}</span><span class="nowrap">$${money(s)}</span></div>`:''}).join('')}
- ${missing.length?`<p class="muted">Falta la cotización de ${esc(missing.join(', '))} para sumar esos gastos.</p>`:''}
- ${t.gastos.some(x=>x.ex)?'<div class="btns"><button class="btn" data-clearex="1">Borrar gastos de ejemplo</button></div>':''}</div>${splitCard(t,P)}</div>`;
+ ${splitCard(t,P)}</div>`;
 }
 function guideHTML(t){
  return tripCountries(t).map(k=>{const c=C(k),p=packOf(k);if(!p.emergency&&!p.apps.length&&!p.tips.length)return '';
@@ -2391,7 +2395,7 @@ function formFlight(t,f){const x=f||{from:{},to:{country:t.country},dep:'',arr:'
  <div class="conv">${fld('ff-tc','Llega a (código)',x.to.code,'placeholder="NRT" maxlength="4" required')}${fld('ff-tn','Aeropuerto o ciudad',x.to.city||x.to.name,'placeholder="Tokio Narita"')}</div>
  <div class="conv">${fld('ff-ad','Fecha de llegada',fDate(x.arr),'type="date" required')}${fld('ff-at','Hora (local)',fTime(x.arr),'type="time" required')}</div>
  <div class="field"><label for="ff-k">País de llegada</label><select id="ff-k">${countryOpts(x.to.country||t.country)}</select></div>
- <div class="conv">${fld('ff-term','Terminal de llegada',x.tTo)}${fld('ff-seat','Asiento',x.seat)}</div>${fld('ff-conf','Código de reserva',x.conf,'autocomplete="off"')}
+ <div class="conv">${fld('ff-term','Terminal de llegada',x.tTo)}${fld('ff-seat','Asiento',x.seat)}</div>${fld('ff-conf','Código de reserva',x.conf,'autocomplete="off"')}${fld('ff-usd','Precio en US$ (si el pasaje incluye varios tramos, cargalo en uno solo)',x.usd||'','inputmode="decimal"')}
  ${btnsF(f?'Borrar vuelo':'',`data-delflight="${esc(x.id||'')}"`)}</form>`,1)}
 function saveFlight(t,f,isNew){
  t.flights=isNew?[...(t.flights||[]),f]:(t.flights||[]).map(x=>x.id===f.id?f:x);
@@ -3100,7 +3104,7 @@ document.addEventListener('submit',e=>{
   t.wallet=id?(t.wallet||[]).map(x=>x.id===id?w:x):[...(t.wallet||[]),w];closeM();render();return}
  if(f==='ffi'){if(t)runFlightImport(t);return}
  if(f==='ff'){if(!t)return;const id=val('ff-id'),old=(t.flights||[]).find(x=>x.id===id)||{};
-  const g={...old,id:id||'f'+Date.now(),airline:val('ff-air'),num:val('ff-num'),from:{...(old.from||{}),code:val('ff-fc').toUpperCase(),city:val('ff-fn')},to:{...(old.to||{}),code:val('ff-tc').toUpperCase(),city:val('ff-tn'),country:val('ff-k')},dep:val('ff-dd')+'T'+val('ff-dt'),arr:val('ff-ad')+'T'+val('ff-at'),tTo:val('ff-term'),seat:val('ff-seat'),conf:val('ff-conf')};
+  const g={...old,id:id||'f'+Date.now(),airline:val('ff-air'),num:val('ff-num'),from:{...(old.from||{}),code:val('ff-fc').toUpperCase(),city:val('ff-fn')},to:{...(old.to||{}),code:val('ff-tc').toUpperCase(),city:val('ff-tn'),country:val('ff-k')},dep:val('ff-dd')+'T'+val('ff-dt'),arr:val('ff-ad')+'T'+val('ff-at'),tTo:val('ff-term'),seat:val('ff-seat'),conf:val('ff-conf'),usd:parseFloat(val('ff-usd').replace(',','.'))||0};
   saveFlight(t,g,!id);closeM();render();return}
  if(f==='ftr'){if(t)sendTr(t,val('tr-n'));return}
  if(f==='fch'){if(t)sendChat(t,val('ch-i'));return}
