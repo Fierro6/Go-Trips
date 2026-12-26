@@ -631,7 +631,7 @@ nav.tabs button.on{color:var(--terracota)}
 .dnav:active{transform:scale(.94)}.dnav:disabled{opacity:.35}
 .rtabs{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
 .rtabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:0;border-radius:999px;background:transparent;color:var(--mute);font:700 14px inherit;font-family:inherit;cursor:pointer;transition:background-color 180ms var(--ease),color 180ms var(--ease)}
-.rtabs button svg{width:16px;height:16px}.rtabs button.on{background:var(--ink);color:var(--bg)}
+.rtabs.gtabs{grid-template-columns:repeat(2,1fr)}.rtabs button svg{width:16px;height:16px}.rtabs button.on{background:var(--ink);color:var(--bg)}
 .rtabs .n{font-size:11px;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 5px;background:var(--soft);color:var(--mute)}.rtabs button.on .n{background:rgba(255,255,255,.18);color:inherit}
 .rpad{padding-top:4px}
 /* FAB: con ícono y texto; al bajar se achica a un círculo con «+» */
@@ -1446,6 +1446,24 @@ function splitCard(t,P){if(P.length<2)return '';const paid={};P.forEach(p=>paid[
 const nice125=x=>{if(!(x>0))return 0;const p=Math.pow(10,Math.floor(Math.log10(x))),m=x/p;return (m>=5?5:m>=2?2:1)*p};
 function qAmts(c,r){if(!r)return '';const loc=CONVREV,L=loc?[...new Set([1,5,10,50].map(k=>nice125(k*r)))]:[5,10,20,50,100],sym=loc?c.sym:'US$';
  return L.map(v=>`<button type="button" class="qamt" data-qamt="${v}">${esc(sym)} ${v.toLocaleString('es-AR')}</button>`).join('')}
+// Gastos tiene dos solapas: el presupuesto (todo lo estimado) y los pagos (lo que ya está abonado)
+const PAYF=['Todo','Hoteles','Vuelos','Comida','Transporte','Entradas','Compras','Otros'];
+function payItems(t){const L=[];
+ (t.flights||[]).forEach(f=>L.push({k:'f',id:f.id,o:f,d:fDate(f.dep),cat:'Vuelos',n:(fName(f)||'Vuelo')+' '+(f.from.code||'')+' → '+(f.to.code||''),u:f.usd||0,ord:0}));
+ t.hotels.forEach(h=>L.push({k:'h',id:h.id,o:h,d:h.ci,cat:'Hoteles',n:h.n+' · '+cntL(diffD(h.ci,h.co),'noche','noches'),u:h.usd||0,ord:1}));
+ t.gastos.forEach(g=>L.push({k:'g',id:String(g.id),o:g,d:g.d,cat:g.c==='Hotel'?'Hoteles':CATS.includes(g.c)?g.c:'Otros',n:g.n||g.c,u:toUSD(g.y,g.cur)||0,loc:g.y+' '+g.cur,norate:!rateOf(g.cur),ord:2}));
+ return L.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.ord-b.ord)}
+function payHTML(t){
+ const all=payItems(t),tot=all.reduce((s,x)=>s+x.u,0),paid=all.filter(x=>x.o.paid).reduce((s,x)=>s+x.u,0);
+ const cats=PAYF.filter(c=>c==='Todo'||all.some(x=>x.cat===c));if(!cats.includes(S.payf))S.payf='Todo';
+ const L=all.filter(x=>S.payf==='Todo'||x.cat===S.payf),days=[...new Set(L.map(x=>x.d))];
+ const row=x=>`<label class="check ${x.o.paid?'on':''}"><input type="checkbox" data-pay="${x.k}|${esc(x.id)}" ${x.o.paid?'checked':''}><span><span class="nm"><b>${esc(x.n)}</b></span><br><span class="muted">${x.cat}${x.o.paid?' · pagado':''}</span></span><span class="nowrap">${x.u?'$'+money(x.u):x.norate?esc(x.loc):'<span class="muted">sin precio</span>'}</span></label>`;
+ return `<div class="card"><div class="row"><span class="muted">Falta pagar</span><b class="big">$${money(tot-paid)}</b></div>
+ <div class="meter"><div style="width:${tot?paid/tot*100:0}%"></div></div>
+ <div class="row"><span class="muted">Presupuesto del viaje</span><b class="nowrap">$${money(tot)}</b></div>
+ <div class="row"><span class="muted">Ya pagado</span><b class="nowrap" style="color:var(--ok)">− $${money(paid)}</b></div></div>
+ ${all.length?`<div class="cats">${cats.map(c=>`<button type="button" class="${S.payf===c?'on':''}" data-pf="${c}">${c}</button>`).join('')}</div>
+ ${days.map(d=>`<div class="card"><b>${fmtD(d)}</b>${L.filter(x=>x.d===d).map(row).join('')}</div>`).join('')}`:emptyState({ic:'money',t:'Nada para pagar todavía',d:'Los hoteles, vuelos y gastos que cargues aparecen acá para tildarlos cuando los pagues.'})}`}
 function vGastos(t,D){
  const c=C(dayCountry(t,t.day)),r=rateOf(c.cur);
  const g=t.gastos.filter(x=>x.d===t.day),dyU=g.reduce((s,x)=>s+(toUSD(x.y,x.cur)||0),0),dyL=g.filter(x=>x.cur===c.cur).reduce((s,x)=>s+x.y,0);
@@ -1455,7 +1473,9 @@ function vGastos(t,D){
  const byCat=k=>t.gastos.filter(y=>(CATS.includes(y.c)?y.c:'Otros')===k).reduce((a,y)=>a+(toUSD(y.y,y.cur)||0),0);
  const seg=[['Hoteles',hot+byCat('Hotel'),'var(--ai2)'],['Vuelos',vue,'var(--ink)'],['Comida',byCat('Comida'),'var(--ok)'],['Transporte',byCat('Transporte'),'var(--amber)'],['Entradas',byCat('Entradas'),'var(--shu)'],['Compras',byCat('Compras'),'#8a5fb0'],['Otros',byCat('Otros'),'var(--mute)']];
  const sum=seg.reduce((s,x)=>s+x[1],0),pend=t.todo.filter(x=>!x.ok).reduce((s,x)=>s+firstNum(x.c),0);
- return `<div class="pad">
+ const bar=`<div class="rtabs gtabs" id="rtabs" role="tablist">${[['pres','Presupuesto'],['pagos','Pagos']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${(S.gtab||'pres')===k}" class="${(S.gtab||'pres')===k?'on':''}" data-gtab="${k}">${l}</button>`).join('')}</div>`;
+ if(S.gtab==='pagos')return `${bar}<div class="pad">${payHTML(t)}</div>`;
+ return `${bar}<div class="pad">
  <div class="card"><h2>Conversor · ${esc(c.name)}</h2><div class="conv conv3" id="convw">${(()=>{const fu=`<div class="field" data-cf="usd"><label for="usd">Dólares (US$)</label><input id="usd" class="big" inputmode="decimal" value="10"></div>`,fl=`<div class="field" data-cf="loc"><label for="loc">${esc(c.cur)} (${esc(c.sym)})</label><input id="loc" class="big" inputmode="decimal" value="${r?Math.round(10*r*100)/100:''}"></div>`,sw=`<button type="button" class="swapi" data-convswap="1" aria-label="Invertir: ${CONVREV?'de dólares a '+esc(c.cur):'de '+esc(c.cur)+' a dólares'}">${svgI('swap')}</button>`;return CONVREV?fl+sw+fu:fu+sw+fl})()}</div>
  ${r?`<div class="qamts" id="qamts" role="group" aria-label="Montos rápidos">${qAmts(c,r)}</div>`:''}
  <div class="frow"><label for="rate">Cotización<small>${esc(c.cur)} por 1 US$</small></label><input id="rate" data-cur="${esc(c.cur)}" inputmode="decimal" value="${r||''}" placeholder="Cargá la cotización del día"></div>
@@ -2954,6 +2974,8 @@ document.addEventListener('click',e=>{
  else if(ds.deltrip){markDel(t.id);TRIPS=TRIPS.filter(x=>x!==t);S.tripId=null;closeM();render()}
  if(!t)return;
  if(ds.tab){S.tab=ds.tab;if(ds.rtab)S.rtab=ds.rtab;render();scrollTo(0,0)}
+ else if(ds.gtab){S.gtab=ds.gtab;render();scrollTo(0,0)}
+ else if(ds.pf){S.payf=ds.pf;render()}
  else if(ds.rtab){S.rtab=ds.rtab;render();const r=document.getElementById('rtabs');if(r&&r.getBoundingClientRect().top<0)r.scrollIntoView()}
  else if(ds.day){t.day=ds.day;render()}
  else if(ds.goday){t.day=ds.goday;S.tab='hoy';render();scrollTo(0,0)}
@@ -3069,6 +3091,7 @@ document.addEventListener('click',e=>{
 // La IA reintenta sola: mostrar en la ventana abierta que sigue intentando
 document.addEventListener('go-ai-retry',e=>{const d=e.detail||{},m=document.getElementById('modal'),st=(m&&!m.hidden?[...document.querySelectorAll('#modal .status')].find(x=>!x.hidden)||document.getElementById('wz-s'):null)||[document.getElementById('tr-s')].find(x=>x&&!x.hidden);if(!st)return;st.hidden=false;
  st.textContent=(d.code==='offline'||d.code==='ai_conn'?'Sin conexión con la IA.':'La IA está ocupada.')+' Vuelvo a probar en '+d.secs+' s (intento '+(d.n+1)+')…'+(st.id==='tr-s'?'':' Podés esperar acá; si cerrás la ventana, se cancela.')});
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.pay,t=T();if(!k||!t)return;const [c,...r]=k.split('|'),id=r.join('|'),x=(c==='f'?t.flights||[]:c==='h'?t.hotels:t.gastos).find(y=>String(y.id)===id);if(x){x.paid=e.target.checked;render()}});
 document.addEventListener('change',e=>{if(e.target.id==='fi-k'){const b=document.getElementById('fi-st');if(b)b.hidden=e.target.value!=='Transporte'}});
 document.addEventListener('change',e=>{if(e.target.id==='tr-f'){TRF=[...TRF,...e.target.files].slice(0,6);e.target.value='';trFiles()}});
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.fion!==undefined){const f=FI.list[+e.target.dataset.fion];if(f){f.on=e.target.checked;drawFI()}return}
