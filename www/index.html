@@ -698,6 +698,10 @@ nav.tabs button.on{color:var(--terracota)}
 .dv-body{overflow:auto;display:grid;place-items:center;align-content:start;gap:16px;padding:16px;background:#fff;-webkit-overflow-scrolling:touch}
 .dv-img{max-width:100%;max-height:calc(100vh - 150px);object-fit:contain;image-rendering:auto;cursor:zoom-in}.dv-img.z{max-width:none;max-height:none;width:200vw;cursor:zoom-out}
 .dv-zb{border:0;background:none;padding:0;margin:0;display:block;max-width:100%}.dv-zb.z{max-width:none}
+.bigph{cursor:zoom-in}
+.full{position:fixed;inset:0;z-index:1000;border:0;padding:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;background:#000;cursor:zoom-out}
+.full img{width:100%;height:100%;object-fit:contain;display:block}
+.full::backdrop{background:#000}
 .dv-page{background:#fff;box-shadow:0 0 0 1px #ddd}.dv-msg{padding:40px 24px;color:#333;text-align:center}
 .dv-bot{display:flex;gap:8px;justify-content:center;padding:8px 16px;border-top:1px solid #e5e5e5;background:#fff}.dv-bot .btn{background:#f1f1f1;color:#111;border-color:#ddd}
 /* Aviso sin conexión */
@@ -2280,6 +2284,10 @@ let IPH=null,QPH=null;
 async function upPhoto(f){const a=await getAssets();return a?{id:(await a.upload(await shrink(f,1600,.85))).id}:{data:await blobToData(await shrink(f,640,.72))}}
 function drawIPH(){const e=document.getElementById('fi-pv');if(e)e.innerHTML=IPH?`<div class="phprev"><img src="${esc(imgSrc(IPH))}" alt=""><div class="btns" style="margin:0"><button type="button" class="btn" data-iphdel="1">Quitar foto</button></div></div>`:''}
 function quickPhoto(id){QPH=id;let q=document.getElementById('ph-quick');if(!q){q=document.createElement('input');q.type='file';q.accept='image/*';q.id='ph-quick';q.hidden=true;document.body.appendChild(q)}q.value='';q.click()}
+// Tocar una foto la abre a pantalla completa; otro toque (o «atrás») la cierra
+document.addEventListener('click',e=>{const f=e.target.closest('.full');if(f)return f.remove();
+ const im=e.target.closest('img.bigph');if(!im)return;const d=document.createElement('dialog');d.className='full';d.setAttribute('aria-label',im.alt);
+ const c=document.createElement('img');c.src=im.src;c.alt=im.alt;d.append(c);d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal()});
 function viewPhoto(t,id){const i=t.items.find(x=>x.id===id);if(!i)return;const ph=i.photo||(i.memo&&(i.memo.photos||[])[0]);
  if(!ph&&i.wimg&&i.wimg.u)return modal(`<div class="show" style="align-content:start;gap:16px"><h2 class="sec" style="margin:0">${esc(i.a)}</h2><img class="bigph" src="${esc(i.wimg.u)}" alt="Foto de ${esc(i.a)}"><p class="muted" style="margin:0">Imagen tomada de ${i.wimg.p?`<a href="${esc(i.wimg.p)}" target="_blank" rel="noopener">${esc(i.wimg.s||'Wikipedia')}</a>`:esc(i.wimg.s||'Wikipedia')}. Si no es el lugar, cambiala por una tuya o sacala.</p><div class="btns"><button class="btn main" data-phchange="${esc(id)}">Poner mi foto</button><button class="btn" data-wimgdel="${esc(id)}">Quitar imagen</button></div></div>`);
  if(!ph)return quickPhoto(id);
@@ -3260,7 +3268,7 @@ function armBack(){if(!window.GO_NATIVE)return;const open=!S.welcome||!document.
 window.addEventListener('popstate',()=>{if(!window.GO_NATIVE)return;if(window.goBack())armBack()});
 async function autoBackup(){if(!window.goAutoBackup||!TRIPS.length||load('autoBk','')===today)return;try{const B=await buildBackup();await window.goAutoBackup('Go viajes copia '+today+'.json',B.txt);save('autoBk',today);save('autoBkErr',null)}catch(e){save('autoBkErr',String(e&&e.message||e).slice(0,160))}}
 setTimeout(autoBackup,4000);
-window.goBack=()=>{const dv=document.getElementById('docv');if(dv&&!dv.hidden){closeDoc();return true}const m=document.getElementById('modal');if(!m.hidden){closeM();return true}
+window.goBack=()=>{const fs=document.querySelector('.full');if(fs){fs.remove();return true}const dv=document.getElementById('docv');if(dv&&!dv.hidden){closeDoc();return true}const m=document.getElementById('modal');if(!m.hidden){closeM();return true}
  if(S.welcome)return false;const t=T();
  if(t){if(S.tab!=='hoy'){S.tab='hoy';render();scrollTo(0,0);return true}S.tripId=null;render();scrollTo(0,0);return true}
  S.welcome=true;render();return true};
