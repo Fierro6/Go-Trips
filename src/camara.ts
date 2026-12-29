@@ -1,5 +1,5 @@
 import { interpolate } from "remotion";
-import { anim, T, VAIVEN } from "./tema";
+import { anim, T, TR2, VAIVEN } from "./tema";
 
 // Medidas de la pantalla del celular (unidades propias)
 export const PANT = { w: 520, h: 1126 };
@@ -26,9 +26,13 @@ export const camara = (f: number): Cam => {
     return zoom(BUSQUEDA, ESCRIBIR, anim(f, [80, 112], [0, 1], VAIVEN));
   if (f < T.entrar) {
     const base = zoom(ESCRIBIR, RESERVA, anim(f, [T.buscar + 2, 148], [0, 1], VAIVEN));
-    // Pan lateral durante la transicion Busqueda -> Reserva (T2)
-    if (f >= 155 && f <= 171) {
-      const pan = interpolate(f, [155, 163, 171], [0, 1, 0], {
+    // Pan lateral durante la transicion Busqueda -> Reserva (T2).
+    // Rango derivado de TR2 para no desincronizarlo de la opacidad.
+    const panStart = TR2.sale[0];
+    const panPeak = (TR2.sale[1] + TR2.entra[0]) / 2; // centro del solapamiento
+    const panEnd = TR2.entra[1];
+    if (f >= panStart && f <= panEnd) {
+      const pan = interpolate(f, [panStart, panPeak, panEnd], [0, 1, 0], {
         easing: VAIVEN,
         extrapolateLeft: "clamp",
         extrapolateRight: "clamp",
