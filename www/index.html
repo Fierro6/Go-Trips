@@ -81,6 +81,9 @@ a{color:inherit}
 .field label{display:block;font-size:13px;font-weight:700;margin-bottom:4px}
 .field input,.field select{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .big{font-size:22px!important;font-weight:900}
+.kpi span{display:block;color:var(--mute);font-size:14px;font-weight:700}
+.kpi b{display:block;font-size:44px;line-height:1.1;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi.over b{color:var(--shu)}
 .stack{display:flex;height:22px;border-radius:8px;overflow:hidden;margin:10px 0 8px}
 .stack div{height:100%}
 .legend{display:grid;gap:4px;font-size:14px}
@@ -1546,7 +1549,7 @@ function payHTML(t){
  const cats=PAYF.filter(c=>c==='Todo'||all.some(x=>x.cat===c));if(!cats.includes(S.payf))S.payf='Todo';
  const L=all.filter(x=>S.payf==='Todo'||x.cat===S.payf),days=[...new Set(L.map(x=>x.d))];
  const row=x=>`<label class="check ${x.o.paid?'on':''}"><input type="checkbox" data-pay="${x.k}|${esc(x.id)}" ${x.o.paid?'checked':''}><span><span class="nm"><b>${esc(x.n)}</b></span><br><span class="muted">${x.cat}${x.o.paid?' · pagado':''}</span></span><span class="nowrap">${x.u?'$'+money(x.u):x.norate?esc(x.loc):'<span class="muted">sin precio</span>'}</span></label>`;
- return `<div class="card"><div class="row"><span class="muted">Falta pagar</span><b class="big">$${money(tot-paid)}</b></div>
+ return `<div class="card"><div class="kpi"><span>Falta pagar</span><b>$${money(tot-paid)}</b></div>
  <div class="meter"><div style="width:${tot?paid/tot*100:0}%"></div></div>
  <div class="row"><span class="muted">Presupuesto del viaje</span><b class="nowrap">$${money(tot)}</b></div>
  <div class="row"><span class="muted">Ya pagado</span><b class="nowrap" style="color:var(--ok)">− $${money(paid)}</b></div></div>
@@ -1564,11 +1567,7 @@ function vGastos(t,D){
  const bar=`<div class="rtabs gtabs" id="rtabs" role="tablist">${[['pres','Presupuesto'],['pagos','Pagos']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${(S.gtab||'pres')===k}" class="${(S.gtab||'pres')===k?'on':''}" data-gtab="${k}">${l}</button>`).join('')}</div>`;
  if(S.gtab==='pagos')return `${bar}<div class="pad">${payHTML(t)}</div>`;
  return `${bar}<div class="pad">
- <div class="card"><h2>Conversor · ${esc(c.name)}</h2><div class="conv conv3" id="convw">${(()=>{const fu=`<div class="field" data-cf="usd"><label for="usd">Dólares (US$)</label><input id="usd" class="big" inputmode="decimal" value="10"></div>`,fl=`<div class="field" data-cf="loc"><label for="loc">${esc(c.cur)} (${esc(c.sym)})</label><input id="loc" class="big" inputmode="decimal" value="${r?Math.round(10*r*100)/100:''}"></div>`,sw=`<button type="button" class="swapi" data-convswap="1" aria-label="Invertir: ${CONVREV?'de dólares a '+esc(c.cur):'de '+esc(c.cur)+' a dólares'}">${svgI('swap')}</button>`;return CONVREV?fl+sw+fu:fu+sw+fl})()}</div>
- ${r?`<div class="qamts" id="qamts" role="group" aria-label="Montos rápidos">${qAmts(c,r)}</div>`:''}
- <div class="frow"><label for="rate">Cotización<small>${esc(c.cur)} por 1 US$</small></label><input id="rate" data-cur="${esc(c.cur)}" inputmode="decimal" value="${r||''}" placeholder="Cargá la cotización del día"></div>
- ${r?'':'<p class="muted" style="margin:6px 0 0">Buscá la cotización de hoy y cargala: así se convierten los gastos.</p>'}</div>
- <div class="card"><h2>Gastos del viaje</h2><div class="row"><span class="muted">Total</span><b class="big">$${money(sum)}</b></div>
+ <div class="card"><div class="kpi"><span>Total del viaje</span><b>$${money(sum)}</b></div>
  <div class="stack">${seg.map(s=>`<div style="width:${s[1]/(sum||1)*100}%;background:${s[2]}"></div>`).join('')}</div>
  <div class="legend">${seg.map(s=>`<div class="row"><span><span class="sw" style="background:${s[2]}"></span>${s[0]}</span><b class="nowrap">$${money(s[1])}</b></div>`).join('')}</div>
  ${sinP?`<p class="muted">${sinP===1?'Hay 1 vuelo':`Hay ${sinP} vuelos`} sin precio. Cargalo en Reservas → Vuelos → Editar.</p>`:''}
@@ -1576,7 +1575,11 @@ function vGastos(t,D){
  ${missing.length?`<p class="muted">Falta la cotización de ${esc(missing.join(', '))} para sumar esos gastos.</p>`:''}
  ${t.gastos.some(x=>x.ex)?'<div class="btns"><button class="btn" data-clearex="1">Borrar gastos de ejemplo</button></div>':''}
  <div class="frow"><label for="budget">Límite diario<small>en US$ por día</small></label><input id="budget" inputmode="decimal" value="${t.budget}"></div></div>
- <div class="card"><div class="dnavrow"><button class="dnav" data-step="-1" ${D.indexOf(t.day)<=0?'disabled':''} aria-label="Día anterior">‹</button><h2>Día ${fmtD(t.day)}</h2><button class="dnav" data-step="1" ${D.indexOf(t.day)>=D.length-1?'disabled':''} aria-label="Día siguiente">›</button></div><div class="row"><span class="muted nowrap">límite $${money(t.budget)}${r?' · '+esc(c.sym)+money(t.budget*r):''}</span></div>
+ <div class="card"><h2>Conversor · ${esc(c.name)}</h2><div class="conv conv3" id="convw">${(()=>{const fu=`<div class="field" data-cf="usd"><label for="usd">Dólares (US$)</label><input id="usd" class="big" inputmode="decimal" value="10"></div>`,fl=`<div class="field" data-cf="loc"><label for="loc">${esc(c.cur)} (${esc(c.sym)})</label><input id="loc" class="big" inputmode="decimal" value="${r?Math.round(10*r*100)/100:''}"></div>`,sw=`<button type="button" class="swapi" data-convswap="1" aria-label="Invertir: ${CONVREV?'de dólares a '+esc(c.cur):'de '+esc(c.cur)+' a dólares'}">${svgI('swap')}</button>`;return CONVREV?fl+sw+fu:fu+sw+fl})()}</div>
+ ${r?`<div class="qamts" id="qamts" role="group" aria-label="Montos rápidos">${qAmts(c,r)}</div>`:''}
+ <div class="frow"><label for="rate">Cotización<small>${esc(c.cur)} por 1 US$</small></label><input id="rate" data-cur="${esc(c.cur)}" inputmode="decimal" value="${r||''}" placeholder="Cargá la cotización del día"></div>
+ ${r?'':'<p class="muted" style="margin:6px 0 0">Buscá la cotización de hoy y cargala: así se convierten los gastos.</p>'}</div>
+ <div class="card"><div class="dnavrow"><button class="dnav" data-step="-1" ${D.indexOf(t.day)<=0?'disabled':''} aria-label="Día anterior">‹</button><h2>Día ${fmtD(t.day)}</h2><button class="dnav" data-step="1" ${D.indexOf(t.day)>=D.length-1?'disabled':''} aria-label="Día siguiente">›</button></div><div class="kpi ${dyU>t.budget?'over':''}"><span>${dyU>t.budget?'Te pasaste por':'Te queda'}</span><b>$${money(Math.abs(t.budget-dyU))}</b></div><div class="row"><span class="muted nowrap">límite $${money(t.budget)}${r?' · '+esc(c.sym)+money(t.budget*r):''}</span></div>
  <div class="meter ${dyU>t.budget?'over':''}"><div style="width:${Math.min(100,dyU/(t.budget||1)*100)}%"></div></div>
  <div class="row"><span class="muted">Gastado</span><b class="nowrap">${dyL?esc(c.sym)+money(dyL)+' · ':''}$${money(dyU)}</b></div>
  <form id="fg" style="margin-top:12px;display:grid;gap:10px"><div class="conv"><div class="field"><label for="gy">Monto (${esc(c.sym)})</label><input id="gy" inputmode="decimal" placeholder="1200" required></div><div class="field"><label for="gc">Categoría</label><select id="gc">${CATS.map(x=>`<option>${x}</option>`).join('')}</select></div></div>
